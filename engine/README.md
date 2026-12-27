@@ -18,7 +18,7 @@ tests/    checks every build must pass
 Build: `bash tools/build.sh` -> `dist/daedalus-MMDD-HHMM.html` (Eastern time). The build refuses to run if `tests/rules.test.mjs` fails.
 Stills: `NODE_PATH=$(npm root -g) node tools/shot.cjs <build> out.png "level=6&weather=rain" <steps> <tiltX> <tiltZ>`
 Picture checks (holes must not disturb floor light): `node tests/render.cjs <build>`
-Feel check against the frozen game: `node tests/compare-old.cjs <old build> <new build>`
+Feel checks against the frozen game: `node tests/compare-old.cjs <old build> <new build>` (roll) and `tests/compare-old-holes.cjs` (falling in or passing a hole)
 
 ## Rules of this tree
 1. No copies of source. New work is a page here or a git branch. No patch files.
