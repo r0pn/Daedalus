@@ -1,0 +1,17 @@
+// One-time import from the frozen game (maze-1227-1527): the 23 boards' geometry and robert's texture pictures.
+// Run: node tools/import-old.mjs /path/to/groove/maze/src . Nothing else is ever read from the old code.
+import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
+const src = process.argv[2], here = path.dirname(new URL(import.meta.url).pathname), root = path.join(here, '..');
+const save = (name, dataUrl) => fs.writeFileSync(path.join(root, 'assets', name), Buffer.from(dataUrl.split(',')[1], 'base64'));
+const imp = (f) => import(pathToFileURL(path.join(src, f)).href);
+const sky = await imp('sky-maps.js'); for (const k of Object.keys(sky.SKYMAPS)) save('sky-' + k + '.jpg', sky.SKYMAPS[k]);
+const bi = await imp('tex-birch.js'); save('birch-col.jpg', bi.BIRCH_COL); save('birch-bump.jpg', bi.BIRCH_BMP);
+const br = await imp('tex-bronze.js'); save('bronze-col.jpg', br.BRONZE_COL); save('bronze-bump.jpg', br.BRONZE_BMP); save('bronze-rough.jpg', br.BRONZE_RGH);
+const { LEVELS } = await imp('levels.js'), n = LEVELS.filter((l) => !l.bonus).length;
+// 'snowed' is left out: its ball starts shut in a box and gets out by turning the phone over, an act the new engine gets in step 6
+const out = LEVELS.filter((L) => L.id !== 'snowed').map((L, i) => {
+  const f = i / (n - 1), weather = L.rain ? 'rain' : (L.floor === 'snow' || L.id === 'snowed') ? 'snow' : L.floor === 'sand' ? 'sand' : f < 0.3 ? 'dawn' : f < 0.6 ? 'noon' : 'dusk';
+  const o = { id: L.id, name: L.name, floor: L.floor, weather, start: L.start, end: L.end, walls: L.walls || [], holes: (L.holes || []).map((h) => h.slice(0, 3)) };
+  if (L.medals) o.medals = L.medals; return o; });
+fs.writeFileSync(path.join(root, 'levels', 'boards.js'), '// The boards of the frozen game, geometry only (imported once by tools/import-old.mjs). Format: levels/check.js\nexport const BOARDS = [\n' + out.map((o) => '  ' + JSON.stringify(o)).join(',\n') + ',\n];\n');
+console.log('imported', out.length, 'boards;', [...new Set(LEVELS.map((l) => l.floor))].join(' '));
