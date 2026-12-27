@@ -8,9 +8,10 @@ import { makeBot } from '../rules/bot.js';
 import { makeStage } from '../view/stage.js';
 import { makeBoardView } from '../view/boardView.js';
 import { makeTilt } from '../input/tilt.js';
+import { makeSound } from '../matter/sound.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; });
+const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(BOARDS.length - 1, (+Q.get('level') || +localStorage.getItem('daedalus-level') || 1) - 1));
 let weather = Q.get('weather'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
@@ -27,7 +28,7 @@ function chips() {
   $('lv').innerHTML = ''; BOARDS.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
   $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || BOARDS[at].weather)) s.className = 'on'; s.onclick = async () => { weather = k; await stage.setWeather(k); chips(); }; $('wx').appendChild(s); }
 }
-$('go').onclick = async () => { await tilt.ask(); started = true; $('start').style.display = 'none'; start(run); };
+$('go').onclick = async () => { sound.unlock(); await tilt.ask(); started = true; $('start').style.display = 'none'; start(run); };
 addEventListener('resize', () => { if (!busy) load(at); });
 
 let last = performance.now();
@@ -35,7 +36,7 @@ function frame(now) {
   const dt = (now - last) / 1000; last = now;
   if (run && !busy) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
-    advance(run, dt, tx, tz);
+    sound.frame(run, advance(run, dt, tx, tz), dt);
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < BOARDS.length) load(at + 1); else { reset(run); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
