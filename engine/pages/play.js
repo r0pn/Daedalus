@@ -45,6 +45,6 @@ function frame(now) {
 }
 await load(at);
 // for tests and the Mac check: step and draw by hand
-window.D = { get run() { return run; }, stage, BOARDS, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
+window.D = { get run() { return run; }, get view() { return view; }, stage, BOARDS, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
 if (Q.has('auto')) window.D.start();
 requestAnimationFrame(frame);

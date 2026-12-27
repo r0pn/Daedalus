@@ -17,6 +17,7 @@ tests/    checks every build must pass
 
 Build: `bash tools/build.sh` -> `dist/daedalus-MMDD-HHMM.html` (Eastern time). The build refuses to run if `tests/rules.test.mjs` fails.
 Stills: `NODE_PATH=$(npm root -g) node tools/shot.cjs <build> out.png "level=6&weather=rain" <steps> <tiltX> <tiltZ>`
+Picture checks (holes must not disturb floor light): `node tests/render.cjs <build>`
 Feel check against the frozen game: `node tests/compare-old.cjs <old build> <new build>`
 
 ## Rules of this tree
@@ -30,6 +31,6 @@ Feel check against the frozen game: `node tests/compare-old.cjs <old build> <new
 8. No file over 600 lines.
 
 ## Build order
-1 core (done: daedalus-1227-1614) · 2 boards from data (done with 1) · 3 light + weather recipes (light part done) ·
+1 core (done: daedalus-1227-1624) · 2 boards from data (done with 1) · 3 light + weather recipes (light part done) ·
 4 ground map + loose matter · 5 wear, damage, board memory · 6 the act slot · 7 live ball size · 8 several floors,
 sand over walls, walls failing · 9 race, medals, editor, sound

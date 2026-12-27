@@ -12,18 +12,18 @@ const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans mor
 export function makeStage(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // plain depth compare with a soft radius: every solid thing casts and receives, holes included
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d0906);
   const camera = new THREE.PerspectiveCamera(); camera.matrixAutoUpdate = true;
-  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.blurSamples = 8;
+  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.25;
   const sky = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(sun, sun.target, sky);
   const pmrem = new THREE.PMREMGenerator(renderer); let env = null;
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1 };
 
   // The box rim is the screen edge: the box follows the real screen, the camera looks straight down through it.
   st.resize = () => {
-    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = Math.min(devicePixelRatio || 1, 2);
+    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = Math.min(devicePixelRatio || 1, 3);
     renderer.setPixelRatio(st.px); renderer.setSize(w, h, false); st.aspect = h / w; st.H = st.W * Math.max(1.6, st.aspect);
     const s = sun.shadow.camera, r = Math.hypot(st.W, st.H) / 2 + 12; s.left = -r; s.right = r; s.top = r; s.bottom = -r; s.near = 10; s.far = 900; s.updateProjectionMatrix();
     return st.aspect;
@@ -32,7 +32,7 @@ export function makeStage(el) {
   // One weather recipe sets all the light. floorColor tints the light bounced up from the board.
   st.setWeather = async (name, floorColor = [0.36, 0.31, 0.25]) => {
     const w = WEATHER[name]; if (!w) throw new Error('unknown weather: ' + name);
-    sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft;
+    sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft * 0.35;
     sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]).multiplyScalar(1 / Math.max(...w.skyCol)); sky.groundColor.setRGB(floorColor[0], floorColor[1], floorColor[2]); sky.intensity = w.skyPower;
     // the metal reflects the sky above and the board below
     const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');

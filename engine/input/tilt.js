@@ -1,7 +1,7 @@
 // Tilt input: the phone's own angle, a finger drag, or the arrow keys. Gives the wanted board tilt in radians.
 // A phone lying flat is a level board. Curve (old feel): 1.5 degrees of dead zone, full 5 degrees of board at 35 of phone.
 import { TILT_MAX } from '../rules/run.js';
-const DEAD = 1.5, CURVE = 1.8, DRAG_PX = 120;
+const DEAD = 1.5, CURVE = 1.8, DRAG_PX = 170, DRAG_MAX = 4 * Math.PI / 180; // a finger reaches 4 degrees after 170 px (old feel)
 export function makeTilt(onStatus = () => {}) {
   const t = { x: 0, z: 0, src: 'none', full: 35 }, keys = {}; let drag = null;
   const phone = (deg) => { const a = Math.max(0, Math.abs(deg) - DEAD), u = Math.min(1, a / (t.full - DEAD)); return Math.sign(deg) * TILT_MAX * Math.pow(u, CURVE); };
@@ -12,7 +12,7 @@ export function makeTilt(onStatus = () => {}) {
     try { if (typeof DOE.requestPermission === 'function') { const r = await DOE.requestPermission(); if (r !== 'granted') { onStatus('tilt not allowed: drag to tilt'); return false; } } } catch (err) { onStatus('tilt blocked: drag to tilt'); return false; }
     addEventListener('deviceorientation', onOri); return true;
   };
-  const curve = (px) => Math.sign(px) * TILT_MAX * Math.pow(Math.min(1, Math.abs(px) / DRAG_PX), 1.7);
+  const curve = (px) => Math.sign(px) * DRAG_MAX * Math.pow(Math.min(1, Math.abs(px) / DRAG_PX), 1.7);
   addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; });
   addEventListener('pointermove', (e) => { if (!drag || t.src === 'phone') return; t.src = 'drag'; t.x = curve(e.clientX - drag.x); t.z = curve(e.clientY - drag.y); });
   addEventListener('pointerup', () => { drag = null; if (t.src === 'drag') { t.x = 0; t.z = 0; } });

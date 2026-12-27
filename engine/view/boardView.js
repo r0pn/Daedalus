@@ -31,7 +31,7 @@ export async function makeBoardView(scene, board) {
   for (const h of board.holes) { const p = new THREE.Path(), n = 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + h.r * Math.cos(a), y = -h.z + h.r * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
   const fg = new THREE.ShapeGeometry(shape, 48); fg.rotateX(-Math.PI / 2);
   { const p = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, 0.5 - p.getZ(i) / H); }
-  const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = true; group.add(floor);
+  const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = true; floor.castShadow = true; floor.name = 'floor'; group.add(floor);
   // each hole: the plywood edge you see into, and a brass ring round the finish
   const ply = new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
   for (const h of board.holes) {
