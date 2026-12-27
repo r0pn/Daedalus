@@ -5,7 +5,7 @@ import { route } from './route.js';
 import { G } from '../core/materials.js';
 
 export function makeBot(board, opt = {}) {
-  const pts = opt.line || route(board); if (!pts) return null;
+  const pts = opt.line || (board.level.line && board.level.line.map((p) => [p[0], p[1] * board.zs])) || route(board); if (!pts) return null;
   const s = [0]; for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const max = opt.tilt || TILT_MAX, top = opt.speed || 160, aLat = 5 / 7 * G * Math.sin(max) * 0.6, aBrake = 5 / 7 * G * Math.sin(max) * 0.5;
   const span = 6, vc = pts.map((_, i) => { // safe speed in each bend, from how tight it is
@@ -28,11 +28,12 @@ export function makeBot(board, opt = {}) {
     } };
 }
 
-// Drive one board from start to finish without a screen. Returns { state, t, hits, hardest }.
+// Drive one board from start to finish without a screen. Returns { state, t, hits, hardest, touches, rim, length }:
+// hits = wall knocks over 25 mm/s, touches = any wall contact at all, rim = seconds spent on a hole's rim. A clean run has zero of each.
 export function botRun(level, opt = {}) {
   const run = makeRun(level, opt.aspect), bot = makeBot(run.board, opt); if (!bot) return { state: 'no road', t: 0, hits: 0, hardest: 0 };
   if (opt.offset) { run.ball.p.x += opt.offset[0]; run.ball.p.z += opt.offset[1]; }
-  start(run); let hits = 0, hardest = 0; const limit = opt.limit || 60;
-  while (run.state === 'play' && run.t < limit) { run.events.length = 0; const [tx, tz] = bot.tilt(run.ball); tick(run, tx, tz); for (const e of run.events) if (e.kind === 'hit' && e.speed > 25) { hits++; hardest = Math.max(hardest, e.speed); } }
-  return { state: run.state === 'play' ? 'timeout' : run.state, t: +run.t.toFixed(2), hits, hardest: Math.round(hardest), length: Math.round(bot.length) };
+  start(run); let hits = 0, hardest = 0, touches = 0, rim = 0; const limit = opt.limit || 60;
+  while (run.state === 'play' && run.t < limit) { run.events.length = 0; const [tx, tz] = bot.tilt(run.ball); tick(run, tx, tz); for (const e of run.events) { if (e.kind === 'hit') { touches++; if (e.speed > 25) { hits++; hardest = Math.max(hardest, e.speed); } } else if (e.kind === 'rim' && !e.hole.end) rim += STEP; } }
+  return { state: run.state === 'play' ? 'timeout' : run.state, t: +run.t.toFixed(2), hits, hardest: Math.round(hardest), touches, rim: +rim.toFixed(3), length: Math.round(bot.length) };
 }

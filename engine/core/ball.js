@@ -26,7 +26,7 @@ export function stepBall(b, board, g, dt, out) {
     const hx = p.x - hole.x, hz = p.z - hole.z, hd = Math.hypot(hx, hz), ux = hd > 1e-6 ? hx / hd : 1, uz = hd > 1e-6 ? hz / hd : 0;
     const rx = hole.x + ux * hole.r, rz = hole.z + uz * hole.r; // nearest point of the rim
     const ox = p.x - rx, oy = p.y, oz = p.z - rz, D = Math.hypot(ox, oy, oz);
-    if (D < R && oy > -board.floorT && D > 1e-9) { const nx = ox / D, ny = oy / D, nz = oz / D; p.x = rx + nx * R; p.y = ny * R; p.z = rz + nz * R; const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { v.x -= vn * nx; v.y -= vn * ny; v.z -= vn * nz; } b.contact = true; }
+    if (D < R && oy > -board.floorT && D > 1e-9) { const nx = ox / D, ny = oy / D, nz = oz / D; p.x = rx + nx * R; p.y = ny * R; p.z = rz + nz * R; const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { v.x -= vn * nx; v.y -= vn * ny; v.z -= vn * nz; } b.contact = true; out.push({ kind: 'rim', hole }); }
     const lim = hole.r - R;
     if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { v.x -= vr * ux; v.z -= vr * uz; } } // inside the sleeve
     if (p.y < -(board.floorT + R) && !b.hole) { out.push({ kind: 'fell', hole }); b.hole = hole; }
