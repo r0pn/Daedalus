@@ -24,6 +24,17 @@ function boxGeo(w, h, d, s = 1 / 60) {
   return g;
 }
 
+// an inner wall as the frozen game cut it: upright corners rounded (1.1 mm), top edges softly eased (0.5 mm)
+function roundWallGeo(w, h, d, s = 1 / 60) {
+  const bv = Math.min(0.5, w / 4, d / 4), r = Math.min(1.1, w / 2 - bv - 0.05, d / 2 - bv - 0.05), hw = w / 2 - bv, hd = d / 2 - bv, sh = new THREE.Shape();
+  sh.moveTo(-hw + r, -hd); sh.lineTo(hw - r, -hd); sh.quadraticCurveTo(hw, -hd, hw, -hd + r); sh.lineTo(hw, hd - r); sh.quadraticCurveTo(hw, hd, hw - r, hd); sh.lineTo(-hw + r, hd); sh.quadraticCurveTo(-hw, hd, -hw, hd - r); sh.lineTo(-hw, -hd + r); sh.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: h - 2 * bv, bevelEnabled: true, bevelThickness: bv, bevelSize: bv, bevelSegments: 3, curveSegments: 6 }); g.rotateX(-Math.PI / 2); g.translate(0, bv - h / 2, 0); g.computeVertexNormals();
+  const p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), long = w >= d ? p.getX(i) : p.getZ(i), short = w >= d ? p.getZ(i) : p.getX(i);
+    if (ay > 0.5) uv.setXY(i, short * s, long * s); else if ((ax > 0.5) === (w >= d)) uv.setXY(i, short * s, p.getY(i) * s); else uv.setXY(i, p.getY(i) * s + 0.37, long * s); }
+  return g;
+}
+
 // Contact shade: how much of the sky each spot of the floor loses to the walls beside it. Worked out from the board's
 // own walls, so every board gets it the same way. It dims sky light only; the sun's shadow is the sun's business.
 function contactShade(board) {
@@ -60,7 +71,7 @@ export async function makeBoardView(scene, board) {
   }
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * T, H + 2 * T), dark); under.rotation.x = -Math.PI / 2; under.position.y = -board.depth; group.add(under);
   // walls: inner walls and the four box sides are the same thing
-  for (const w of board.walls) { const m = new THREE.Mesh(boxGeo(w.x1 - w.x0, w.h, w.z1 - w.z0), wallMat); m.position.set((w.x0 + w.x1) / 2, w.h / 2, (w.z0 + w.z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); }
+  for (const w of board.walls) { const hh = w.outer ? w.h : w.h - 1.5, /* inner walls stand a little lower than the box rim, as in the frozen game */ m = new THREE.Mesh(w.outer ? boxGeo(w.x1 - w.x0, hh, w.z1 - w.z0) : roundWallGeo(w.x1 - w.x0, hh, w.z1 - w.z0), wallMat); m.position.set((w.x0 + w.x1) / 2, hh / 2, (w.z0 + w.z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); }
   // ball
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), ballMat); ball.castShadow = true; ball.receiveShadow = true; group.add(ball); scene.userData.shiny = { mesh: ball, material: ballMat, also: [brass] }; /* the stage draws what the ball mirrors */
   // the loose layer, if this board has one. A new run pours a new layer, so the view follows whichever one the board holds now.
