@@ -19,7 +19,7 @@ export function makeRainView(group, board, onLand) {
   const rm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
     vertexShader: 'attribute float aPh; varying float vA, vP; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; vP = aPh; gl_PointSize = (.4 + 1.6 * sqrt(max(aPh, 0.))) * projectionMatrix[1][1] * 400. / -mv.z; vA = aPh < 0. ? 0. : (1. - aPh) * (1. - aPh); }',
     fragmentShader: 'varying float vA, vP; void main(){ float d = length(gl_PointCoord - .5) * 2.; if (vA < .01 || d > 1.) discard; float ring = smoothstep(.22, 0., abs(d - .78)); gl_FragColor = vec4(.9, .93, .97, vA * (ring * .5 + smoothstep(.45, 0., d) * .35 * (1. - vP))); }' });
-  const ri = new THREE.Points(rg, rm); ri.frustumCulled = false; ri.renderOrder = 6; g.add(ri); group.add(g);
+  const ri = new THREE.Points(rg, rm); ri.frustumCulled = false; ri.renderOrder = 6; g.add(ri); st.layers.set(1); ri.layers.set(1); group.add(g);
   const P = st.geometry.attributes.position, A = st.geometry.attributes.aA, RP = ri.geometry.attributes.position, RA = ri.geometry.attributes.aPh;
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Vector3(), bottom = -board.floorT - 22;
   let acc = 0, ring = 0, last = performance.now();

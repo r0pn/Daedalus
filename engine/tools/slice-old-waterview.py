@@ -9,7 +9,7 @@ a = "const wsMat = new THREE.ShaderMaterial({ transparent: true,"; assert a in s
 drops = L(1457, 1460)
 a = "function wsdInit() { const g"; assert a in drops; drops = drops.replace(a, "{ const g")
 a = "uniforms: { uPx: { value: PR } }"; assert a in drops; drops = drops.replace(a, "uniforms: { uPx: { value: Math.min(3, globalThis.devicePixelRatio || 1) } }")
-a = "WSD.pts.frustumCulled = false; WSD.pts.renderOrder = 4; }"; assert a in drops; drops = drops.replace(a, "WSD.pts.frustumCulled = false; WSD.pts.renderOrder = 4; group.add(WSD.pts); }")
+a = "WSD.pts.frustumCulled = false; WSD.pts.renderOrder = 4; }"; assert a in drops; drops = drops.replace(a, "WSD.pts.frustumCulled = false; WSD.pts.renderOrder = 4; WSD.pts.layers.set(1); group.add(WSD.pts); }")
 step = L(1462, 1467)
 for a, b in (("const h = lvl.holes[sp[i + 3]];", "const h = board.holes[sp[i + 3]];"),):
     assert a in step; step = step.replace(a, b)
@@ -52,7 +52,7 @@ export function makeWaterView(group, board, WAT, feeds) { /* feeds: { cube: () =
   const wsBed = (x, z) => { if (!L) return 0; const e = .4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; };
   { const nx = Math.ceil(W) * 2, nz = Math.ceil(H) * 2, g = new THREE.PlaneGeometry(W, H, nx, nz); g.rotateX(-Math.PI / 2); const P = g.attributes.position;
     for (let i = 0; i < P.count; i++) P.setY(i, wsBed(P.getX(i), P.getZ(i))); g.computeBoundingSphere();
-    wsU.uWH.value.forEach((v, i) => { const h = board.holes[i]; if (h) v.set(h.x, h.z, h.r, 0); else v.set(0, 0, 0, 0); }); WS.mesh = new THREE.Mesh(g, wsMat); WS.mesh.renderOrder = 3; WS.mesh.frustumCulled = false; group.add(WS.mesh); }
+    wsU.uWH.value.forEach((v, i) => { const h = board.holes[i]; if (h) v.set(h.x, h.z, h.r, 0); else v.set(0, 0, 0, 0); }); WS.mesh = new THREE.Mesh(g, wsMat); WS.mesh.renderOrder = 3; WS.mesh.frustumCulled = false; WS.mesh.layers.set(1); group.add(WS.mesh); }
   const wsDrop = (x, z, amp) => { if (WAT.depth(x, z) < .08) return; const d = WS.dr[WS.k++ % WS.ND]; d.set(x, z, U.uRain.value.y % 200, amp); };
   /* what the rim lets go leaves the lip as a few fat drops that stretch as they fall down the shaft, slowly (a light fall, not a pour) */
   ''' + drops + '''

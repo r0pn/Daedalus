@@ -22,7 +22,7 @@ export function makeStage(el) {
   let skyTex = null;
   // what the polished ball mirrors: the real box around it and the sky above, seen from the ball's own place (a small cube picture, redrawn every third frame)
   const cubeRT = new THREE.WebGLCubeRenderTarget(96, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cubeCam = new THREE.CubeCamera(1, 3000, cubeRT); scene.add(cubeCam); let frameN = 0;
-  const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; light.U.uSky = { value: new THREE.Vector3(1, 1, 1) }; scene.userData.eye = camera.position; scene.userData.pixels = () => renderer.domElement.height; /* what the sand pour needs to light and size itself (view/pourView.js) */ /* the ground's light: view/rayLight.js */
+  const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; light.U.uSky = { value: new THREE.Vector3(1, 1, 1) }; scene.userData.eye = camera.position; camera.layers.enable(1); /* layer 1 = what only the player's eye sees: the water sheet, falling rain and flakes. The ball's mirror picture leaves them out: drawing the water six more times every third frame gave a stutter in that beat on mud in the rain (Mac check of build 2257) */ scene.userData.pixels = () => renderer.domElement.height; /* what the sand pour needs to light and size itself (view/pourView.js) */ /* the ground's light: view/rayLight.js */
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1 };
 
   // The box rim is the screen edge: the box follows the real screen, the camera looks straight down through it.
