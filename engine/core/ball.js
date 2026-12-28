@@ -42,6 +42,7 @@ export function stepBall(b, board, g, dt, out) {
 
   // rolling resistance and drag from the material under the ball
   if (flat) {
+    { const du = board.loose && board.loose.dune && board.loose.dune(p.x, p.z); if (du) { v.x -= du[0] * G * 5 / 7 * dt; v.z -= du[1] * G * 5 / 7 * dt; } } /* sand dunes: the ball rolls down their faces and has to be tilted up them (robert Dec 28) */
     const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z), rr = F.roll * G * dt;
     if (sp <= rr) { if (Math.hypot(g.x, g.z) < F.rest * G) { v.x = 0; v.z = 0; } }
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }

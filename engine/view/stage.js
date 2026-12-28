@@ -71,7 +71,7 @@ export function makeStage(el) {
       else if (sh.falling) { sh.mesh.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld(); for (const f of [2, 3]) { cubeRT.texture.generateMipmaps = f === 3; renderer.setRenderTarget(cubeRT, f); renderer.render(scene, cubeCam.children[f]); } renderer.setRenderTarget(null); cubeRT.texture.generateMipmaps = true; } /* down a hole: the views up and down are redrawn every frame, so the ball mirrors the opening above it shrinking as it falls (robert Dec 28) */
       else { if (face === 0) sh.mesh.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld(); const mip = cubeRT.texture.generateMipmaps; cubeRT.texture.generateMipmaps = mip && face === 5; renderer.setRenderTarget(cubeRT, face); renderer.render(scene, cubeCam.children[face]); renderer.setRenderTarget(null); cubeRT.texture.generateMipmaps = mip; }
       frameN++; scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; }
-      if (first || face === 5) cubeRT.texture.needsPMREMUpdate = true; scene.userData.cubeTex = cubeRT.texture; /* water mirrors the same picture */ }
+      if (first || face === 5) cubeRT.texture.needsPMREMUpdate = true; scene.userData.cubeTex = cubeRT.texture; scene.userData.cubePos = sh.falling ? null : cubeCam.position; /* where the picture was taken: the ball corrects its reflection for the distance it has rolled since (ballView bxFix) */ /* water mirrors the same picture */ }
     renderer.render(scene, camera);
   };
 
