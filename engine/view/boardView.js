@@ -51,10 +51,10 @@ export async function makeBoardView(scene, board) {
   { const p = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, 0.5 - p.getZ(i) / H); }
   const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = true; floor.castShadow = true; floor.name = 'floor'; group.add(floor);
   // each hole: the plywood edge you see into, and a brass ring round the finish
-  const plyTex = plyEdge(), ply = new THREE.MeshStandardMaterial({ map: plyTex, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.35, envMapIntensity: 2.2, side: THREE.BackSide }), plyTex = plyEdge(), ply = new THREE.MeshStandardMaterial({ map: plyTex, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
   for (const h of board.holes) {
-    const sl = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, board.floorT, 64, 1, true), ply); sl.position.set(h.x, -board.floorT / 2, h.z); sl.receiveShadow = true; group.add(sl);
-    if (h.end) { const ring = new THREE.Mesh(new THREE.RingGeometry(h.r, h.r + 1.1, 48), new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.3, envMapIntensity: 2.2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.04, h.z); ring.receiveShadow = true; group.add(ring); }
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, board.floorT, 64, 1, true), h.end ? brass : ply); /* the finish is lined with brass, so it still reads when sand, snow or mud covers its ring */ sl.position.set(h.x, -board.floorT / 2, h.z); sl.receiveShadow = true; group.add(sl);
+    if (h.end && !board.level.cover) { const ring = new THREE.Mesh(new THREE.RingGeometry(h.r, h.r + 1.1, 48), new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.3, envMapIntensity: 2.2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.02, h.z); ring.receiveShadow = true; group.add(ring); }
   }
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * T, H + 2 * T), dark); under.rotation.x = -Math.PI / 2; under.position.y = -board.depth; group.add(under);
   // walls: inner walls and the four box sides are the same thing
@@ -65,5 +65,5 @@ export async function makeBoardView(scene, board) {
   let looseView = null, shown = null; const looseTex = board.level.cover ? await tex(LOOK[board.level.cover.mat].map, true) : null;
   return { group,
     sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, looseTex, shade) : null; } if (looseView) looseView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
-    clear() { if (looseView) looseView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, dark, shade, plyTex]) m.dispose(); } };
+    clear() { if (looseView) looseView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
 }

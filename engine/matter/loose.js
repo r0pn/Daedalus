@@ -52,16 +52,17 @@ export function makeLoose(board, cover) {
 
   // The ball presses the layer: matter above its underside is packed and shoved into a bank ahead and beside it.
   // Returns the volume moved (mm3), for sound and for what sticks to the ball.
+  const RING = new Int32Array(8192), RW = new Float32Array(8192); // the bank's cells, kept between calls: nothing is allocated while playing
   L.press = (ball) => { const p = ball.p, R = ball.r, bottom = p.y - R; if (bottom > L.depth * 3) return 0;
     const i0 = Math.max(0, Math.floor(ci(p.x - R))), i1 = Math.min(NX - 1, Math.ceil(ci(p.x + R))), j0 = Math.max(0, Math.floor(cj(p.z - R))), j1 = Math.min(NZ - 1, Math.ceil(cj(p.z + R)));
     let vol = 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (kind[q]) continue; const dx = X(i) - p.x, dz = Z(j) - p.z, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
       const cap = Math.max(M.film, bottom + R - Math.sqrt(R * R - d2)); if (h[q] > cap) { vol += h[q] - cap; h[q] = cap; pack[q] = 1; } }
     if (vol <= 0) return 0; vol *= CELL * CELL; const lost = vol * M.compact; L.packedDown += lost; let out = vol - lost;
     // the bank: a ring just outside the footprint, more of it ahead of the travel
-    const sp = Math.hypot(ball.v.x, ball.v.z), ux = sp > 1 ? ball.v.x / sp : 0, uz = sp > 1 ? ball.v.z / sp : 0, Ro = R + 2.2, m = Math.ceil(2.2 / CELL) + 1; let sum = 0; const ring = [];
+    const sp = Math.hypot(ball.v.x, ball.v.z), ux = sp > 1 ? ball.v.x / sp : 0, uz = sp > 1 ? ball.v.z / sp : 0, Ro = R + 2.2, m = Math.ceil(2.2 / CELL) + 1; let sum = 0, rn = 0;
     for (let j = Math.max(0, j0 - m); j <= Math.min(NZ - 1, j1 + m); j++) for (let i = Math.max(0, i0 - m); i <= Math.min(NX - 1, i1 + m); i++) { const q = j * NX + i; if (kind[q]) continue; const dx = X(i) - p.x, dz = Z(j) - p.z, d = Math.hypot(dx, dz); if (d < R * 0.92 || d > Ro) continue;
-      const w = 0.2 + Math.max(0, (dx * ux + dz * uz) / d); ring.push(q, w); sum += w; }
-    if (sum > 0) for (let k = 0; k < ring.length; k += 2) h[ring[k]] += out * ring[k + 1] / sum / (CELL * CELL); else L.packedDown += out; // boxed in on every side: it packs
+      const w = 0.2 + Math.max(0, (dx * ux + dz * uz) / d); if (rn < RING.length) { RING[rn] = q; RW[rn++] = w; sum += w; } }
+    if (sum > 0) for (let k = 0; k < rn; k++) h[RING[k]] += out * RW[k] / sum / (CELL * CELL); else L.packedDown += out; // boxed in on every side: it packs
     touch(Math.max(0, i0 - m - 2), Math.min(NX - 1, i1 + m + 2), Math.max(0, j0 - m - 2), Math.min(NZ - 1, j1 + m + 2)); return vol; };
 
   // Sliding: any pile steeper than its rest angle (firmer where packed) gives matter to its lower neighbour.
@@ -81,7 +82,7 @@ export function makeLoose(board, cover) {
         if (i + 1 < NX) moved += give(q, q + 1, 1, lx); if (j + 1 < NZ) moved += give(q, q + NX, 1, lz);
         if (i + 1 < NX && j + 1 < NZ) moved += give(q, q + NX + 1, D, lx + lz); if (i > 0 && j + 1 < NZ) moved += give(q, q + NX - 1, D, lz - lx); // diagonals too, so a heap is round and not a diamond
         if (k && !kind[q]) { if (i + 1 < NX && !kind[q + 1]) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; moved += Math.abs(f) * 0.2; } if (j + 1 < NZ && !kind[q + NX]) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; moved += Math.abs(f) * 0.2; } } } // mud creeps flat, never through walls or into holes
-      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, moved < 0.05 && (count & 7) !== 0); } /* a slow creep is redrawn every eighth step */ else if (--tile[t] === 0) L.dirty--; }
+      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, moved < 0.05 && ((count + t) & 7) !== 0); } /* a slow creep is redrawn every eighth step, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; }
     return all; };
 
   // pour more matter at a spot (a hole pouring from above, a flood): mm3 spread over a small disc. It slides from there by the same rule.
