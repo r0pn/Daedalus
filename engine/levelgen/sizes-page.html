@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daedalus size test</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#f1e4cf;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.75;letter-spacing:.04em;pointer-events:none;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.7;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
+#clock{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 20px);text-align:center;font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:rgba(255,242,224,.9);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#msg{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;font:600 15px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:rgba(255,242,224,.95);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#msg.on{opacity:1}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(13,9,6,.35)}
+#start button{all:unset;padding:14px 26px;border-radius:999px;background:rgba(250,240,222,.92);color:#3a2414;font:600 15px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#start p{margin:0;font-size:12px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 3px rgba(0,0,0,.5);max-width:280px;text-align:center}
+#panel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);padding:8px 12px 10px;border-radius:14px;background:rgba(20,13,8,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);touch-action:auto}
+#panel .row{display:flex;align-items:center;gap:8px;margin-top:4px}#panel label{font-size:10px;opacity:.8;width:34px}
+#panel input[type=range]{flex:1;height:28px;accent-color:#e0a83c;touch-action:pan-x}
+#pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 38px);padding:6px 14px;border-radius:999px;background:rgba(20,13,8,.6);font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.04em;color:#fbf0dc}
+#info{font:500 10px/1.3 ui-monospace,Menlo,monospace;opacity:.9;letter-spacing:.02em}
+#quick{display:flex;gap:6px;margin-top:6px;justify-content:space-between}#quick span{flex:1;text-align:center;padding:5px 0;border-radius:999px;background:rgba(250,240,222,.16);font-size:11px}
+</style></head><body>
+<div id="view"></div>
+<div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="msg"></div>
+<div id="start"><button id="go">Tap to start</button><p>Tilt your phone to roll the ball into the ringed hole. "size" shrinks or grows the ball, holes and walls together. "lane" makes the corridors wider or narrower compared to the ball. The pill at the top hides and shows the sliders.</p></div>
+<div id="pill">size</div>
+<div id="panel"><div id="info"></div>
+<div class="row"><label>size</label><input id="size" type="range"></div>
+<div class="row"><label>lane</label><input id="lane" type="range" min="1.4" max="4" step="0.1"></div>
+<div class="row"><label>lively</label><input id="live" type="range" min="0" max="100" step="5"></div>
+<div id="quick"><span data-ball="2">2</span><span data-ball="3">3</span><span data-ball="4">4</span><span data-ball="5">5</span><span data-ball="6">6</span><span data-ball="8">8</span><span data-ball="11.2">11</span><span data-ball="14">14</span><span data-ball="20">20</span></div></div>
+<script>/*BUNDLE*/</script>
+</body></html>

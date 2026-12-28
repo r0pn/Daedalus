@@ -6,8 +6,10 @@
 const W = 65, H = 141.3;
 export const GRID11 = { nx: 3, nz: 6, t: 3, r: 5.6, hole: 6.3 };
 // the same board scaled to another ball: every length follows the ball; walls never thinner than tMin
-export function gridFor(ballMm, tMin = 1.5) { const s = ballMm / 11.2, t = Math.max(tMin, 3 * s), lx = 19.67 * s, lz = 21.05 * s;
-  return { nx: Math.floor((W + t) / (lx + t) + 1e-3), nz: Math.floor((H + t) / (lz + t) + 1e-3), t, r: ballMm / 2, hole: 6.3 * s, s }; }
+// ratio = lane width compared to the ball (1.756 = the first set: 19.67 mm lanes for an 11.2 mm ball); at least one lane always
+export function gridFor(ballMm, tMin = 1.5, ratio = 19.67 / 11.2) { const s = ballMm / 11.2, t = Math.max(tMin, 3 * s), lx = ballMm * ratio, lz = lx * 21.05 / 19.67;
+  const nx = Math.max(1, Math.floor((W + t) / (lx + t) + 1e-3)), nz = Math.max(2, Math.floor((H + t) / (lz + t) + 1e-3));
+  return { nx, nz, t, r: ballMm / 2, hole: 6.3 * s, s, lane: (W + t) / nx - t }; }
 const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 const key = (i, j) => i + ',' + j;
 
