@@ -9,8 +9,8 @@ const CSS = `
 #rc-chase{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);text-align:center;font:600 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;color:rgba(255,246,232,.85);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 #rc-chase i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 5px -1px 0;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 #rc-split{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 54px);text-align:center;pointer-events:none;opacity:0;transition:opacity .25s}
-#rc-split.on{opacity:1}#rc-split b{display:inline-block;padding:5px 12px;border-radius:6px;font:700 17px/1 ui-monospace,Menlo,monospace;color:#fff;font-variant-numeric:tabular-nums}
-#rc-split b.fast{background:rgba(40,110,230,.88)}#rc-split b.slow{background:rgba(214,52,52,.88)}#rc-split b.same{background:rgba(60,60,60,.8)}
+#rc-split.on{opacity:1}#rc-split b{display:inline-block;padding:8px 16px;border-radius:8px;font:800 22px/1 ui-monospace,Menlo,monospace;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.5);box-shadow:0 0 0 2px rgba(255,255,255,.85),0 4px 14px rgba(0,0,0,.55)}
+#rc-split b.fast{background:#1f5fd6}#rc-split b.slow{background:#c81e1e}#rc-split b.same{background:#3a3a3a}
 #rc-retry{all:unset;position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 24px);width:40px;height:40px;border-radius:50%;background:rgba(250,240,222,.2);color:#fff6e8;font:600 20px/40px -apple-system,system-ui,sans-serif;text-align:center;z-index:6}
 #rc-ghost{all:unset;position:fixed;right:58px;top:calc(env(safe-area-inset-top,0px) + 30px);padding:6px 9px;border-radius:999px;background:rgba(250,240,222,.2);color:#fff6e8;font:600 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.05em;z-index:6}
 #rc-note{position:fixed;left:0;right:0;top:40%;text-align:center;pointer-events:none;font:600 14px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.12em;color:rgba(255,246,232,.95);text-shadow:0 1px 3px rgba(0,0,0,.8);opacity:0;transition:opacity .3s}#rc-note.on{opacity:1}
@@ -38,7 +38,7 @@ export function makeHud(on = {}) {
     clock(t) { clock.textContent = fmt(t); },
     chase(next, best) { chase.innerHTML = (next ? dot(next.medal) + next.medal + ' ' + fmt(next.t) : dot('author') + 'all medals') + (best != null ? ' &nbsp; best ' + fmt(best) : ''); },
     ghostLabel(s) { ghostB.textContent = 'ghost: ' + s; },
-    split(d, i, n) { clearTimeout(splitT); const c = Math.abs(d) < 0.005 ? 'same' : d < 0 ? 'fast' : 'slow'; split.innerHTML = `<b class="${c}">${fmtDelta(d)}</b>`; split.classList.add('on'); splitT = setTimeout(() => split.classList.remove('on'), 1800); },
+    split(d, i, n) { clearTimeout(splitT); const c = Math.abs(d) < 0.005 ? 'same' : d < 0 ? 'fast' : 'slow'; split.innerHTML = `<b class="${c}">${fmtDelta(d)}</b>`; split.classList.add('on'); splitT = setTimeout(() => split.classList.remove('on'), 2200); },
     note(s, ms = 900) { note.textContent = s || ''; note.classList.toggle('on', !!s); if (s && ms) setTimeout(() => { if (note.textContent === s) note.classList.remove('on'); }, ms); },
     // r = { t, medal, times, prev, isBest, rank, tries, key, hasNext }
     async finish(r, tables, profile) {
