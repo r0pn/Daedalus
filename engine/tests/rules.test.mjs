@@ -27,4 +27,39 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     const r = botRun(L, { speed: 70 }), fast = botRun(L), offs = [[1, 0], [-1, 0], [0, 1], [0, -1]].map((o) => botRun(L, { speed: 70, offset: o }).state), wins = offs.filter((s) => s === 'won').length;
     rows.push(`${L.id} careful ${r.state} ${r.t}s hits ${r.hits} spread ${wins}/4 | racing ${fast.state} ${fast.t}s hits ${fast.hits} | road ${r.length}mm`); if (r.state !== 'won' || r.hits > 0 || wins < 4) all = false; }
   console.log(rows.map((r) => '    ' + r).join('\n')); ok(all, `all ${BOARDS.length} boards pass the format check and a careful bot finishes each from 5 starts without a hard wall hit`); }
+
+{ // 7 golf lip-out: no rule of its own, only the ball leaning on a real rim. Dead centre drops; off centre and quick, the rim bends the path and lets it go
+  const lv = { ...open, start: [0, 50], end: [0, -62, 6.3], holes: [[0, 0, 6.3]] }, shot = (off, sp) => { const r = makeRun(lv); start(r); r.ball.p.x = off; r.ball.p.z = 25; r.ball.v.z = -sp; let rim = 0;
+    for (let i = 0; i < 480 && r.state === 'play' && r.ball.p.z > -25; i++) { tick(r, 0, 0); if (r.events.some((e) => e.kind === 'rim')) rim++; } return { state: r.state, rim, turn: Math.atan2(r.ball.v.x, -r.ball.v.z) * 180 / Math.PI, kept: Math.hypot(r.ball.v.x, r.ball.v.z) / sp }; };
+  const mid = shot(0, 150), slow = shot(5, 60), lip = shot(5, 220), graze = shot(5.8, 150), wide = shot(12.2, 150), mirror = shot(-5, 220);
+  ok(mid.state === 'lost' && slow.state === 'lost', 'hole: a centred ball and a slow off-centre ball drop in');
+  ok(lip.state === 'play' && lip.rim > 3 && Math.abs(lip.turn) > 15 && lip.kept > 0.8, `lip-out: 5 mm off centre at 220 mm/s the rim swings the ball ${lip.turn.toFixed(0)} deg and lets it go with ${(lip.kept * 100).toFixed(0)}% of its speed`);
+  ok(graze.state === 'play' && Math.abs(graze.turn) > 5 && Math.abs(graze.turn) < Math.abs(lip.turn), `lip-out: a graze turns less (${graze.turn.toFixed(0)} deg)`);
+  ok(wide.state === 'play' && wide.rim === 0 && Math.abs(wide.turn) < 0.5, 'hole: a ball that passes clear of the rim is not pulled at all (no magnetism)');
+  ok(Math.abs(mirror.turn + lip.turn) < 0.5, 'lip-out: the same on both sides of the hole'); }
+
+{ // 8 loose matter: one rule for sand, snow and mud. Nothing is lost, heaps are round, the layer pours into holes and over walls
+  const base = { ...open, start: [-20, -55], end: [25, 62, 6.3], holes: [[10, 20, 6.3]], walls: [[-32.5, 0, 38, 41]] };
+  for (const m of ['sand', 'snow', 'mud']) { const r = makeRun({ ...base, cover: { mat: m } }), L = r.board.loose; start(r); drive(r, 3 * Math.PI / 180, 4 * Math.PI / 180, 1.2); drive(r, -4 * Math.PI / 180, 2 * Math.PI / 180, 1.0);
+    const err = L.volume() + L.packedDown + L.drained - L.poured; ok(Math.abs(err) < L.poured * 1e-4 && L.packedDown > 5, `${m}: matter is counted, ${L.poured.toFixed(0)} mm3 poured = lying + ${L.packedDown.toFixed(0)} packed + ${L.drained.toFixed(0)} down the holes (off by ${err.toFixed(2)})`); }
+  { // a diagonal rut has no steps: along its edge the surface must not ripple with the grid
+    const r = makeRun({ ...open, start: [-20, -40], cover: { mat: 'mud' } }), L = r.board.loose, b = r.ball; start(r); const a = 5 * Math.PI / 180; drive(r, a * 0.6, a * 0.8, 1.0);
+    const ux = b.v.x / Math.hypot(b.v.x, b.v.z), uz = b.v.z / Math.hypot(b.v.x, b.v.z), x0 = -20 + ux * 12, z0 = -40 + uz * 12; let worst = 0;
+    for (const side of [-3.2, -2.4, 2.4, 3.2]) { const v = []; for (let s = 0; s < 12; s += 0.1) v.push(L.depthAt(x0 + ux * s - uz * side, z0 + uz * s + ux * side)); for (let i = 5; i < v.length - 5; i++) { let mean = 0; for (let k = -5; k <= 5; k++) mean += v[i + k]; worst = Math.max(worst, Math.abs(v[i] - mean / 11)); } }
+    ok(Math.hypot(b.p.x + 20, b.p.z + 40) > 30 && worst < 0.06, `diagonal rut: its edge ripples ${worst.toFixed(3)} mm (limit 0.06): no staircase`); }
+  { // a heap is round, and it climbs a wall and spills over it once it is higher than the wall
+    const r = makeRun({ ...base, cover: { mat: 'sand' } }), L = r.board.loose; L.pour(15, -30, 900); for (let i = 0; i < 2000 && L.dirty; i++) L.step(1 / 60);
+    const top = L.depthAt(15, -30), ax = L.depthAt(19, -30) - L.depth, dg = L.depthAt(15 + 4 * Math.SQRT1_2, -30 + 4 * Math.SQRT1_2) - L.depth, slope = Math.atan((top - L.depthAt(18, -30)) / 3) * 180 / Math.PI;
+    ok(Math.abs(ax - dg) < 0.35 && slope > 25 && slope < 36, `heap: round (4 mm out it stands ${ax.toFixed(2)} mm along the grid, ${dg.toFixed(2)} mm across it) at its rest angle (${slope.toFixed(0)} deg, sand rests at 33)`);
+    const far0 = L.depthAt(-15, 45); for (let k = 0; k < 400; k++) { L.pour(-15, 34, 60, 3); for (let i = 0; i < 6; i++) L.step(1 / 60); } for (let i = 0; i < 3000 && L.dirty; i++) L.step(1 / 60);
+    const err = L.volume() + L.packedDown + L.drained - L.poured; ok(L.depthAt(-15, 45) > far0 + 1 && L.topAt(-15, 39.5) > r.board.wallH && Math.abs(err) < L.poured * 1e-4, `wall: sand heaped behind a wall climbs it and spills over (far side rose ${(L.depthAt(-15, 45) - far0).toFixed(1)} mm, ${(L.topAt(-15, 39.5) - r.board.wallH).toFixed(1)} mm lies on the wall top)`); }
+  { const r = makeRun({ ...base, cover: { mat: 'sand' } }), L = r.board.loose; L.pour(10, 12, 300, 2); for (let i = 0; i < 2000 && L.dirty; i++) L.step(1 / 60); ok(L.drained > 100, `hole: sand poured beside a hole runs into it (${L.drained.toFixed(0)} of 300 mm3 fell through)`); }
+  { // the funnel of sand round a hole may draw the ball a little, never grab it: a ball passing 9.5 mm from the centre keeps its line
+    const r = makeRun({ ...open, start: [9.5, 40], end: [0, -62, 6.3], holes: [[0, 0, 6.3]], cover: { mat: 'sand' } }), b = r.ball; start(r); b.v.z = -70; for (let i = 0; i < 480 && r.state === 'play' && b.p.z > -20; i++) tick(r, 0, -1.2 * Math.PI / 180);
+    ok(r.state === 'play' && b.p.x > 6.5, `funnel: on sand a ball passing 3 mm clear of a hole's rim is drawn ${(9.5 - b.p.x).toFixed(1)} mm toward it and rolls on`); }
+  { // cost is counted in work, not in this machine's time: how many tiles of the board are awake on average while a ball wanders on sand
+    const t0 = Date.now(), r = makeRun({ ...base, holes: [], cover: { mat: 'sand' } }), L = r.board.loose; start(r); const t1 = Date.now(); let awake = 0; for (let i = 0; i < 2400; i++) { const k = i / 240; tick(r, Math.sin(k * 2.1) * TILT_MAX, Math.cos(k * 1.3) * TILT_MAX); awake += L.dirty; }
+    const all = Math.ceil(L.NX / 8) * Math.ceil(L.NZ / 8); for (let i = 0; i < 240 * 30 && L.dirty; i++) tick(r, 0, 0);
+    ok(awake / 2400 < all * 0.25 && L.dirty === 0, `cost: ${(awake / 2400).toFixed(0)} of ${all} tiles awake on average while the ball wanders on sand, the board goes fully quiet after play (here ${((Date.now() - t1) / 11).toFixed(0)} ms a second of play, pouring ${t1 - t0} ms)`); }
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

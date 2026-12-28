@@ -1,5 +1,5 @@
 // The play page: a thin entry file. It picks a board and a weather, and wires rules, picture and input together.
-// Address: ?level=N (1-based), ?weather=dawn|noon|dusk|rain|snow|sand, ?manual (no loop: tests step it by hand).
+// Address: ?level=N (1-based), ?weather=dawn|noon|dusk|rain|snow|sand, ?cover=bare|sand|snow|mud (any ground on any board), ?manual (no loop: tests step it by hand).
 import { BOARDS } from '../levels/boards.js';
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
@@ -13,12 +13,13 @@ import { makeSound } from '../matter/sound.js';
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(BOARDS.length - 1, (+Q.get('level') || +localStorage.getItem('daedalus-level') || 1) - 1));
-let weather = Q.get('weather'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
+let weather = Q.get('weather'), cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 
 async function load(i) {
   busy = true; at = i; localStorage.setItem('daedalus-level', i + 1);
-  const L = BOARDS[i], bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
+  let L = BOARDS[i]; if (cover) { L = { ...L }; if (cover === 'bare') delete L.cover; else L.cover = { mat: cover }; }
+  const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (view) view.clear();
   run = makeRun(L, stage.resize()); await stage.setWeather(weather || L.weather); view = await makeBoardView(stage.scene, run.board);
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
@@ -27,6 +28,7 @@ async function load(i) {
 function chips() {
   $('lv').innerHTML = ''; BOARDS.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
   $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || BOARDS[at].weather)) s.className = 'on'; s.onclick = async () => { weather = k; await stage.setWeather(k); chips(); }; $('wx').appendChild(s); }
+  const now = cover || (BOARDS[at].cover ? BOARDS[at].cover.mat : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
 }
 $('go').onclick = async () => { sound.unlock(); await tilt.ask(); started = true; $('start').style.display = 'none'; start(run); };
 addEventListener('resize', () => { if (!busy) load(at); });

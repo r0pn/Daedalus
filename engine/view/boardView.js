@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BOX } from '../core/board.js';
 import { LOOK } from './look.js';
 import { PIC, loadImage } from './assets.js';
+import { makeLooseView } from './looseView.js';
 
 const texCache = new Map();
 async function tex(name, color) {
@@ -60,7 +61,9 @@ export async function makeBoardView(scene, board) {
   for (const w of board.walls) { const m = new THREE.Mesh(boxGeo(w.x1 - w.x0, w.h, w.z1 - w.z0), wallMat); m.position.set((w.x0 + w.x1) / 2, w.h / 2, (w.z0 + w.z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); }
   // ball
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), ballMat); ball.castShadow = true; ball.receiveShadow = true; group.add(ball);
+  // the loose layer, if this board has one. A new run pours a new layer, so the view follows whichever one the board holds now.
+  let looseView = null, shown = null; const looseTex = board.level.cover ? await tex(LOOK[board.level.cover.mat].map, true) : null;
   return { group,
-    sync(run) { const b = run.ball; ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
-    clear() { scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, dark, shade, plyTex]) m.dispose(); } };
+    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, looseTex, shade) : null; } if (looseView) looseView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
+    clear() { if (looseView) looseView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, dark, shade, plyTex]) m.dispose(); } };
 }

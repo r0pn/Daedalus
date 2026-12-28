@@ -20,13 +20,20 @@ export function stepBall(b, board, g, dt, out) {
   // ground, or the rim of a hole. Falling in is plain geometry: no floor under the ball and the rim cannot hold it.
   const hole = board.holeAt(p.x, p.z);
   if (!hole) {
-    const yF = board.heightAt(p.x, p.z) + R;
+    const yF = board.heightAt(p.x, p.z, b) + R;
     if (p.y < yF) { if (!was && v.y < -80) out.push({ kind: 'land', speed: -v.y, energy: 0.5 * b.mass * v.y * v.y }); p.y = yF; if (v.y < 0) v.y = 0; b.contact = true; flat = true; }
   } else {
     const hx = p.x - hole.x, hz = p.z - hole.z, hd = Math.hypot(hx, hz), ux = hd > 1e-6 ? hx / hd : 1, uz = hd > 1e-6 ? hz / hd : 0;
-    const rx = hole.x + ux * hole.r, rz = hole.z + uz * hole.r; // nearest point of the rim
-    const ox = p.x - rx, oy = p.y, oz = p.z - rz, D = Math.hypot(ox, oy, oz);
-    if (D < R && oy > -board.floorT && D > 1e-9) { const nx = ox / D, ny = oy / D, nz = oz / D; p.x = rx + nx * R; p.y = ny * R; p.z = rz + nz * R; const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { v.x -= vn * nx; v.y -= vn * ny; v.z -= vn * nz; } b.contact = true; out.push({ kind: 'rim', hole }); }
+    // The rim is a real edge the ball leans on: it pushes up and toward the middle of the hole, which bends the path
+    // round the hole (a golf lip-out) with no rule of its own. A new edge is a sharp 90 degrees (round = 0); wear
+    // rounds it sector by sector (hole.edge), and a rounded edge is a quarter circle the ball follows further down.
+    const round = hole.edge ? hole.edge[(Math.atan2(uz, ux) / (2 * Math.PI) * hole.edge.length + hole.edge.length | 0) % hole.edge.length] : 0;
+    const rr = hole.r + round, rx = hole.x + ux * rr, rz = hole.z + uz * rr; // centre line of the edge's rounding
+    const ox = p.x - rx, oy = p.y + round, oz = p.z - rz, D = Math.hypot(ox, oy, oz);
+    if (D < R + round && p.y > -board.floorT && D > 1e-9) { const nx = ox / D, ny = oy / D, nz = oz / D; p.x = rx + nx * (R + round); p.y = ny * (R + round) - round; p.z = rz + nz * (R + round);
+      let knock = 0; const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { const hit = -vn, e = bm.bounce * board.matAt(rx, rz).bounce * Math.sqrt(Math.min(1, Math.max(0, (hit - 60) / 120))); // the rim is wood like a wall: a hard knock on it bounces, a roll onto it does not
+        v.x -= (1 + e) * vn * nx; v.y -= (1 + e) * vn * ny; v.z -= (1 + e) * vn * nz; knock = hit; }
+      b.contact = true; out.push({ kind: 'rim', hole, speed: knock, energy: 0.5 * b.mass * knock * knock, x: rx, z: rz, sector: Math.atan2(uz, ux) }); }
     const lim = hole.r - R;
     if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { v.x -= vr * ux; v.z -= vr * uz; } } // inside the sleeve
     if (p.y < -(board.floorT + R) && !b.hole) { out.push({ kind: 'fell', hole }); b.hole = hole; }
@@ -35,10 +42,19 @@ export function stepBall(b, board, g, dt, out) {
 
   // rolling resistance and drag from the material under the ball
   if (flat) {
-    const F = board.matAt(p.x, p.z), sp = Math.hypot(v.x, v.z), rr = F.roll * G * dt;
+    const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z), rr = F.roll * G * dt;
     if (sp <= rr) { if (Math.hypot(g.x, g.z) < F.rest * G) { v.x = 0; v.z = 0; } }
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
     if (F.drag) { const f = Math.exp(-F.drag * dt); v.x *= f; v.z *= f; }
+    if (F.dragQ) { const f = 1 / (1 + F.dragQ * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } // ploughing: grows with the square of speed
+    // Ground that is not level pushes the ball downhill: old ruts steer it, piles slow it. The slope is read just past the
+    // ball's own bank, on ground this pass has not touched yet, so the ball never fights the dimple it is pressing.
+    // Loose ground gives way, so it can only push so hard (push across the travel, brake along it).
+    if (F.push) { const s2 = Math.hypot(v.x, v.z), d = R + 3, e = R * 0.6, H = (x, z) => board.heightAt(x, z, b); let ax = 0, az = 0;
+      if (s2 > 3) { const ux = v.x / s2, uz = v.z / s2, cx = p.x + ux * d, cz = p.z + uz * d, hl = H(cx - uz * e, cz + ux * e), hr = H(cx + uz * e, cz - ux * e);
+        const al = Math.max(-F.brake, Math.min(F.brake, -((hl + hr) / 2 - (p.y - R)) / d)), cr = Math.max(-F.push, Math.min(F.push, -(hl - hr) / (2 * e))); ax = al * ux - cr * uz; az = al * uz + cr * ux; }
+      else { ax = -(H(p.x + d, p.z) - H(p.x - d, p.z)) / (2 * d); az = -(H(p.x, p.z + d) - H(p.x, p.z - d)) / (2 * d); const m = Math.hypot(ax, az); if (m < F.rest) ax = az = 0; else if (m > F.push) { ax *= F.push / m; az *= F.push / m; } }
+      v.x += ax * G * 5 / 7 * dt; v.z += az * G * 5 / 7 * dt; }
   }
 
   // walls: a circle against rectangles (the box sides are walls like any other)

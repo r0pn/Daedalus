@@ -7,13 +7,15 @@ const imp = (f) => import(pathToFileURL(path.join(src, f)).href);
 const sky = await imp('sky-maps.js'); for (const k of Object.keys(sky.SKYMAPS)) save('sky-' + k + '.jpg', sky.SKYMAPS[k]);
 const bi = await imp('tex-birch.js'); save('birch-col.jpg', bi.BIRCH_COL); save('birch-bump.jpg', bi.BIRCH_BMP);
 const br = await imp('tex-bronze.js'); save('bronze-col.jpg', br.BRONZE_COL); save('bronze-bump.jpg', br.BRONZE_BMP); save('bronze-rough.jpg', br.BRONZE_RGH);
+for (const k of ['sand', 'snow', 'mud']) { const m = await imp('tex-' + k + '.js'); save(k + '-col.jpg', m[k.toUpperCase() + '_COL']); }
 const { LEVELS } = await imp('levels.js'), n = LEVELS.filter((l) => !l.bonus).length;
 // 'snowed' is left out: its ball starts shut in a box and gets out by turning the phone over, an act the new engine gets in step 6
 // The old game shrank every hole to 0.9 of its written radius when it loaded a level (a hidden step). Here the data is the truth: the radius is written as played.
 const hr = (h) => [h[0], h[1], +(h[2] * 0.9).toFixed(2)];
 const out = LEVELS.filter((L) => L.id !== 'snowed').map((L, i) => {
   const f = i / (n - 1), weather = L.rain ? 'rain' : (L.floor === 'snow' || L.id === 'snowed') ? 'snow' : L.floor === 'sand' ? 'sand' : f < 0.3 ? 'dawn' : f < 0.6 ? 'noon' : 'dusk';
-  const o = { id: L.id, name: L.name, floor: L.floor, weather, start: L.start, end: hr(L.end), walls: L.walls || [], holes: (L.holes || []).map(hr) };
+  const loose = ['sand', 'snow', 'mud'].includes(L.floor); // in the old data a loose ground was the floor itself; here it is a cover lying on a birch floor
+  const o = { id: L.id, name: L.name, floor: loose ? 'birch' : L.floor, ...(loose ? { cover: { mat: L.floor } } : {}), weather, start: L.start, end: hr(L.end), walls: L.walls || [], holes: (L.holes || []).map(hr) };
   if (L.medals) o.medals = L.medals; return o; });
 fs.writeFileSync(path.join(root, 'levels', 'boards.js'), '// The boards of the frozen game, geometry only (imported once by tools/import-old.mjs). Format: levels/check.js\nexport const BOARDS = [\n' + out.map((o) => '  ' + JSON.stringify(o)).join(',\n') + ',\n];\n');
 console.log('imported', out.length, 'boards;', [...new Set(LEVELS.map((l) => l.floor))].join(' '));

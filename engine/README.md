@@ -5,7 +5,7 @@ project files under `backups/`; nothing here reads it.
 
 ```
 core/     the ball and the box: materials table, board, ball physics        (no drawing, runs in node)
-matter/   things on a board: weather recipes (later: loose matter, water, wear, sound)
+matter/   things on a board: weather recipes, sound, loose matter (sand, snow, mud: one grid, one rule) (later: water, wear)
 rules/    what a run does: fixed-step run, road finder, bot                 (no drawing, runs in node)
 levels/   data only: the boards and the format check
 view/     the picture: one stage and light path, board view, looks, assets
@@ -32,5 +32,11 @@ Feel checks against the frozen game: `node tests/compare-old.cjs <old build> <ne
 
 ## Build order
 1 core (done: daedalus-1227-1624) · 2 boards from data (done with 1) · 3 light + six weather light recipes, contact shade (done: daedalus-1227-1913) ·
-4 ground map + loose matter · 5 wear, damage, board memory · 6 the act slot · 7 live ball size · 8 several floors,
+4 ground map + loose matter (sand, snow, mud done: daedalus-1227-1956; water next) · 5 wear, damage, board memory · 6 the act slot · 7 live ball size · 8 several floors,
 sand over walls, walls failing · 9 race, medals, editor, sound
+
+## Kept ready by design
+- High scores per map by world, country, region, city and platform (robert, Dec 27): a run is fixed-step and gives the same
+  result from the same inputs, so a result can be sent as level id + level version + platform + the tilt inputs, replayed
+  and checked on a server, and shown as a ghost. Nothing in rules/ may read the clock, the screen or random numbers.
+- Hole edges start sharp and wear locally: each hole can carry `edge` (rounding per sector), already read by the rim contact.
