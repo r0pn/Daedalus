@@ -1,0 +1,84 @@
+// The ball: a solid sphere rolling in the box frame. Pure rules, no drawing, no sound.
+// Every touch is reported in `out` (hits, landings, falls) with its speed and energy, so wear, damage and sound
+// can all read the same contact instead of each guessing its own.
+import { G, mat } from './materials.js';
+
+export function makeBall(board) {
+  const { r, mat: name } = board.ball, m = mat(name);
+  return { r, mat: name, mass: m.density * 4 / 3 * Math.PI * r ** 3,
+    p: { x: board.start.x, y: r, z: board.start.z }, v: { x: 0, y: 0, z: 0 }, q: [0, 0, 0, 1], contact: true, hole: null };
+}
+
+// g: gravity in the box frame (mm/s2). dt: a small fixed step.
+export function stepBall(b, board, g, dt, out) {
+  const p = b.p, v = b.v, R = b.r, was = b.contact, bm = mat(b.mat);
+  const k = was ? 5 / 7 : 1; // a rolling solid sphere takes 5/7 of the pull along its contact
+  v.x += g.x * k * dt; v.y += g.y * dt; v.z += g.z * k * dt;
+  p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
+  b.contact = false; let flat = false;
+
+  // ground, or the rim of a hole. Falling in is plain geometry: no floor under the ball and the rim cannot hold it.
+  const hole = board.holeAt(p.x, p.z);
+  if (!hole) {
+    const yF = board.heightAt(p.x, p.z, b) + R;
+    if (p.y < yF) { if (!was && v.y < -80) out.push({ kind: 'land', speed: -v.y, energy: 0.5 * b.mass * v.y * v.y }); p.y = yF; if (v.y < 0) v.y = 0; b.contact = true; flat = true; }
+  } else {
+    const hx = p.x - hole.x, hz = p.z - hole.z, hd = Math.hypot(hx, hz), ux = hd > 1e-6 ? hx / hd : 1, uz = hd > 1e-6 ? hz / hd : 0;
+    // The rim is a real edge the ball leans on: it pushes up and toward the middle of the hole, which bends the path
+    // round the hole (a golf lip-out) with no rule of its own. A new edge is a sharp 90 degrees (round = 0); wear
+    // rounds it sector by sector (hole.edge), and a rounded edge is a quarter circle the ball follows further down.
+    const round = hole.edge ? hole.edge[(Math.atan2(uz, ux) / (2 * Math.PI) * hole.edge.length + hole.edge.length | 0) % hole.edge.length] : 0;
+    const rr = hole.r + round, rx = hole.x + ux * rr, rz = hole.z + uz * rr; // centre line of the edge's rounding
+    const ox = p.x - rx, oy = p.y + round, oz = p.z - rz, D = Math.hypot(ox, oy, oz);
+    if (D < R + round && p.y > -board.floorT && D > 1e-9) { const nx = ox / D, ny = oy / D, nz = oz / D; p.x = rx + nx * (R + round); p.y = ny * (R + round) - round; p.z = rz + nz * (R + round);
+      let knock = 0; const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { const hit = -vn, e = bm.bounce * board.matAt(rx, rz).bounce * Math.sqrt(Math.min(1, Math.max(0, (hit - 60) / 120))); // the rim is wood like a wall: a hard knock on it bounces, a roll onto it does not
+        v.x -= (1 + e) * vn * nx; v.y -= (1 + e) * vn * ny; v.z -= (1 + e) * vn * nz; knock = hit; }
+      b.contact = true; out.push({ kind: 'rim', hole, speed: knock, energy: 0.5 * b.mass * knock * knock, x: rx, z: rz, sector: Math.atan2(uz, ux) }); }
+    const lim = hole.r - R;
+    if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { v.x -= vr * ux; v.z -= vr * uz; } } // inside the sleeve
+    if (p.y < -(board.floorT + R) && !b.hole) { out.push({ kind: 'fell', hole }); b.hole = hole; }
+    if (p.y < R - board.depth) { p.y = R - board.depth; v.x = 0; v.y = 0; v.z = 0; } // the bottom of the box
+  }
+
+  // rolling resistance and drag from the material under the ball
+  if (flat) {
+    { const du = board.loose && board.loose.dune && board.loose.dune(p.x, p.z); if (du) { v.x -= du[0] * G * 5 / 7 * dt; v.z -= du[1] * G * 5 / 7 * dt; } } /* sand dunes: the ball rolls down their faces and has to be tilted up them (robert Dec 28) */
+    const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z), rr = F.roll * G * dt;
+    if (sp <= rr) { if (Math.hypot(g.x, g.z) < F.rest * G) { v.x = 0; v.z = 0; } }
+    else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
+    if (F.drag) { const f = Math.exp(-F.drag * dt); v.x *= f; v.z *= f; }
+    if (F.dragQ) { const f = 1 / (1 + F.dragQ * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } // ploughing: grows with the square of speed
+    // Ground that is not level pushes the ball downhill: old ruts steer it, piles slow it. The slope is read just past the
+    // ball's own bank, on ground this pass has not touched yet, so the ball never fights the dimple it is pressing.
+    // Loose ground gives way, so it can only push so hard (push across the travel, brake along it).
+    if (F.push) { const s2 = Math.hypot(v.x, v.z), d = R + 3, e = R * 0.6, H = (x, z) => board.heightAt(x, z, b); let ax = 0, az = 0;
+      if (s2 > 3) { const ux = v.x / s2, uz = v.z / s2, cx = p.x + ux * d, cz = p.z + uz * d, hl = H(cx - uz * e, cz + ux * e), hr = H(cx + uz * e, cz - ux * e);
+        const al = Math.max(-F.brake, Math.min(F.brake, -((hl + hr) / 2 - (p.y - R)) / d)), cr = Math.max(-F.push, Math.min(F.push, -(hl - hr) / (2 * e))); ax = al * ux - cr * uz; az = al * uz + cr * ux; }
+      else { ax = -(H(p.x + d, p.z) - H(p.x - d, p.z)) / (2 * d); az = -(H(p.x, p.z + d) - H(p.x, p.z - d)) / (2 * d); const m = Math.hypot(ax, az); if (m < F.rest) ax = az = 0; else if (m > F.push) { ax *= F.push / m; az *= F.push / m; } }
+      v.x += ax * G * 5 / 7 * dt; v.z += az * G * 5 / 7 * dt; }
+  }
+
+  // walls: a circle against rectangles (the box sides are walls like any other)
+  if (p.y <= board.wallH + R) for (let i = 0; i < board.walls.length; i++) {
+    const w = board.walls[i], cx = Math.max(w.x0, Math.min(w.x1, p.x)), cz = Math.max(w.z0, Math.min(w.z1, p.z));
+    let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz); if (d >= R || d < 1e-6) continue;
+    dx /= d; dz /= d; p.x = cx + dx * R; p.z = cz + dz * R;
+    const vn = v.x * dx + v.z * dz; if (vn >= 0) continue; const hit = -vn, wm = mat(w.mat);
+    // a gentle touch settles against the wall, a hard hit loses a little more (old feel curve)
+    const e = bm.bounce * wm.bounce * Math.sqrt(Math.min(1, Math.max(0, (hit - 5) / 25))) * (1 - 0.22 * Math.min(1, hit / 500));
+    const s0 = Math.hypot(v.x, v.z); v.x -= (1 + e) * vn * dx; v.z -= (1 + e) * vn * dz;
+    const s1 = Math.hypot(v.x, v.z); if (s1 > s0 * 0.98) { v.x *= s0 * 0.98 / s1; v.z *= s0 * 0.98 / s1; } // nothing leaves a wall faster than it came
+    const tf = 1 - wm.slide * Math.min(1, hit / 300); v.x *= tf; v.z *= tf;
+    if (hit > 8) out.push({ kind: 'hit', wall: i, x: cx, y: p.y, z: cz, nx: dx, nz: dz, speed: hit, energy: 0.5 * b.mass * hit * hit, slide: Math.hypot(v.x, v.z) }); /* a ball leaning on a wall under tilt touches it at 2 mm/s four times a frame: that is resting, not a hit (Mac check of build 1036: 2000 events in 7 s) */
+  }
+
+  // spin for the picture: the ball turns about the axis across its travel
+  const sp = Math.hypot(v.x, v.z);
+  if (b.contact && sp > 1e-3) { const a = sp * dt / R, s = Math.sin(a / 2) / sp, c = Math.cos(a / 2); b.q = qmul([v.z * s, 0, -v.x * s, c], b.q); }
+}
+
+function qmul(a, b) {
+  const [ax, ay, az, aw] = a, [bx, by, bz, bw] = b;
+  const q = [aw * bx + ax * bw + ay * bz - az * by, aw * by - ax * bz + ay * bw + az * bx, aw * bz + ax * by - ay * bx + az * bw, aw * bw - ax * bx - ay * by - az * bz];
+  const n = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+}
