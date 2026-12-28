@@ -5,9 +5,11 @@ import { BOX } from '../core/board.js';
 import { WEATHER, GROUND_LIGHT } from '../matter/weather.js';
 import { SKY, loadImage } from './assets.js';
 import { makeRayLight } from './rayLight.js';
+import { makeSky } from '../matter/sky.js';
 
 const SUN_AZ = 50; // degrees: where the sun stands round the board when the board does not say (upper left); how high is the weather's own (el)
 const SUN = new THREE.Vector3(0, 1, 0);
+const MODEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('sky') === 'model'; // the computed sky (matter/sky.js) instead of a sky photo and hand-set light numbers per weather. Switch added Dec 28 for the old-beside-new comparison; to become the only way, and the photos and numbers to go, once robert has judged it
 const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans more than the board, so the walls read
 
 export function makeStage(el) {
@@ -44,7 +46,17 @@ export function makeStage(el) {
     // the sky as a picture all round: the ball's mirror picture and the water's mirror see it
     const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = '#1c120b'; g.fillRect(0, 256, 1024, 256); /* the sky picture is the half above the horizon; below it is the dark room (the box itself is drawn for real) */
     const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; st.skyGain = w.skyGain || 1; if (skyTex) skyTex.dispose(); skyTex = tex; scene.environment = null; frameN = 0;
-    st.weather = name;
+    st.weather = name; st.sky = null;
+    if (MODEL) { /* ?sky=model: the sun, the sky's light, the picture of the sky, the shadow edge and the eye all come from one computed sky (matter/sky.js) */
+      const ground = scene.userData.groundCol || [0.26, 0.2, 0.14], m = makeSky({ el: w.el, az: sunAz, haze: w.haze, cloud: w.cloud, ground }); st.sky = m;
+      const sp = Math.max(m.sunPower, 1e-4); sun.color.setRGB(m.sun[0] / sp, m.sun[1] / sp, m.sun[2] / sp); sun.intensity = m.sunPower; sun.shadow.radius = m.soft;
+      const kp = Math.max(...m.skyE); sky.color.setRGB(m.skyE[0] / kp, m.skyE[1] / kp, m.skyE[2] / kp); sky.intensity = kp; /* the light falling from the whole dome onto level ground */
+      const gE = [0, 1, 2].map((i) => ground[i] * m.total[i]), gp = Math.max(...gE, 1e-4); sky.groundColor.setRGB(gE[0] / kp, gE[1] / kp, gE[2] / kp); /* from below: the ground far around throwing this same daylight back up, in its own colour */
+      renderer.toneMappingExposure = m.expo;
+      const SW = 256, SH = 128, px = new Uint16Array(SW * SH * 4), c3 = [0, 0, 0]; /* the sky as a picture all round, drawn from the model: what the ball and the water mirror. Row 0 is straight down (three's equirect layout) */
+      for (let j = 0; j < SH; j++) { const th = (j + 0.5) / SH * Math.PI, dy = -Math.cos(th), sr = Math.sin(th); for (let i = 0; i < SW; i++) { const ph = (i + 0.5) / SW * 2 * Math.PI - Math.PI; m.radiance(sr * Math.cos(ph), dy, sr * Math.sin(ph), c3); const q = (j * SW + i) * 4; px[q] = THREE.DataUtils.toHalfFloat(Math.min(c3[0], 60)); px[q + 1] = THREE.DataUtils.toHalfFloat(Math.min(c3[1], 60)); px[q + 2] = THREE.DataUtils.toHalfFloat(Math.min(c3[2], 60)); px[q + 3] = THREE.DataUtils.toHalfFloat(1); } }
+      const dt = new THREE.DataTexture(px, SW, SH, THREE.RGBAFormat, THREE.HalfFloatType); dt.mapping = THREE.EquirectangularReflectionMapping; dt.colorSpace = THREE.LinearSRGBColorSpace; dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.wrapS = THREE.RepeatWrapping; dt.needsUpdate = true;
+      if (skyTex) skyTex.dispose(); skyTex = dt; st.skyGain = 1; frameN = 0; }
   };
 
   // up: the world's up seen from the box (from the run). The eye and the sun stay in the room while the box tilts.
