@@ -21,6 +21,7 @@ import { makeRecords, makeTables, tableKey } from '../race/records.js';
 import { medalTimes, medalFor, nextMedal } from '../race/medals.js';
 import { makeHud, MEDAL_COL } from '../race/hud.js';
 import { makeGhostView } from '../race/ghostView.js';
+import { pack, unpack } from '../race/codec.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), BUILD = $('build').textContent;
 const SETS = { a: SET_A }, LIST = SETS[Q.get('set')] || BOARDS, setKey = 'daedalus-race-level' + (Q.get('set') || '');
@@ -64,7 +65,9 @@ function ghosts(id) {
   if (!L || L.id !== id) return;
   const b = records.best(key);
   if (b) { const g = ghostOf(L, b.rec, b.rec.aspect); if (g.state === 'won' && Math.abs(g.t - b.t) < STEP * 1.01) G.best = g; else { records.setStale(key, 'replays to ' + g.state + ' ' + g.t + ' s under ' + BUILD); hud.note('your old best was set under other rules: set aside', 2200); } }
-  const a = authorRun(L, aspect, { engine: BUILD }); if (a) { G.author = ghostOf(L, a, aspect); if (G.authorT == null) G.authorT = a.t; }
+  const ak = 'daedalus-race-author:' + BUILD + ':' + key; let a = null; try { const c = localStorage.getItem(ak); if (c) a = unpack(JSON.parse(c)); } catch (e) { a = null; }
+  if (!a) { a = authorRun(L, aspect, { engine: BUILD }); try { if (a && !Q.has('bot')) localStorage.setItem(ak, JSON.stringify(pack(a))); } catch (e) { /* full storage: worked out again next time */ } } /* the bot's search runs once per build and board */
+  if (a) { G.author = ghostOf(L, a, aspect); if (G.authorT == null) G.authorT = a.t; }
   chase();
 }
 function ready() { // ball at the start, board level, clock at zero; the race begins with the first tilt
