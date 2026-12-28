@@ -11,6 +11,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/
 #clock{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:rgba(255,242,224,.9);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;font:600 15px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:rgba(255,242,224,.95);text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #msg.on{opacity:1}
+#allow{all:unset;display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:11px 22px;border-radius:999px;background:rgba(250,240,222,.94);color:#3a2414;font:600 14px/1 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:6}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(13,9,6,.35)}
 #start button{all:unset;padding:14px 26px;border-radius:999px;background:rgba(250,240,222,.92);color:#3a2414;font:600 15px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 #start p{margin:0;font-size:12px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 3px rgba(0,0,0,.5);max-width:280px;text-align:center}
@@ -21,6 +22,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/
 </style></head><body>
 <div id="view"></div>
 <div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="msg"></div>
-<div id="start"><div id="lv"></div><div id="wx"></div><div id="gr"></div><button id="go">Tap to start</button><p>Tilt your phone to roll the ball into the brass-ringed hole. No tilt? Drag a finger.</p></div>
+<button id="allow">Allow tilt</button><div id="start"><div id="lv"></div><div id="wx"></div><div id="gr"></div><button id="go">Tap to start</button><p>Tilt your phone to roll the ball into the brass-ringed hole. No tilt? Drag a finger.</p></div>
 <script>/*BUNDLE*/</script>
 </body></html>

@@ -8,7 +8,7 @@ export function makeTilt(onStatus = () => {}) {
   const onOri = (e) => { if (e.beta == null) return; if (t.src !== 'phone') { t.src = 'phone'; onStatus('tilt: phone'); } t.x = phone(e.gamma); t.z = phone(e.beta); };
   // must be called from a tap: iPhone asks the player for motion access
   t.ask = async () => {
-    const DOE = window.DeviceOrientationEvent; if (!DOE) { onStatus('no tilt on this device: drag to tilt'); return false; }
+    const DOE = window.DeviceOrientationEvent; if (!DOE) { onStatus('no tilt on this device: drag to tilt'); return true; }
     try { if (typeof DOE.requestPermission === 'function') { const r = await DOE.requestPermission(); if (r !== 'granted') { onStatus('iPhone refused tilt (' + r + '). Tap here to ask again. If no question appears: close Safari fully, reopen, tap start, Allow. Until then drag to tilt.'); return false; } } } catch (err) { onStatus('tilt blocked (' + (err && err.name || 'error') + '). Tap here to ask again; until then drag to tilt.'); return false; } /* iPhone answers for the player, with no question shown, once the question was refused or dismissed on this site in this Safari session */
     addEventListener('deviceorientation', onOri); return true;
   };

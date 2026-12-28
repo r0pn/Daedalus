@@ -4,25 +4,36 @@
 // that the ball mirrors (view/stage.js). wetFloor() gives bare wood its wet look under the water: dark and rich, a damp shore
 // that dries, the sun's caustics.
 import * as THREE from 'three';
+import { makeWake } from './wakeView.js';
 import { NOISE } from './patch.js';
 
 const blank = new THREE.DataTexture(new Uint8Array([0, 0, 128, 128]), 1, 1); blank.needsUpdate = true;
-export const WET = { uWat: { value: blank }, uWatOn: { value: 0 }, uWo: { value: new THREE.Vector2() }, uWetT: { value: 0 } }; /* one board is shown at a time: the floor reads these */
+const blankW = new THREE.DataTexture(new Uint16Array([0, 0]), 1, 1, THREE.RGFormat, THREE.HalfFloatType); blankW.needsUpdate = true;
+export const WET = { uWk: { value: blankW }, uWat: { value: blank }, uWatOn: { value: 0 }, uWo: { value: new THREE.Vector2() }, uWetT: { value: 0 } }; /* one board is shown at a time: the floor reads these */
 
 // Bare wood under water. Chained after whatever else extends the floor's material (the ray-traced light).
 export function wetFloor(mat, W, H) { const before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, WET);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWetP = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP; uniform sampler2D uWat; uniform float uWatOn, uWetT; uniform vec2 uWo; float wetA, wetG;\n' + NOISE)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP; uniform sampler2D uWat, uWk; uniform float uWatOn, uWetT; uniform vec2 uWo; float wetA, wetG;\n' + NOISE)
       .replace('#include <map_fragment>', `#include <map_fragment>
         wetA = 0.; wetG = 0.;
         if (uWatOn > 0.) { vec2 buv = (vWetP.xz + vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)}); vec3 wc = diffuseColor.rgb;
-          vec2 wq = texture2D(uWat, buv).rg; float dw = wq.r * 2.318, a = smoothstep(.1, .28, dw), dp = smoothstep(.3, 1.4, dw);
+          float wkLap = 0.; vec2 wq = texture2D(uWat, buv).rg; float dw = wq.r * 2.318, a = smoothstep(.1, .28, dw), dp = smoothstep(.3, 1.4, dw);
+          #ifdef USE_MAP
+          if (dw > .1) { /* refraction: the wood seen through the water sits where the bent ray lands. The ray bends at the surface by its slope (meniscus, ripples) and by the angle we look from; the shift grows with depth (n = 1.33) */
+            vec2 tx = vec2(1. / ${Math.ceil(W)}., 0.), tz = vec2(0., 1. / ${Math.ceil(H)}.); vec2 gr = vec2(texture2D(uWat, buv + tx).r - texture2D(uWat, buv - tx).r, texture2D(uWat, buv + tz).r - texture2D(uWat, buv - tz).r) * 2.318 / (2. * ${(W / Math.ceil(W)).toFixed(4)});
+            vec2 r1 = vWetP.xz * .9 + uWo * .3 + vec2(uWetT * .35, uWetT * .21); vec2 rip = vec2(n2(r1) - n2(r1 + vec2(.6, 0.)), n2(r1 + 9.) - n2(r1 + vec2(9., 9.6))) * .5;
+            float kc = texture2D(uWk, buv).r; vec2 kg = vec2(texture2D(uWk, buv + tx).r - texture2D(uWk, buv - tx).r, texture2D(uWk, buv + tz).r - texture2D(uWk, buv - tz).r) * .5; wkLap = texture2D(uWk, buv + tx).r + texture2D(uWk, buv - tx).r + texture2D(uWk, buv + tz).r + texture2D(uWk, buv - tz).r - 4. * kc; /* the ball's waves bend the view too */
+            vec3 ev = cameraPosition - vWetP; vec2 off = dw * .25 * (clamp(gr + kg * 3., -1.5, 1.5) + rip - ev.xz / max(ev.y, 1.));
+            mat2 Pm = mat2(dFdx(vWetP.xz), dFdy(vWetP.xz)), Um = mat2(dFdx(vMapUv), dFdy(vMapUv)); float det = Pm[0][0] * Pm[1][1] - Pm[0][1] * Pm[1][0];
+            if (abs(det) > 1e-9) { mat2 Pi = mat2(Pm[1][1], -Pm[0][1], -Pm[1][0], Pm[0][0]) / det; vec4 rc = texture2D(map, vMapUv + Um * Pi * off); wc = rc.rgb * diffuse; } }
+          #endif
           float wk = 0.; { vec2 wo = vec2(0., ${(4 / 141.3).toFixed(4)}); wk = max(texture2D(uWat, buv + wo).g, texture2D(uWat, buv - wo).g) * smoothstep(.35, .75, n2(vec2(vWetP.x * 1.4, vWetP.z * .11))); } /* the damp wicks a few mm along the birch grain, in fingers */
           wc *= 1. - .3 * max(wq.g, wk * .85) * (1. - a); /* the damp shore it leaves, and the ball's wake: a darker, drier channel */
           float lw = dot(wc, vec3(.3, .55, .15)); vec3 ws = max(vec3(0.), mix(vec3(lw), wc, 1.3)) * vec3(1.03, .96, .88);
           float cq = 0.; { vec2 c1 = vWetP.xz * 1.1 + uWo * .3 + vec2(uWetT * .35, uWetT * .21), c2 = vWetP.xz * 1.37 - uWo * .2 + vec2(-uWetT * .27, uWetT * .31) + 5.; float k1 = 1. - abs(n2(c1) - n2(c2)) * 2.; cq = pow(max(k1, 0.), 6.); } /* the sun through the moving surface throws caustics on the wood */
-          wc = mix(wc, ws * mix(.5, .36, dp), a) * (1. + .55 * cq * a * dp); /* under water the wood goes dark and rich, not grey */
+          wc = mix(wc, ws * mix(.5, .36, dp), a) * (1. + .55 * cq * a * dp) * clamp(1. - wkLap * 2.2 * a, .6, 1.9); /* light gathers on the bed under a crest and thins under a trough */ /* under water the wood goes dark and rich, not grey */
           diffuseColor.rgb = wc; wetA = a; wetG = wq.g; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (uWatOn > 0.) roughnessFactor = mix(roughnessFactor - .2 * wetG, .38, wetA); /* a broad dim reflection: a glossy one lifted the dark pools to grey */'); };
   mat.customProgramCacheKey = () => key + '-wet' + W + 'x' + H; }
@@ -31,12 +42,14 @@ export function makeWaterView(group, board, WAT, feeds) { /* feeds: { cube: () =
   const { W, H } = board, L = board.loose, U = { uWat: { value: null }, uRain: { value: new THREE.Vector2() }, uSunR: feeds.sun }, cubeRT = { texture: null };
   const tex = new THREE.DataTexture(WAT.tdata, WAT.NX, WAT.NZ, THREE.RGBAFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; U.uWat.value = tex;
   const WS = { mesh: null, ND: 32, dr: Array.from({ length: 32 }, () => new THREE.Vector4(0, 0, -9, 0)), k: 0, wakeT: 0 }, WSD = { N: 90, a: [], pts: null };
-  const wsU = { uWat: U.uWat, uT: U.uRain, uSun: U.uSunR, uCube: { value: null }, uDr: { value: WS.dr }, uWH: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) } };
+  const wake = makeWake(WAT); const wsU = { uWk: { value: wake.tex }, uWat: U.uWat, uT: U.uRain, uSun: U.uSunR, uCube: { value: null }, uDr: { value: WS.dr }, uWH: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) } };
 const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: wsU, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
   vertexShader: `uniform sampler2D uWat; varying vec3 vW; varying vec2 vUv; void main(){ vUv = (position.xz + vec2(${(W/2).toFixed(3)}, ${(H/2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)});
     float d = texture2D(uWat, vUv).r * 2.318; vec3 p = position; p.y += d + .02; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `uniform sampler2D uWat; uniform vec2 uT; uniform vec3 uSun; uniform samplerCube uCube; uniform vec4 uDr[32]; uniform vec4 uWH[24]; varying vec3 vW; varying vec2 vUv;` + NOISE + `
+  fragmentShader: `uniform sampler2D uWat, uWk; uniform vec2 uT; uniform vec3 uSun; uniform samplerCube uCube; uniform vec4 uDr[32]; uniform vec4 uWH[24]; varying vec3 vW; varying vec2 vUv;` + NOISE + `
     float dAt(vec2 uv){ return texture2D(uWat, uv).r * 2.318; }
+    float hh1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    vec2 cells(vec2 p){ vec2 i = floor(p), f = fract(p); float d1 = 9., d2 = 9.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)), o = vec2(hh1(i + g), hh1(i + g + 17.3)); float d = length(g + o - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d; } return vec2(d1, d2); } /* foam cells: distance to the nearest and second nearest bubble centre */
     float rip(vec2 p, vec2 v, float t){ /* flow-map ripples: two layers carried along the flow, crossfaded so they never stretch */
       float T = 1.4, p0 = fract(t / T), p1 = fract(t / T + .5), w0 = 1. - abs(2. * p0 - 1.);
       vec2 q0 = p - v * p0 * T, q1 = p - v * p1 * T + 7.3;
@@ -49,11 +62,17 @@ const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, p
       for (int i = 0; i < 32; i++) { vec4 dr = uDr[i]; float ag = t - dr.z; if (ag < 0. || ag > .9) continue; vec2 dq = p - dr.xy; float r = length(dq); float fr = .3 + 14. * ag, s = r - fr; if (abs(s) > 2.5) continue;
         float en = dr.w * exp(-ag * 3.2) * exp(-s * s / (.25 + .9 * ag)); g += dq / max(r, .05) * en * cos(s * 6.) * 6. * .05; } /* rings: raindrops and the ball's wake */
       float ex = 1. / ${(Math.ceil(W)).toFixed(1)}, ez = 1. / ${(Math.ceil(H)).toFixed(1)}; vec2 dg = vec2(dAt(vUv + vec2(ex, 0.)) - dAt(vUv - vec2(ex, 0.)), dAt(vUv + vec2(0., ez)) - dAt(vUv - vec2(0., ez))) * .5;
+      vec4 wk = texture2D(uWk, vUv); vec2 kg = vec2(texture2D(uWk, vUv + vec2(ex, 0.)).r - texture2D(uWk, vUv - vec2(ex, 0.)).r, texture2D(uWk, vUv + vec2(0., ez)).r - texture2D(uWk, vUv - vec2(0., ez)).r) * .5; g += kg * 1.6; /* the ball's bow wave and wake: real slopes, so they mirror the sky and catch the sun */
       float men = (1. - a) * a * 4.; men *= men; g += dg * 2.2 * men; g -= lipD * lipK * 1.5; /* the lip leans into the hole: its round shoulder mirrors the sky and catches the sun */ /* the shore curls up: a meniscus that catches the light */
       vec3 N = normalize(vec3(-g.x, 1., -g.y)), V = normalize(cameraPosition - vW); float nv = max(dot(N, V), 0.), F = .022 + .97 * pow(1. - nv, 5.); /* Mac 0159: .055 read as a pale film in stills */ /* a touch above water's .02: from straight above a real film shows almost nothing, and the phone has no room light to catch */
       vec3 Rv = reflect(-V, N); vec3 rc = textureLod(uCube, normalize(vec3(Rv.x * 3., Rv.y, Rv.z * 3.)), .15).rgb; /* seen from straight above, a flat mirror only shows the zenith: the reflection is widened (like a slightly curved film) so the walls, the clouds and the horizon glow slide through it as you tilt */ float sg = pow(max(dot(Rv, normalize(uSun)), 0.), 700.) * 60.;
       float body = .26 + .24 * smoothstep(.3, 1.6, d); rc = max(rc - .3, 0.) * 2.2; F = min(F, .3); /* darker wet body, and only the bright parts of the room reflect (contrast, not haze) */ /* a little murk as it deepens */
       body += .3 * lipK * (1. - lipK) * 4.; float A = clamp((F + body) * a + men * .05 + lipK * a * .12, 0., 1.); /* the lens edge of the lip: a dark refracting line just behind the bright shoulder */ vec3 col = (rc * F + vec3(.05, .045, .035) * body) * a + vec3(1., .95, .85) * sg * a + rc * men * .05;
+      { float fo = wk.g; if (fo > .01) { /* foam: thin lace along the walls between bubbles where it is fresh, breaking into scattered bubbles as it fades; never a solid white sheet */
+        float fn = n2(p * 1.3 + g * 3.) * .6 + n2(p * 3.4 - t * .25) * .4; vec2 w1 = cells(p * 1.1 + g * 6. + vec2(t * .05, 0.)), w2 = cells(p * 2.4 - g * 4.);
+        float fa = fo * (.5 + fn), lace = (1. - smoothstep(.03, .14, w1.y - w1.x)) * smoothstep(.12, .45, fa) + (1. - smoothstep(.04, .2, w2.y - w2.x)) * smoothstep(.3, .7, fa) * .6, bub = (1. - smoothstep(.1, .24, w2.x)) * smoothstep(.04, .3, fa) * .8, hl = (1. - smoothstep(.0, .09, length(vec2(w2.x - .1, .0)))) * step(.04, fa);
+        float fm = clamp(max(lace, bub) + smoothstep(.75, 1.1, fa) * .3, 0., 1.) * a; vec3 fc = vec3(.86, .9, .92) * (.35 + .65 * max(dot(N, normalize(uSun)), 0.)) + rc * .25;
+        col = mix(col, fc, fm * .55); A = clamp(A + fm * .45, 0., 1.); } }
       gl_FragColor = vec4(col, A);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -76,13 +95,13 @@ const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, p
   for (let i = WSD.a.length - 1; i >= 0; i--) { const q = WSD.a[i]; if (q.hang > 0) { q.hang -= dt; q.a = Math.min(1, q.a + dt * 8); q.y = -.1 - .25 * (1 - q.hang / .42); } /* it swells on the lip first, then lets go */ else { q.vy -= 420 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.z += q.vz * dt; if (q.y < -6) q.a -= dt * 3; }
     if (q.a <= 0 && q.hang <= 0 || q.y < -26) { WSD.a.splice(i, 1); continue; } P.setXYZ(n, q.x, q.y, q.z); A.setXY(n, q.a, q.s); n++; }
   WSD.pts.geometry.setDrawRange(0, n); P.needsUpdate = A.needsUpdate = true; }
-  let last = performance.now(), bedI = 0; if (!L) { WET.uWat.value = tex; WET.uWatOn.value = 1; }
+  let last = performance.now(), bedI = 0; if (!L) { WET.uWat.value = tex; WET.uWatOn.value = 1; WET.uWk.value = wake.tex; }
   return {
     sync(ball) { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; U.uRain.value.y += dt; if (WAT.tex.needsUpdate) { tex.needsUpdate = true; WAT.tex.needsUpdate = false; }
       wsU.uCube.value = feeds.cube(); wsMat.visible = !!wsU.uCube.value; WET.uWetT.value = U.uRain.value.y; WET.uWo.value.x += WAT.gx * dt * 130; WET.uWo.value.y += WAT.gz * dt * 130; /* caustics drift downhill while it runs */
       if (L) { const P = WS.mesh.geometry.attributes.position, n = Math.ceil(P.count / 24); for (let k = 0; k < n; k++) { P.setY(bedI, wsBed(P.getX(bedI), P.getZ(bedI))); if (++bedI >= P.count) { bedI = 0; P.needsUpdate = true; } } } /* the carvings change: the water follows them, a band of the sheet each frame */
-      wsdStep(dt); const sp = Math.hypot(ball.v.x, ball.v.z); WS.wakeT -= dt; if (ball.contact && sp > 15 && WS.wakeT <= 0 && WAT.depth(ball.p.x, ball.p.z) > .1) { WS.wakeT = .05; wsDrop(ball.p.x - ball.v.x * .01, ball.p.z - ball.v.z * .01, Math.min(1.6, .5 + sp / 120)); }
+      wsdStep(dt); const sp = Math.hypot(ball.v.x, ball.v.z); wake.ball(ball.p.x, ball.p.z, ball.v.x, ball.v.z, ball.r, WAT.depth(ball.p.x, ball.p.z), ball.contact); wake.tick(dt); /* the ball's bow wave, wake and foam (view/wakeView.js) replace the old train of rings */
     },
     ring: wsDrop, /* a raindrop landed here (view/rainView.js) */
-    clear() { if (WET.uWat.value === tex) { WET.uWat.value = blank; WET.uWatOn.value = 0; } group.remove(WS.mesh); WS.mesh.geometry.dispose(); group.remove(WSD.pts); WSD.pts.geometry.dispose(); WSD.pts.material.dispose(); wsMat.dispose(); tex.dispose(); } };
+    clear() { if (WET.uWat.value === tex) { WET.uWat.value = blank; WET.uWatOn.value = 0; WET.uWk.value = blankW; } wake.clear(); group.remove(WS.mesh); WS.mesh.geometry.dispose(); group.remove(WSD.pts); WSD.pts.geometry.dispose(); WSD.pts.material.dispose(); wsMat.dispose(); tex.dispose(); } };
 }

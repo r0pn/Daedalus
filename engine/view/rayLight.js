@@ -16,7 +16,8 @@ export function makeRayLight(renderer) {
   const su = Object.assign({}, u), ku = Object.assign({ uSB: { value: new THREE.Vector3(0, 1, 0) } }, u);
   const head = `precision highp float; varying vec2 vUv; uniform vec4 uB[48]; uniform float uBH[48], uBR[48]; uniform int uBN; uniform vec3 uS; uniform float uTan; uniform vec2 uSize, uHalf;
     float sdB(vec2 q, int i) { vec4 b = uB[i]; vec2 c = vec2(b.x + b.y, b.z + b.w) * .5, e = vec2(b.y - b.x, b.w - b.z) * .5 - uBR[i]; vec2 d = abs(q - c) - e; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - uBR[i]; }
-    vec2 P() { return vUv * uSize - uHalf; }`;
+    vec2 P() { vec2 p = vUv * uSize - uHalf; /* a point under a wall takes the light of the nearest ground beside it: left black, it bled out along the wall's foot as a dark line (robert Dec 28: "the dark gap between floor and wall") */
+      for (int i = 0; i < 48; i++) { if (i >= uBN) break; float d = sdB(p, i); if (d < .14) { vec2 g = vec2(sdB(p + vec2(.05, 0.), i) - sdB(p - vec2(.05, 0.), i), sdB(p + vec2(0., .05), i) - sdB(p - vec2(0., .05), i)); p += g / max(length(g), 1e-4) * (.14 - d); } } return p; }`;
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const sunFs = head + `void main() { vec2 p = P(); vec2 a = uS.xz / max(uS.y, .05); float vis = 1.;
     for (int i = 0; i < 48; i++) { if (i >= uBN) break; float h = uBH[i]; if (sdB(p + a * (h * .5), i) > length(a) * h * .5 + 2.) continue;
