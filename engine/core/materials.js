@@ -27,7 +27,7 @@ export const MAT = {
   snow: { density: 0.2e-6, roll: 0.016, rest: 0.010, /* robert Dec 28 'ease it': the ball sat still on snow until the board leaned 1.2 degrees (a lot of phone); now 0.6 */ drag: 6.0, dragQ: 0.17, slide: 0.1, bounce: 0.05, hard: 0.2, wear: 0, packed: 'snowPacked' },
   mud: { density: 1.8e-6, roll: 0.018, rest: 0.0215, drag: 7.0, dragQ: 0.2, slide: 0.5, bounce: 0.02, hard: 0.3, wear: 0, packed: 'mudRut' },
   // a pressed trail rolls easier than fresh matter (a second pass in your own rut is faster); the frozen game's rows
-  sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.006, rest: 0.008, drag: 3.5 }, mudRut: { roll: 0.010, rest: 0.0215, drag: 5.0 },
+  sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.006, rest: 0.008, drag: 1.8 } /* Dec 28: snow glides (robert: 'ease it', and sand, snow, mud must feel different): the ball coasts on its packed lane where sand stops it and mud grabs it */, mudRut: { roll: 0.010, rest: 0.0215, drag: 5.0 },
   // a floor under more than 0.15 mm of water (matter/water.js): the frozen game's row. It rolls easy and drags a little
   water: { density: 1.0e-6, roll: 0.003, drag: 0.9 },
   // walls
