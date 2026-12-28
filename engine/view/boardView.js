@@ -13,6 +13,7 @@ import { makeRainView } from './rainView.js';
 import { makeCapView } from './capView.js';
 import { makeBallView } from './ballView.js';
 import { makeLife } from '../rules/life.js';
+import { sealWalls } from './rayLight.js';
 
 const texCache = new Map();
 async function tex(name, color) {
@@ -90,7 +91,7 @@ export async function makeBoardView(scene, board) {
   }
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * T, H + 2 * T), dark); under.rotation.x = -Math.PI / 2; under.position.y = -board.depth; group.add(under);
   // walls: inner walls and the four box sides are the same thing
-  for (const w of board.walls) { const hh = w.outer ? w.h : w.h - 1.5, /* inner walls stand a little lower than the box rim, as in the frozen game */ m = new THREE.Mesh(w.outer ? boxGeo(w.x1 - w.x0, hh, w.z1 - w.z0) : roundWallGeo(w.x1 - w.x0, hh, w.z1 - w.z0), wallMat); m.geometry.setAttribute('aAx', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count).fill(w.x1 - w.x0 > w.z1 - w.z0 ? 1 : 0), 1)); /* which way the grain runs: along the wall */ m.position.set((w.x0 + w.x1) / 2, hh / 2, (w.z0 + w.z1) / 2); m.castShadow = !ray; m.receiveShadow = !!ray; group.add(m); } /* a wall never shades itself through the shadow map: that drew black slivers along its rounded edges and a dark wedge on its top (robert's screenshot, Dec 28). On bare wood the floor's shadows come from the ray pictures, so walls cast nothing into the map and take only the ball's shadow; under sand, snow or mud the walls cast onto the layer and take no map shadow themselves */
+  for (const w of [...sealWalls(board), ...board.walls.filter((w) => w.outer)]) { const hh = w.outer ? w.h : w.h - 1.5, /* inner walls stand a little lower than the box rim, as in the frozen game */ m = new THREE.Mesh(w.outer ? boxGeo(w.x1 - w.x0, hh, w.z1 - w.z0) : roundWallGeo(w.x1 - w.x0, hh, w.z1 - w.z0), wallMat); m.geometry.setAttribute('aAx', new THREE.BufferAttribute(new Float32Array(m.geometry.attributes.position.count).fill(w.x1 - w.x0 > w.z1 - w.z0 ? 1 : 0), 1)); /* which way the grain runs: along the wall */ m.position.set((w.x0 + w.x1) / 2, hh / 2, (w.z0 + w.z1) / 2); m.castShadow = !ray; m.receiveShadow = !!ray; group.add(m); } /* a wall never shades itself through the shadow map: that drew black slivers along its rounded edges and a dark wedge on its top (robert's screenshot, Dec 28). On bare wood the floor's shadows come from the ray pictures, so walls cast nothing into the map and take only the ball's shadow; under sand, snow or mud the walls cast onto the layer and take no map shadow themselves */
   // ball
   const SG = scene.userData.stage, ballView = makeBallView(SG.renderer, ballMat, board, { cube: () => scene.userData.cubeTex, light: ray ? light : null }), blank = makeLife(); if (ray) light.patchBall(ballMat);
   const ball = new THREE.Mesh(new THREE.SphereGeometry(5.6, 128, 96), ballMat); /* dense enough for the stains' volume; the skin's shader works in mm on the 5.6 mm ball */ ball.castShadow = true; ball.receiveShadow = true; group.add(ball); scene.userData.shiny = { mesh: ball, material: brass, also: [] }; /* the ball reads the mirror picture itself */ /* the stage draws what the ball mirrors */
