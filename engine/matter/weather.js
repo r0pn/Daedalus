@@ -16,6 +16,6 @@ export const WEATHER = {
   dusk: { haze: 4, cloud: 0.1, sun: [1.0, 0.656, 0.448], sunPower: 2.39, skyCol: [0.9, 0.639, 0.709], skyPower: 0.707, el: 22, soft: 5, expo: 1, skyGain: 1.3 },
   rain: { haze: 4, cloud: 0.9, sun: [0.85, 0.901, 1.0], sunPower: 0.93, skyCol: [0.792, 0.894, 1.0], skyPower: 1.15, el: 45, soft: 14, expo: 1, skyGain: 1.1, rain: 1.2 }, /* rain: mm a minute falling on the board */
   snow: { haze: 3, cloud: 0.6, sun: [0.999, 1.0, 0.998], sunPower: 1.57, skyCol: [0.863, 0.903, 1.0], skyPower: 1.13, el: 46, soft: 11, expo: 1, skyGain: 1.15 },
-  sand: { haze: 7, cloud: 0, sun: [1.0, 0.959, 0.892], sunPower: 2.13, skyCol: [1.0, 0.9, 0.694], skyPower: 0.83, el: 36, soft: 7, expo: 1, skyGain: 1.2 },
+  sand: { haze: 4.5, cloud: 0, sun: [1.0, 0.959, 0.892], sunPower: 2.13, skyCol: [1.0, 0.9, 0.694], skyPower: 0.83, el: 36, soft: 7, expo: 1, skyGain: 1.2 },
 };
 export const GROUND_LIGHT = [0.539, 0.296, 0.133]; /* the colour of the light that comes up from the room below (the frozen game's) */

@@ -9,6 +9,7 @@ import { makeSky } from '../matter/sky.js';
 
 const SUN_AZ = 50; // degrees: where the sun stands round the board when the board does not say (upper left); how high is the weather's own (el)
 const SUN = new THREE.Vector3(0, 1, 0);
+const ROOM = { open: +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('open') || 0.08), col: [0.78, 0.64, 0.48], gain: 0.5 }; // the room the box sits in: the share of the dome that is window, and the colour of its walls (?open= to try others while tuning)
 const MODEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('sky') === 'model'; // the computed sky (matter/sky.js) instead of a sky photo and hand-set light numbers per weather. Switch added Dec 28 for the old-beside-new comparison; to become the only way, and the photos and numbers to go, once robert has judged it
 const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans more than the board, so the walls read
 
@@ -48,7 +49,7 @@ export function makeStage(el) {
     const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; st.skyGain = w.skyGain || 1; if (skyTex) skyTex.dispose(); skyTex = tex; scene.environment = null; frameN = 0;
     st.weather = name; st.sky = null;
     if (MODEL) { /* ?sky=model: the sun, the sky's light, the picture of the sky, the shadow edge and the eye all come from one computed sky (matter/sky.js) */
-      const ground = scene.userData.groundCol || [0.26, 0.2, 0.14], m = makeSky({ el: w.el, az: sunAz, haze: w.haze, cloud: w.cloud, ground }); st.sky = m;
+      const ground = scene.userData.groundCol || [0.26, 0.2, 0.14], m = makeSky({ el: w.el, az: sunAz, haze: w.haze, cloud: w.cloud, ground, room: ROOM, adapt: 0.6 }); st.sky = m;
       const sp = Math.max(m.sunPower, 1e-4); sun.color.setRGB(m.sun[0] / sp, m.sun[1] / sp, m.sun[2] / sp); sun.intensity = m.sunPower; sun.shadow.radius = m.soft;
       const kp = Math.max(...m.skyE); sky.color.setRGB(m.skyE[0] / kp, m.skyE[1] / kp, m.skyE[2] / kp); sky.intensity = kp; /* the light falling from the whole dome onto level ground */
       const gE = [0, 1, 2].map((i) => ground[i] * m.total[i]), gp = Math.max(...gE, 1e-4); sky.groundColor.setRGB(gE[0] / kp, gE[1] / kp, gE[2] / kp); /* from below: the ground far around throwing this same daylight back up, in its own colour */

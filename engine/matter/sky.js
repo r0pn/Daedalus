@@ -18,7 +18,8 @@ const YZ = [0.00275, -0.00610, 0.00317, 0, -0.04214, 0.08970, -0.04153, 0.00516,
 const xyY2rgb = (x, y, Y, out) => { const X = x / y * Y, Z = (1 - x - y) / y * Y; out[0] = Math.max(0, 3.2406 * X - 1.5372 * Y - 0.4986 * Z); out[1] = Math.max(0, -0.9689 * X + 1.8758 * Y + 0.0415 * Z); out[2] = Math.max(0, 0.0557 * X - 0.2040 * Y + 1.0570 * Z); return out; };
 
 // opt: el (sun height, degrees), az (degrees, 0 = from the far end of the board), haze (turbidity: 2 crisp, 3 clear, 6 hazy,
-// 9 dusty), cloud (0 clear .. 1 overcast), ground ([r,g,b] colour of the ground far around, what the sky's underside shows)
+// 9 dusty), cloud (0 clear .. 1 overcast), ground ([r,g,b] colour of the ground far around, what the sky's underside shows),
+// room ({ open: share of the upper dome that is window, col: wall colour }; left out = the open air)
 export function makeSky(opt) {
   const el = Math.max(2, opt.el) * DEG, az = (opt.az || 0) * DEG, T = Math.min(10, Math.max(1.8, opt.haze ?? 3)), cloud = Math.min(1, Math.max(0, opt.cloud || 0)), ground = opt.ground || [0.3, 0.25, 0.2];
   const sunDir = [-Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)], ths = Math.PI / 2 - el;
@@ -42,11 +43,21 @@ export function makeSky(opt) {
   const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], Eoc = 0.32 * (lum(Eclear) + lum(sunFull)), Lz = Eoc * 9 / (7 * Math.PI), grey = [0.94, 0.97, 1.03];
   const k = cloud * cloud * (3 - 2 * cloud); /* how much of the dome is cloud */
   const up = (dx, dy, dz, out) => { clear(dx, dy, dz, out); const oc = Lz * (1 + 2 * Math.max(dy, 0)) / 3; for (let i = 0; i < 3; i++) out[i] = out[i] * (1 - k) + oc * grey[i] * k; return out; };
-  const skyE = sum(up), sunE = sun.map((s) => s * Math.sin(el)), total = [0, 1, 2].map((i) => skyE[i] + sunE[i]);
+  // The room. The box is a toy on a table indoors: the sun and a part of the sky reach it through a window, and the rest of what
+  // surrounds it is the room, lit by that same daylight and throwing it back in the colour of its walls. So shade on the
+  // board is filled mostly by warm room light, not by a whole blue dome (robert Dec 28 on the open-sky first pass: 'the light
+  // should not be that blue on sun wood', 'the new shadow seems weak'). room.open = 1 is the open air.
+  const room = opt.room || { open: 1, col: [0.7, 0.6, 0.48] }, open = Math.min(1, Math.max(0.05, room.open)), wAx = [-Math.cos(0.9) * Math.sin(az), Math.sin(0.9), -Math.cos(0.9) * Math.cos(az)], cosW = 1 - 2 * open; /* the window: a round opening toward the sun, about 50 degrees up, taking this share of the upper dome */
+  const win = (dx, dy, dz) => open >= 1 ? 1 : Math.min(1, Math.max(0, (dx * wAx[0] + dy * wAx[1] + dz * wAx[2] - cosW) / 0.12 + 0.5));
+  const skyOpen = sum(up), inE = [0, 1, 2].map((i) => (skyOpen[i] + sun[i] * Math.sin(el)) * open), avg = (room.col[0] + room.col[1] + room.col[2]) / 3, wall = [0, 1, 2].map((i) => open >= 1 ? 0 : room.col[i] * inE[i] / open / Math.PI * (room.gain ?? 0.6)); /* the walls' brightness: they are lit by the same sun and sky as the board (the sun's patch on the floor and far wall lights the room), and give back a share of it in their own colour */
+  let WBk = [1, 1, 1]; const dome = (dx, dy, dz, out) => { up(dx, dy, dz, out); const w = win(dx, dy, dz); for (let i = 0; i < 3; i++) out[i] = out[i] / WBk[i] * w + wall[i] * (1 - w); return out; };
+  const skyE = sum(dome), sunE = sun.map((s) => s * Math.sin(el)), total = [0, 1, 2].map((i) => skyE[i] + sunE[i]);
+  // The eye's white balance: it takes most of the day's overall tint for white, so a low sun reads warm white instead of orange.
+  { const l = lum(total), ad = opt.adapt ?? 0.8, wb = total.map((v) => (v / l) ** ad); for (let i = 0; i < 3; i++) { sun[i] /= wb[i]; sunE[i] /= wb[i]; skyE[i] /= wb[i]; total[i] /= wb[i]; wall[i] /= wb[i]; } WBk = wb; }
   const under = [0, 1, 2].map((i) => ground[i] * total[i] / Math.PI); /* the ground far around, lit by this same sky */
-  const radiance = (dx, dy, dz, out = [0, 0, 0]) => { if (dy >= 0) return up(dx, dy, dz, out); const h = Math.min(1, -dy * 8); up(dx, 0, dz, out); for (let i = 0; i < 3; i++) out[i] = out[i] * (1 - h) + under[i] * h; return out; }; /* a soft horizon, then the ground */
+  const radiance = (dx, dy, dz, out = [0, 0, 0]) => { if (dy >= 0) return dome(dx, dy, dz, out); const h = Math.min(1, -dy * 8); dome(dx, 0, dz, out); for (let i = 0; i < 3; i++) out[i] = out[i] * (1 - h) + under[i] * h; return out; }; /* a soft horizon, then the ground */
   return { sunDir, sun, sunPower: Math.max(...sun), radiance, skyE, sunE, total, lux: lum(total) * UNIT * 1000,
     soft: 4 + 11 * k + 2 * Math.max(0, (T - 3) / 6), /* shadow edge: crisp under a clear sky, wide under cloud or dust */
-    expo: (2.05 / Math.max(0.2, lum(total))) ** 0.8, /* the eye adapts to the day, but not all the way: noon still looks brighter than dusk. 2.05 = the light of the clear morning the materials were tuned under */
+    expo: (2.05 / Math.max(0.2, lum(total))) ** 0.4, /* the eye adapts to the day, but less than half way: noon still looks brighter than dusk, and a rainy day stays dim (at 0.8 the mud in rain came out pale). 2.05 = the light of the clear morning the materials were tuned under */
     cloud, haze: T, el: el / DEG };
 }
