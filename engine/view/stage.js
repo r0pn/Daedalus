@@ -55,7 +55,12 @@ export function makeStage(el) {
     sun.position.copy(SUN).applyQuaternion(q).multiplyScalar(400); sun.target.position.set(0, 0, 0);
     sunD.copy(sun.position).normalize(); sunC.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity); light.frame(sunD, sunC); light.U.uSky.value.set(sky.color.r, sky.color.g, sky.color.b).multiplyScalar(sky.intensity);
     const sh = scene.userData.shiny; /* { mesh, material }: the ball. It is hidden while its own mirror picture is drawn */
-    if (sh && skyTex && frameN++ % 3 === 0) { const bg = scene.background; sh.mesh.visible = false; scene.background = skyTex; scene.backgroundIntensity = st.skyGain; sh.mesh.getWorldPosition(cubeCam.position); cubeCam.update(renderer, scene); scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; } cubeRT.texture.needsPMREMUpdate = true; scene.userData.cubeTex = cubeRT.texture; /* water mirrors the same picture */ }
+    if (sh && skyTex) { /* one side of the mirror picture each frame, the whole of it every six: all six sides in one frame gave a slow frame in that beat on mud in the rain (Mac check of build 2321) */
+      const bg = scene.background, face = frameN % 6, first = !scene.userData.cubeTex; sh.mesh.visible = false; scene.background = skyTex; scene.backgroundIntensity = st.skyGain;
+      if (first) { sh.mesh.getWorldPosition(cubeCam.position); cubeCam.update(renderer, scene); } /* the first picture is drawn whole */
+      else { if (face === 0) sh.mesh.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld(); const mip = cubeRT.texture.generateMipmaps; cubeRT.texture.generateMipmaps = mip && face === 5; renderer.setRenderTarget(cubeRT, face); renderer.render(scene, cubeCam.children[face]); renderer.setRenderTarget(null); cubeRT.texture.generateMipmaps = mip; }
+      frameN++; scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; }
+      if (first || face === 5) cubeRT.texture.needsPMREMUpdate = true; scene.userData.cubeTex = cubeRT.texture; /* water mirrors the same picture */ }
     renderer.render(scene, camera);
   };
 
