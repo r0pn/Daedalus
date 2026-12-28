@@ -48,7 +48,8 @@ export function step(G, tx, tz) {
     // cracks: the ceiling lets go where the ball was a moment ago. Stand still and it lets go on you.
     if (G.state === 'play') { G.trail.push([b.p.x, b.p.z]); G.quiet -= dt; G.floorT += dt; if (G.quiet <= 0 && G.t - G.lastCrack >= R.every) { const lag = Math.max(0, R.lag[G.f] - R.tighten * G.floorT), i = Math.max(0, G.trail.length - 1 - Math.round(lag / dt)), [x, z] = G.trail[i]; G.lastCrack = G.t;
         F.sand.pours.push({ x, z, rate: R.rate[G.f], dur: R.dur, t: 0, r: 1.6 }); G.events.push({ kind: 'crack', x, z, f: G.f }); } }
-    for (let f = 0; f <= Math.min(FLOORS - 1, G.f + 1); f++) { const fl = G.floors[f]; fl.sand.step(dt, f === G.f ? sx : 0, f === G.f ? sz : 0);
+    for (let f = Math.max(0, G.f - 1); f <= Math.min(FLOORS - 1, G.f + 1); f++) {   // the floor above still drains onto this one; floors further up are left as they lie
+      const fl = G.floors[f]; fl.sand.step(dt, f === G.f ? sx : 0, f === G.f ? sz : 0);
       if (f < FLOORS - 1) fl.board.holes.forEach((o, n) => { const v = fl.sand.drained[n]; if (v > 0) { G.floors[f + 1].sand.add(o.x, o.z, v, 1.8); o.pour = 1; } else o.pour = 0; });   // what a hole swallows lands under it
       stepWalls(G, fl); stepPieces(G, fl, dt, f === G.f ? sx : 0, f === G.f ? sz : 0); }
     // burial

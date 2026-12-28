@@ -28,17 +28,18 @@ export async function makeLastView(stage) {
     for (let j = 0, k = 0; j < NZ; j++) for (let i = 0; i < NX; i++, k++) { pos[k * 3] = (i + 0.5) * h - W / 2; pos[k * 3 + 2] = (j + 0.5) * h - H / 2; uv[k * 2] = pos[k * 3] / LOOK.sand.tile; uv[k * 2 + 1] = pos[k * 3 + 2] / LOOK.sand.tile; nor[k * 3 + 1] = 1; }
     for (let j = 0, k = 0; j < NZ - 1; j++) for (let i = 0; i < NX - 1; i++) { const a = j * NX + i; idx[k++] = a; idx[k++] = a + NX; idx[k++] = a + 1; idx[k++] = a + 1; idx[k++] = a + NX; idx[k++] = a + NX + 1; }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setAttribute('aOn', new THREE.BufferAttribute(on, 1)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    const sandMesh = new THREE.Mesh(geo, sandMat); sandMesh.frustumCulled = false; sandMesh.receiveShadow = true; sandMesh.castShadow = true; bv.group.add(sandMesh);
+    const sandMesh = new THREE.Mesh(geo, sandMat); sandMesh.frustumCulled = false; sandMesh.receiveShadow = true; sandMesh.layers.set(1); stage.camera.layers.enable(1);   // the pile takes shadows but casts none and stays out of the ball's mirror picture: both cost a full extra pass of it (Mac check of 0223)
+    bv.group.add(sandMesh);
     cur = { f: G.f, bv, sand, sandMesh, pos, nor, on, top: new Float32Array(NX * NZ), has: new Uint8Array(NX * NZ), version: -1, streams: [], planks: new Map(), wallMesh, board };
   }
   function clear() { cur.bv.clear(); cur.sandMesh.geometry.dispose(); for (const s of cur.streams) s.material.dispose(); cur = null; }
 
   function sandSync() {
-    const { sand, pos, nor, on, top, has } = cur, { NX, NZ, S, B, X, h } = sand; if (sand.version === cur.version) return; cur.version = sand.version;
-    for (let q = 0; q < NX * NZ; q++) { const s = S[q]; const wet = s > 0.02; on[q] = X[q] && !wet ? 0 : 1; top[q] = wet ? B[q] + s : X[q] ? -30 : B[q] > 0 ? -1 : -0.3; has[q] = wet ? 1 : 0; }   // bare floor cells lie just under the wood, so the pile's edge is where its slope meets the floor
+    const { sand, pos, nor, on, top, has } = cur, { NX, NZ, S, B, X, h } = sand; if (sand.version === cur.version || (cur.skip ^= 1)) return; cur.version = sand.version; const bx = sand.box, j0 = Math.max(0, bx[1] - 3), j1 = Math.min(NZ - 1, bx[3] + 3); if (bx[2] < 0) return;   // 30 times a second, and only the rows the sand has reached
+    for (let q = j0 * NX; q < (j1 + 1) * NX; q++) { const s = S[q]; const wet = s > 0.02; on[q] = X[q] && !wet ? 0 : 1; top[q] = wet ? B[q] + s : X[q] ? -30 : B[q] > 0 ? -1 : -0.3; has[q] = wet ? 1 : 0; }   // bare floor cells lie just under the wood, so the pile's edge is where its slope meets the floor
     // a bare wall cell next to sand takes the sand's height, so the pile runs cleanly into the wood instead of climbing its face
-    for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const q = j * NX + i; if (has[q] || B[q] <= 0) continue; let sum = 0, n = 0; for (const p of [q - 1, q + 1, q - NX, q + NX]) if (has[p] && B[p] <= 0) { sum += S[p]; n++; } if (n) top[q] = sum / n; }
-    for (let j = 0, q = 0; j < NZ; j++) for (let i = 0; i < NX; i++, q++) { pos[q * 3 + 1] = top[q]; if (!has[q]) continue; const l = i > 0 && top[q - 1] > -2 ? top[q - 1] : top[q], r = i < NX - 1 && top[q + 1] > -2 ? top[q + 1] : top[q], u = j > 0 && top[q - NX] > -2 ? top[q - NX] : top[q], d = j < NZ - 1 && top[q + NX] > -2 ? top[q + NX] : top[q];
+    for (let j = Math.max(1, j0); j <= Math.min(NZ - 2, j1); j++) for (let i = 1; i < NX - 1; i++) { const q = j * NX + i; if (has[q] || B[q] <= 0) continue; let sum = 0, n = 0; for (const p of [q - 1, q + 1, q - NX, q + NX]) if (has[p] && B[p] <= 0) { sum += S[p]; n++; } if (n) top[q] = sum / n; }
+    for (let j = j0, q = j0 * NX; j <= j1; j++) for (let i = 0; i < NX; i++, q++) { pos[q * 3 + 1] = top[q]; if (!has[q]) continue; const l = i > 0 && top[q - 1] > -2 ? top[q - 1] : top[q], r = i < NX - 1 && top[q + 1] > -2 ? top[q + 1] : top[q], u = j > 0 && top[q - NX] > -2 ? top[q - NX] : top[q], d = j < NZ - 1 && top[q + NX] > -2 ? top[q + NX] : top[q];
       const nx = (l - r) / (2 * h), nz = (u - d) / (2 * h), m = 1 / Math.hypot(nx, 1, nz); nor[q * 3] = nx * m; nor[q * 3 + 1] = m; nor[q * 3 + 2] = nz * m; }
     const g = cur.sandMesh.geometry; g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true; g.attributes.aOn.needsUpdate = true;
   }
