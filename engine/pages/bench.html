@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daedalus bench</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#f1e4cf;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.75;letter-spacing:.04em;pointer-events:none;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#hud{position:fixed;left:6px;top:calc(env(safe-area-inset-top,0px) + 20px);margin:0;padding:6px 8px;border-radius:8px;background:rgba(13,9,6,.5);font:500 10px/1.3 ui-monospace,Menlo,monospace;color:#fbf0dc;white-space:pre;overflow:hidden;z-index:5}
+#hud b{color:#ffd9a0;font-weight:600}
+#copied{position:fixed;left:0;right:0;top:40%;text-align:center;font:600 14px/1 ui-monospace,Menlo,monospace;opacity:0;transition:opacity .3s;pointer-events:none}#copied.on{opacity:1}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(13,9,6,.45);z-index:6}
+#start button{all:unset;padding:14px 26px;border-radius:999px;background:rgba(250,240,222,.92);color:#3a2414;font:600 15px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#start p{margin:0;font-size:12px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 3px rgba(0,0,0,.5);max-width:290px;text-align:center}
+#lv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:300px}
+#lv span{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(250,240,222,.18);font-size:12px}
+#gr{display:flex;gap:8px}#lv span.on,#gr span.on{background:rgba(250,240,222,.92);color:#3a2414}#gr span{padding:5px 9px;border-radius:999px;background:rgba(250,240,222,.18);font-size:11px}
+</style></head><body>
+<div id="view"></div><div id="build">/*BUILD*/</div><pre id="hud"></pre><div id="copied">results copied</div>
+<div id="start"><div id="lv"></div><div id="gr"></div><button id="go">Start the benchmark</button><p>A bot plays one board on a loop while the sun moves and the weather turns. Frame cost is shown below. Tap the numbers to copy the results.</p></div>
+<script>/*BUNDLE*/</script>
+</body></html>

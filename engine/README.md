@@ -16,6 +16,7 @@ tests/    checks every build must pass
 ```
 
 Build: `bash tools/build.sh` -> `dist/daedalus-MMDD-HHMM.html` (Eastern time). The build refuses to run if `tests/rules.test.mjs` fails.
+Benchmark: `V=bench-MMDD-HHMM bash tools/build.sh bench` -> a bot loops one board (?level= ?cover= ?seg=) while sun and weather change live; frame cost on screen, `B.results()` for the Mac. A yardstick: it owns no system.
 Stills: `NODE_PATH=$(npm root -g) node tools/shot.cjs <build> out.png "level=6&weather=rain" <steps> <tiltX> <tiltZ>`
 Picture checks (holes must not disturb floor light): `node tests/render.cjs <build>`
 Feel checks against the frozen game: `node tests/compare-old.cjs <old build> <new build>` (roll) and `tests/compare-old-holes.cjs` (falling in or passing a hole)
