@@ -10,20 +10,21 @@ import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
 import { makeRoad, levelFrom, gridFor } from './road.mjs';
 
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), MIN = 2, MAX = 20;
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), MIN = 1.5, MAX = 20;
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let ballMm = Math.max(MIN, Math.min(MAX, +Q.get('ball') || +localStorage.getItem('sizes-ball') || 11.2)), live = Math.max(0, Math.min(100, +(Q.get('live') ?? localStorage.getItem('sizes-live') ?? 0)));
-let ratio = Math.max(1.4, Math.min(4, +(Q.get('lane') ?? localStorage.getItem('sizes-lane') ?? 2.2)));
+let ratio = Math.max(1.4, Math.min(4, +(Q.get('lane') ?? localStorage.getItem('sizes-lane2') ?? 1.8)));
 let seed = +Q.get('seed') || 1, run = null, view = null, started = false, endT = 0, busy = false, pull = 1, again = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 
-// the board for a ball size: a road that uses about two thirds of the lanes, so dead-end pockets with a hole are left
-function boardFor(mm) { const G = gridFor(mm, 1.5, ratio), cells = G.nx * G.nz; let road = null;
-  for (let k = 0; k < 6; k++) { const r = makeRoad(seed + k, G, Math.max(1, Math.round(cells * 0.42))); if (!road || r.turns > road.turns) road = r; }
-  const { level, info } = levelFrom(road, road.turns, { safeNew: 0 }); level.id = 'size-' + mm; level.name = mm + ' mm'; return { level, info, G, road }; }
+// the board for a ball size: the road that fills the box best while leaving some dead-end pockets with a hole
+function boardFor(mm) { const G = gridFor(mm, 0.5, ratio), cells = G.nx * G.nz; let best = null;
+  for (let k = 0; k < 8; k++) { const road = makeRoad(seed + k, G, 999), { level, info } = levelFrom(road, road.turns, { safeNew: 0 }), cover = road.path.length / cells, score = Math.min(cover, 0.85) * 100 + Math.min(level.holes.length, cells * 0.15);
+    if (!best || score > best.score) best = { level, info, G, road, score }; }
+  best.level.id = 'size-' + mm; best.level.name = mm + ' mm'; return best; }
 
 async function load() {
-  if (busy) { again = true; return; } busy = true; localStorage.setItem('sizes-ball', ballMm); localStorage.setItem('sizes-live', live); localStorage.setItem('sizes-lane', ratio);
+  if (busy) { again = true; return; } busy = true; localStorage.setItem('sizes-ball', ballMm); localStorage.setItem('sizes-live', live); localStorage.setItem('sizes-lane2', ratio);
   const { level, G, road } = boardFor(ballMm), bad = checkLevel(level); if (bad.length) { say(bad[0]); busy = false; return; }
   const s = G.s; pull = Math.pow(s, 1 - live / 100); // to scale: the ball rolls gentler by the same amount as it is smaller
   if (view) view.clear();
@@ -35,8 +36,9 @@ async function load() {
   $('info').textContent = `ball ${ballMm.toFixed(1)} mm · hole ${(2 * G.hole).toFixed(1)} · wall ${G.t.toFixed(1)} · lane ${G.lane.toFixed(1)} (${(G.lane / ballMm).toFixed(1)}x ball, ${(G.lane - ballMm).toFixed(1)} free) · ${G.nx} x ${G.nz} lanes · ${road.turns} turns · roll ${Math.round(pull * 100)}%`;
   $('pill').textContent = `${ballMm.toFixed(1)} mm`; $('size').value = ballMm; $('live').value = live; $('lane').value = ratio; say(''); endT = 0; if (started) start(run); busy = false; if (again) { again = false; load(); }
 }
+$('status').style.pointerEvents = 'auto'; $('status').onclick = () => tilt.ask(); // a tap on the status line asks for motion access again
 $('go').onclick = async () => { sound.unlock(); await tilt.ask(); started = true; $('start').style.display = 'none'; $('panel').style.display = 'none'; start(run); };
-$('size').min = MIN; $('size').max = MAX; $('size').step = 0.2;
+$('size').min = MIN; $('size').max = MAX; $('size').step = 0.1;
 $('size').oninput = () => { $('info').textContent = `ball ${(+$('size').value).toFixed(1)} mm`; };
 $('size').onchange = () => { ballMm = +$('size').value; load(); };
 $('live').onchange = () => { live = +$('live').value; load(); };
