@@ -156,14 +156,18 @@ function makeGrid(W, H, R, seed) {
 }
 
 // The engine's side of the layer: what the board, the ball, the water and the run ask of it.
-const NAMES = ['snow', 'mud', 'sand'], LANE = NAMES.map((n) => ({ ...MAT[n], dragQ: 0, ...MAT[MAT[n].packed] })), R0 = 5.6; /* LANE: a pressed trail is the same matter, rolling easier */ // the layer is tuned to the standard ball
+const NAMES = ['snow', 'mud', 'sand'], LANE = NAMES.map((n) => ({ ...MAT[n], dragQ: 0, ...MAT[MAT[n].packed] })), EASE = { snow: [0.7, 0.5], mud: [0.95, 0.9], sand: [1, 1] }, OLD_LANE = NAMES.map((n, i) => ({ ...LANE[i], roll: LANE[i].roll * EASE[n][0], drag: LANE[i].drag * EASE[n][1] })), /* an old lane: roll and drag eased by matter. Snow packs to a hard fast track (strongest memory), mud keeps a slick rut, sand barely firms up */ R0 = 5.6; /* LANE: a pressed trail is the same matter, rolling easier */ // the layer is tuned to the standard ball
 export function makeLoose(board, cover) {
   const O = makeGrid(board.W, board.H, R0, 20261227);
   O.setup(cover.mat, [], board.holes, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), null, null, {});
   let n = 0;
   O.supportAt = (x, z) => O.support(x, z) - R0;       // the ground's height under a ball here (it rests on the packed floor)
   O.depthAt = O.topAt = (x, z) => O.top(x, z);         // the surface's height
-  O.matAt2 = O.matAt; O.matAt = (x, z) => { const c = O.matAt2(x, z); if (!c || c.kind > 2) return null; return c.packed ? LANE[c.kind] : MAT[NAMES[c.kind]]; }; // your own earlier track is a faster lane
+  // A lane packed before the ball got here (an earlier pass, or the last try) rolls easier than ground the ball is packing as it goes.
+  // The ball always presses its own footprint, so the lane is looked for just ahead of it, on ground this pass has not touched.
+  O.matAt2 = O.matAt; O.matAt = (x, z, ball) => { const c = O.matAt2(x, z); if (!c || c.kind > 2) return null;
+    if (ball) { const sp = Math.hypot(ball.v.x, ball.v.z); if (sp > 3) { const d = ball.r * 0.9 + 0.6, a = O.matAt2(x + ball.v.x / sp * d, z + ball.v.z / sp * d); if (a && a.packed && a.kind === c.kind) return OLD_LANE[c.kind]; } }
+    return c.packed ? LANE[c.kind] : MAT[NAMES[c.kind]]; };
   O.kindAt = (x, z) => { const c = O.matAt2(x, z); return c ? NAMES[c.kind] : null; };
   O.vol = 0; /* what the last press moved, mm3: the ball's coat grows by it (rules/life.js) */
   O.press = (ball) => { O.vol = n++ % 4 === 0 ? O.scrapeTo(ball.p.x, ball.p.z, ball.p.y - (ball.r - R0), ball.v.x, ball.v.z) || 0 : 0; }; // 60 times a second, as it was tuned

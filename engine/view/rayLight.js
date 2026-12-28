@@ -57,7 +57,7 @@ export function makeRayLight(renderer) {
     vec3 rd = normalize(uSunB), oc = vRayP - uBall.xyz; float b = dot(oc, rd), c = dot(oc, oc) - uBall.w * uBall.w, h = b * b - c; float bs = 1.; /* exact soft shadow of the ball (iq's sphere shadow), sun disc 2.5 deg */
     if (b < 0.) { float dd = sqrt(max(0., uBall.w * uBall.w - h)) - uBall.w, tt = -b - sqrt(max(h, 0.)); bs = smoothstep(0., 1., .5 + dd / max(2. * tt * .0437, .05)); bs = smoothstep(0., 1., bs); }
     sv *= bs; reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv;
-    irradiance *= kb.r; radiance *= mix(.35, 1., kb.r); irradiance += uSunC * vec3(.16, .085, .045) * kb.g * 1.2; /* sky seen from this spot + light bounced off the walls (their own wood colour) */ }`;
+    irradiance *= kb.r; radiance *= mix(.35, 1., kb.r); irradiance += uSunC * vec3(.62, .5, .36) * kb.g * 1.2; /* pale walls throw pale light (the frozen game's default since robert's 'pale walls everywhere'; .16 .085 .045 was its dark walnut) */ /* sky seen from this spot + light bounced off the walls (their own wood colour) */ }`;
   R.patch = (mat, key) => { const before = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRayP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRayP = (modelMatrix * vec4(transformed, 1.)).xyz;');
