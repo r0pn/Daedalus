@@ -15,8 +15,16 @@ function capShape(c) { const P = c.m.geometry.attributes.position, top = c.top, 
       const A = W2 + ov * hk * (.3 + 1.4 * nz(t, 7, o)) + .25 * hk * (nz(t, 2.3, o + 6) - .5), dr = (c.ob ? 9.5 * (.6 + .7 * nz(t, 9, o + 1)) : 1.7 * (.45 + 1.1 * nz(t, 5, o + 1))) * Math.min(1, h * 2);
       let q, y; if (au <= .62) { const ph = au / .62 * Math.PI / 2; q = sg * A * Math.pow(Math.sin(ph), .72); y = top + hh * Math.pow(Math.cos(ph), .72); } /* the pillow: flat on top, a full quarter round at each shoulder */
       else { const ps = (au - .62) / .38, e = ps * ps * (3 - 2 * ps); q = sg * (A - (A - W2 + .12) * ps * ps); y = top - dr * (.25 * ps + .75 * e); } /* the underside curls back in to the wood face */
-      const n = k * NA + a; if (c.ax === 'x') P.setXYZ(n, c.x0 + t, y, (c.z0 + c.z1) / 2 + q); else P.setXYZ(n, (c.x0 + c.x1) / 2 + q, y, c.z0 + t); } }
-  P.needsUpdate = true; c.m.geometry.computeVertexNormals(); }
+      const n = c.base + k * NA + a; if (c.ax === 'x') P.setXYZ(n, c.x0 + t, y, (c.z0 + c.z1) / 2 + q); else P.setXYZ(n, (c.x0 + c.x1) / 2 + q, y, c.z0 + t); } }
+  capNormals(c); }
+// All the caps of a board are one mesh (Dec 28: each wall's cap was its own draw in the main, shadow and mirror pictures: some 36 draws a frame on a snow board).
+// A cap owns a stretch of the shared points; when it is reshaped only that stretch is worked out again and sent. Normals as computeVertexNormals makes them: face normals, summed per point.
+function capNormals(c) { const g = c.m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, I = g.index.array, v0 = c.base, nv = (c.nl + 1) * c.NA;
+  N.fill(0, v0 * 3, (v0 + nv) * 3);
+  for (let t = c.i0; t < c.i1; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, d = I[t + 2] * 3, ux = P[d] - P[b], uy = P[d + 1] - P[b + 1], uz = P[d + 2] - P[b + 2], wx = P[a] - P[b], wy = P[a + 1] - P[b + 1], wz = P[a + 2] - P[b + 2], nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    N[a] += nx; N[a + 1] += ny; N[a + 2] += nz; N[b] += nx; N[b + 1] += ny; N[b + 2] += nz; N[d] += nx; N[d + 1] += ny; N[d + 2] += nz; }
+  for (let v = v0 * 3; v < (v0 + nv) * 3; v += 3) { const l = Math.hypot(N[v], N[v + 1], N[v + 2]) || 1; N[v] /= l; N[v + 1] /= l; N[v + 2] /= l; }
+  for (const A of [g.attributes.position, g.attributes.normal]) { A.addUpdateRange(v0 * 3, nv * 3); A.needsUpdate = true; } }
 function clodMat(base) { const m = base.clone();
   m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vClP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvClP = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vClP; float clH(vec3 p){ return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }')
@@ -31,10 +39,12 @@ export function makeCapView(group, board) {
   const CAPN = 600, pfA = [], pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(CAPN * 3), 3)); pg.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(CAPN), 1));
   const pf = new THREE.Points(pg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx: { value: Math.min(3, window.devicePixelRatio || 1) } }, vertexShader: 'attribute float aA; uniform float uPx; varying float vA; void main(){ vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uPx * 5. * (1. + 1.5 * (1. - aA)) * 145. / -mv.z; gl_Position = projectionMatrix * mv; }', fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord - .5); if (d > .5) discard; gl_FragColor = vec4(vec3(.95, .97, 1.), vA * .55 * smoothstep(.5, .1, d)); }' })); pf.frustumCulled = false; pf.renderOrder = 5; pf.layers.set(1); pg.setDrawRange(0, 0); group.add(pf); { const w = new THREE.Mesh(capClod(0), cmat); w.castShadow = true; w.scale.setScalar(.001); w.position.y = -30; w.frustumCulled = false; group.add(w); pf.userData.warm = w; } /* one unseen clod from the start: the first real clod then needs no new shader (the Mac saw a half-second hitch on snow boards) */
   function build(C) { for (const c of caps.values()) { group.remove(c.m); c.m.geometry.dispose(); } caps.clear(); for (const m of clods.values()) group.remove(m); clods.clear(); of = C; if (!C) return;
-    for (const r of C.w) { const { ax, nl } = r, NA = r.ob ? 29 : 23; let sd = 91 + r.wi * 17; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-      const P = new Float32Array((nl + 1) * NA * 3), I = []; for (let k = 0; k < nl; k++) for (let a = 0; a < NA - 1; a++) { const p = k * NA + a; if (ax === 'x') I.push(p, p + 1, p + NA, p + 1, p + NA + 1, p + NA); else I.push(p, p + NA, p + 1, p + 1, p + NA, p + NA + 1); }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setIndex(I); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; group.add(m);
-      const c = { ax, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, len: r.len, wd: r.wd, nl, NA, s: r.s, m, top: r.top, ob: r.ob, lump: Float32Array.from({ length: (nl + 1) * NA }, () => rnd()), rev: r.rev, grown: r.grown, wait: 0 }; capShape(c); caps.set(r, c); } }
+    let nV = 0, nI = 0; for (const r of C.w) { const NA = r.ob ? 29 : 23; nV += (r.nl + 1) * NA; nI += r.nl * (NA - 1) * 6; }
+    const g = new THREE.BufferGeometry(), I = new (nV > 65535 ? Uint32Array : Uint16Array)(nI); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nV * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nV * 3), 3)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.name = 'caps'; group.add(m); let base = 0, i0 = 0;
+    for (const r of C.w) { const { ax, nl } = r, NA = r.ob ? 29 : 23; let sd = 91 + r.wi * 17, q = i0; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < nl; k++) for (let a = 0; a < NA - 1; a++) { const p = base + k * NA + a; if (ax === 'x') { I[q] = p; I[q + 1] = p + 1; I[q + 2] = p + NA; I[q + 3] = p + 1; I[q + 4] = p + NA + 1; I[q + 5] = p + NA; } else { I[q] = p; I[q + 1] = p + NA; I[q + 2] = p + 1; I[q + 3] = p + 1; I[q + 4] = p + NA; I[q + 5] = p + NA + 1; } q += 6; }
+      const c = { ax, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, len: r.len, wd: r.wd, nl, NA, s: r.s, m, base, i0, i1: q, top: r.top, ob: r.ob, lump: Float32Array.from({ length: (nl + 1) * NA }, () => rnd()), rev: r.rev, grown: r.grown, wait: 0 }; base += (nl + 1) * NA; i0 = q; capShape(c); caps.set(r, c); } }
   return {
     // C: the board's caps (rules); dt: seconds since the last picture
     sync(C, dt, ball, onSnow) { if (C !== of) build(C); if (!C) return;

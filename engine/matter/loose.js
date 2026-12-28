@@ -36,7 +36,7 @@ function makeGrid(W, H, R, seed) {
   const tdata = new Float32Array(NN * 4);
   const DU = new Float32Array(NN); /* the dunes alone, mm: the slow swells of the pour, kept apart so the ball can feel their slope without feeling its own rut or a hole's lip */
   const WX2 = NX * 2, WZ2 = NZ * 2, WT = new Uint8Array(WX2 * WZ2); /* the wet map: every raindrop darkens the sand where it lands (robert's old rain, demo2) */
-  const O = { gx: 0, gz: 0, drained: [], on: false, NX, NZ, h, S, P, D, K, M, X, MB, WT, tdata, W, H, R, NN, WX2, WZ2, wDirty: false, upload() {}, build() {}, clear() {}, dirty: [NZ, -1], mesh: null, flakes: null, drift: null, fallJ: 0, oozeJ: 0, moved: 0, rims: [], flow: [], holeI: 0, rain: 0, wet: 0, wind: 0, windJ: 0, hits: 0 };
+  const O = { gx: 0, gz: 0, drained: [], on: false, NX, NZ, h, S, P, D, K, M, X, MB, WT, tdata, W, H, R, NN, WX2, WZ2, wDirty: false, upload() {}, build() {}, clear() {}, dirty: [NZ, -1], mesh: null, flakes: null, drift: null, fallJ: 0, oozeJ: 0, moved: 0, rims: [], flow: [], holeI: 0, rain: 0, wet: 0, wind: 0, windJ: 0, hits: 0, hot: [NX, -1, NZ, -1] /* the cells the ball's own press changed since the picture last looked (i0, i1, j0, j1): the picture redoes that patch at once and the rest at leisure (view/looseView.js) */ };
   const ci = (x) => (x + W / 2) / h - 0.5, cj = (z) => (z + H / 2) / h - 0.5;
   const mark = (j0, j1) => { O.dirty[0] = Math.min(O.dirty[0], j0); O.dirty[1] = Math.max(O.dirty[1], j1); };
   const mat = (q) => LOOSE_MATS[M[q]];
@@ -90,10 +90,14 @@ function makeGrid(W, H, R, seed) {
 
   // angle of rest (dry-base relax): matter higher than its neighbour by more than tan(angle) x distance slides down. Packed matter stands steeper
   const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [-1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, -1, Math.SQRT2]];
-  function relax(i0, i1, j0, j1, it) { i0 = Math.max(1, i0); j0 = Math.max(1, j0); i1 = Math.min(NX - 2, i1); j1 = Math.min(NZ - 2, j1); let moved = 0;
+  /* Dec 28 (rules took 6 to 11 ms a frame on robert's warm phone, two thirds of it here): the same sums in the same order, so every run comes out as before, but the tangent is
+     worked out once per material instead of once per cell (only packed cells need their own), cells with nothing free to slide are left before any of it, and the eight neighbours are flat lists */
+  const NBO = new Int32Array(8), NBX = new Float64Array(8), NBZ = new Float64Array(8), NBD = new Float64Array(8), NBT = new Float64Array(8), TN0 = new Float64Array(LOOSE_MATS.length); NB.forEach((v, n) => { NBO[n] = v[1] * NX + v[0]; NBX[n] = v[0]; NBZ[n] = v[1]; NBD[n] = v[2]; });
+  function relax(i0, i1, j0, j1, it) { i0 = Math.max(1, i0); j0 = Math.max(1, j0); i1 = Math.min(NX - 2, i1); j1 = Math.min(NZ - 2, j1); let moved = 0, lp = -1, lm = -1, lt = 0; const rk = O.rk || 1;
+    for (let n = 0; n < 8; n++) NBT[n] = (O.gx * NBX[n] + O.gz * NBZ[n]) * h; /* tilt: the box's slope adds to the pile's own (tilt trick 1: sand slides toward the low side and into the holes) */ for (let k = 0; k < LOOSE_MATS.length; k++) TN0[k] = Math.tan((LOOSE_MATS[k].repose * rk + LOOSE_MATS[k].firm * 0) * Math.PI / 180) * h;
     for (let k = 0; k < it; k++) { const flip = k & 1; for (let jj = j0; jj <= j1; jj++) { const j = flip ? j1 - (jj - j0) : jj; for (let ii = i0; ii <= i1; ii++) { const i = flip ? i1 - (ii - i0) : ii, q = j * NX + i; let s = S[q]; if (s <= 1e-4 || X[q]) continue;
-          const m = mat(q), tn = Math.tan((m.repose * (O.rk || 1) + m.firm * P[q]) * Math.PI / 180) * h, free = s - Math.min(s, K[q]) * P[q]; if (free <= 1e-4) continue; /* a packed floor does not slide */
-          for (let n = 0; n < 8; n++) { const p = q + NB[n][1] * NX + NB[n][0]; if (X[p]) continue; const dh = s - S[p] + (O.gx * NB[n][0] + O.gz * NB[n][1]) * h, lim = tn * NB[n][2]; /* tilt: the box's slope adds to the pile's own (tilt trick 1: sand slides toward the low side and into the holes) */ if (dh > lim) { const mv = Math.min(free, (dh - lim) * 0.2); if (mv > 1e-4) { S[p] += mv; s -= mv; D[p] = Math.min(1, D[p] + mv * 0.6); moved += mv; } } }
+          const pq = P[q], free = s - Math.min(s, K[q]) * pq; if (free <= 1e-4) continue; /* a packed floor does not slide */ const mk = M[q], m = LOOSE_MATS[mk], tn = pq === 0 || m.firm === 0 ? TN0[mk] : pq === lp && mk === lm ? lt : (lp = pq, lm = mk, lt = Math.tan((m.repose * rk + m.firm * pq) * Math.PI / 180) * h); /* packed cells mostly share a few values of packing: the last one's tangent is kept */
+          for (let n = 0; n < 8; n++) { const p = q + NBO[n]; if (X[p]) continue; const dh = s - S[p] + NBT[n], lim = tn * NBD[n]; if (dh > lim) { const mv = Math.min(free, (dh - lim) * 0.2); if (mv > 1e-4) { S[p] += mv; s -= mv; D[p] = Math.min(1, D[p] + mv * 0.6); moved += mv; } } }
           S[q] = s; } } }
     if (moved > 0) mark(j0, j1); return moved; }
 
@@ -123,7 +127,7 @@ function makeGrid(W, H, R, seed) {
       const rim = mat((c1 | 0) * NX + (c0 | 0)).crumble; if (rim > 0) { const e0 = RB - 1.2, e1 = RB + 3, w = i1 - i0 + 1, T = O.rimT && O.rimT.length >= w * (j1 - j0 + 1) ? O.rimT : (O.rimT = new Float32Array(w * (j1 - j0 + 1)));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i, d = Math.hypot((i - c0) * h, (j - c1) * h); let v = S[q]; if (d > e0 && d < e1 && !X[q]) { let m = 0, c = 0; for (let b2 = -1; b2 <= 1; b2++) for (let a2 = -1; a2 <= 1; a2++) { const q2 = q + b2 * NX + a2; if (!X[q2]) { m += S[q2]; c++; } } const u = (d - e0) / (e1 - e0), k = Math.min(1, rim * 4 * u * (1 - u)); v += (m / c - v) * k; } T[(j - j0) * w + i - i0] = v; }
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (!X[q]) S[q] = Math.max(Math.min(S[q], K[q]), T[(j - j0) * w + i - i0]); } } }
-    O.moved += vol; relax(i0 - 6, i1 + 6, j0 - 6, j1 + 6, 2); mark(j0 - 6, j1 + 6); return vol; };
+    O.moved += vol; relax(i0 - 6, i1 + 6, j0 - 6, j1 + 6, 2); mark(j0 - 6, j1 + 6); { const t = O.hot; if (i0 - 6 < t[0]) t[0] = i0 - 6; if (i1 + 6 > t[1]) t[1] = i1 + 6; if (j0 - 6 < t[2]) t[2] = j0 - 6; if (j1 + 6 > t[3]) t[3] = j1 + 6; } return vol; };
 
   // over time: snow falls (more into hollows: snowfall lab, a uniform fall never fills a trough), mud oozes flat. A band of rows per frame
   O.clumps = [];
