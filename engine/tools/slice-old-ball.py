@@ -49,4 +49,11 @@ export function makeBallView(renderer, ballMat, board, feeds) { /* feeds: { cube
     clear() { bakeRT.dispose(); dirRT.dispose(); CMT.dispose(); bakeMat.dispose(); dirMat.dispose(); } };
 }
 '''
+# Values tuned after the move (robert Dec 28: scratches "stronger than the old game but not vulgar"). Each must be found, or the script stops.
+TUNED = [("gS = smoothstep(.28 - skw, .28 + skw, sk) * .8;", "gS = smoothstep(.28 - skw, .28 + skw, sk) * 1.;"),
+         ("vec3(.86, .52, .2), gS * (.25 + .3 * smoothstep(.45, .9, sk)));", "vec3(.86, .52, .2), gS * (.36 + .34 * smoothstep(.45, .9, sk))); /* robert Dec 28: scratches 'stronger than the old game but not vulgar': still a cut through the skin to brighter bronze with soft edges, about a third stronger */"),
+         (".34, gS * .7)", ".34, gS * .85)")]
+for a_, b_ in TUNED:
+    assert a_ in out, a_
+    out = out.replace(a_, b_)
 open(sys.argv[1], 'w').write(out)

@@ -36,7 +36,7 @@ export function makeGougeView(mat) {
         { vec3 p = vMkP; float mk = 0., dent = 0.;
           for (int i = 0; i < ${NMK}; i++) { vec4 m = uMk[i]; if (m.w > 0.) { float d = length(p - m.xyz); float rr = (.7 + 1.9 * m.w) * (.8 + .4 * n2(p.xy * 2.3 + p.z * 1.7 + float(i))); float s = smoothstep(rr, rr * .45, d); mk = max(mk, s * min(1., .35 + m.w)); dent = max(dent, s); } }
           vec3 raw = pow(vec3(.78, .60, .40), vec3(2.2)) * (.85 + .3 * n2(vec2((p.x + p.z) * 3., p.y * 9.)));
-          diffuseColor.rgb = mix(diffuseColor.rgb, raw * .8, mk * .62); /* the frozen game's numbers: the bruise shows the raw wood under the finish (Mac check of build 0029: a paler version could not be seen) */ diffuseColor.rgb *= 1. - .25 * smoothstep(.2, .6, dent) * (1. - mk); }`); };
+          diffuseColor.rgb = mix(diffuseColor.rgb, raw * .8, mk * .76); /* Dec 28: bruises a little stronger than the frozen game's .62 (robert: stronger, not vulgar) */ /* the frozen game's numbers: the bruise shows the raw wood under the finish (Mac check of build 0029: a paler version could not be seen) */ diffuseColor.rgb *= 1. - .25 * smoothstep(.2, .6, dent) * (1. - mk); }`); };
   mat.customProgramCacheKey = () => key + '|gouge'; mat.needsUpdate = true;
   let seen = -1, of = null;
   return { sync(M) { if (!M || (M === of && M.rev === seen)) return; of = M; seen = M.rev; U.uMk.value.forEach((u, i) => { const m = M.list[i]; if (m) u.set(m[0], m[1], m[2], m[3]); else u.set(0, -999, 0, 0); }); } };
