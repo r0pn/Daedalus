@@ -19,6 +19,7 @@ const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textCon
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
 if (+Q.get('bounce')) MAT.birchWall.bounce = +Q.get('bounce') / 0.9; /* ?bounce=0.38 (the frozen game) ... 0.56 (now) ... 0.75: how much speed a square hit on a wall keeps, to try */
+{ const G = stage.scene.userData.light.GI, set = (k) => { G.meet = G.ball = G.glow = G.tint = k; $('gi').textContent = k ? 'shade: new' + (k !== 1 ? ' x' + k : '') : 'shade: old'; }, k0 = Q.has('gi') ? +Q.get('gi') : 1; set(k0); $('gi').onclick = () => set(G.meet ? 0 : (k0 || 1)); } /* SWITCH ?gi=0|1|2 and a tap on the label: contact shade, the ball's glow and coloured shade, old against new (SWITCHES.md) */
 let weather = Q.get('weather'), cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 

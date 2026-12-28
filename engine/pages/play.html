@@ -8,6 +8,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/
 #view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.75;letter-spacing:.04em;pointer-events:none;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 #status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:11px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:62%;line-height:1.3;z-index:5;cursor:pointer}
+#gi{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 22px);font-size:11px;padding:4px 8px;border-radius:999px;background:rgba(13,9,6,.45);color:#fbf0dc;z-index:6;cursor:pointer}
 #clock{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:rgba(255,242,224,.9);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;font:600 15px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:rgba(255,242,224,.95);text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #msg.on{opacity:1}
@@ -21,7 +22,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/
 #wx,#gr{display:flex;gap:8px}#wx span,#gr span{padding:5px 9px;border-radius:999px;background:rgba(250,240,222,.18);font-size:11px}#wx span.on,#gr span.on{background:rgba(250,240,222,.92);color:#3a2414}
 </style></head><body>
 <div id="view"></div>
-<div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="msg"></div>
+<div id="status"></div><div id="build">/*BUILD*/</div><div id="gi"></div><div id="clock"></div><div id="msg"></div>
 <button id="allow">Allow tilt</button><div id="start"><div id="lv"></div><div id="wx"></div><div id="gr"></div><button id="go">Tap to start</button><p>Tilt your phone to roll the ball into the brass-ringed hole. No tilt? Drag a finger.</p></div>
 <script>/*BUNDLE*/</script>
 </body></html>
