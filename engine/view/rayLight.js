@@ -12,15 +12,15 @@ const PX = 4; // points of light per mm of board
 export function makeRayLight(renderer) {
   const B = Array.from({ length: 48 }, () => new THREE.Vector4()), BH = new Float32Array(48), BR = new Float32Array(48), cam = new THREE.Camera();
   const size = new THREE.Vector2(1, 1), half = new THREE.Vector2(0.5, 0.5);
-  const u = { uB: { value: B }, uBH: { value: BH }, uBR: { value: BR }, uBN: { value: 0 }, uS: { value: new THREE.Vector3(0, 1, 0) }, uTan: { value: Math.tan(2.5 * Math.PI / 180) }, uSize: { value: size }, uHalf: { value: half } };
-  const su = Object.assign({}, u), ku = Object.assign({ uSB: { value: new THREE.Vector3(0, 1, 0) } }, u);
-  const head = `precision highp float; varying vec2 vUv; uniform vec4 uB[48]; uniform float uBH[48], uBR[48]; uniform int uBN; uniform vec3 uS; uniform float uTan; uniform vec2 uSize, uHalf;
+  const u = { uB: { value: B }, uBH: { value: BH }, uBR: { value: BR }, uBN: { value: 0 }, uS: { value: new THREE.Vector3(0, 1, 0) }, uTan: { value: Math.tan(2.5 * Math.PI / 180) }, uY0: { value: 0 }, uSize: { value: size }, uHalf: { value: half } };
+  const su = Object.assign({}, u), wu = Object.assign({}, u, { uY0: { value: 5 } }), ku = Object.assign({ uSB: { value: new THREE.Vector3(0, 1, 0) } }, u);
+  const head = `precision highp float; varying vec2 vUv; uniform vec4 uB[48]; uniform float uBH[48], uBR[48]; uniform int uBN; uniform vec3 uS; uniform float uTan, uY0; uniform vec2 uSize, uHalf;
     float sdB(vec2 q, int i) { vec4 b = uB[i]; vec2 c = vec2(b.x + b.y, b.z + b.w) * .5, e = vec2(b.y - b.x, b.w - b.z) * .5 - uBR[i]; vec2 d = abs(q - c) - e; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - uBR[i]; }
     vec2 P() { vec2 p = vUv * uSize - uHalf; /* a point under a wall takes the light of the nearest ground beside it: left black, it bled out along the wall's foot as a dark line (robert Dec 28: "the dark gap between floor and wall") */
       for (int i = 0; i < 48; i++) { if (i >= uBN) break; float d = sdB(p, i); if (d < .14) { vec2 g = vec2(sdB(p + vec2(.05, 0.), i) - sdB(p - vec2(.05, 0.), i), sdB(p + vec2(0., .05), i) - sdB(p - vec2(0., .05), i)); p += g / max(length(g), 1e-4) * (.14 - d); } } return p; }`;
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const sunFs = head + `void main() { vec2 p = P(); vec2 a = uS.xz / max(uS.y, .05); float vis = 1.;
-    for (int i = 0; i < 48; i++) { if (i >= uBN) break; float h = uBH[i]; if (sdB(p + a * (h * .5), i) > length(a) * h * .5 + 2.) continue;
+    for (int i = 0; i < 48; i++) { if (i >= uBN) break; float h = uBH[i] - uY0; if (h <= .2) continue; /* uY0: the height the light is asked for (0 = the floor; half a wall up = the picture the wall faces read) */ if (sdB(p + a * (h * .5), i) > length(a) * h * .5 + 2.) continue;
       for (int k = 0; k < 40; k++) { float y = float(k) / 39. * h; float t = y / max(uS.y, .05); float w = max(t * uTan, .06);
         float d = sdB(p + a * y, i); vis = min(vis, clamp(.5 + .5 * d / w, 0., 1.)); } }
     vis = vis * vis * (3. - 2. * vis); gl_FragColor = vec4(vis, vis, vis, 1.); }`;
@@ -32,26 +32,26 @@ export function makeRayLight(renderer) {
       occ += best; bn += best * lit; }
     gl_FragColor = vec4(1. - occ / 64., bn / 64. / 1.2, 0., 1.); }`;
   const quad = (fs, un) => { const sc = new THREE.Scene(); sc.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: un, depthTest: false, depthWrite: false }))); return sc; };
-  const sunSc = quad(sunFs, su), skySc = quad(skyFs, ku);
+  const wallSc = quad(sunFs, wu), sunSc = quad(sunFs, su), skySc = quad(skyFs, ku);
   const draw = (sc, t) => { const o = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.render(sc, cam); renderer.setRenderTarget(o); };
   // what a ground material reads: the three pictures, the ball (x, y, z, r), the sun's direction and its light
-  const U = { uRTS: { value: null }, uRTK: { value: null }, uRTB: { value: null }, uRTSize: { value: size }, uRTHalf: { value: half }, uBall: { value: new THREE.Vector4(0, -999, 0, 1) }, uSunB: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3(1, 1, 1) } };
-  let tSun = null, tSky = null, tBnc = null, n = 0, skyN = 0, last = null;
+  const U = { uRTS: { value: null }, uRTK: { value: null }, uRTB: { value: null }, uRTW: { value: null }, uRTSize: { value: size }, uRTHalf: { value: half }, uBall: { value: new THREE.Vector4(0, -999, 0, 1) }, uSunB: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3(1, 1, 1) } };
+  let tWall = null, tSun = null, tSky = null, tBnc = null, n = 0, skyN = 0, last = null;
   const R = { U, on: false };
   // a new board: its walls as boxes (x0, x1, z0, z1, height, corner radius)
-  R.level = (board, wallH, T) => { const { W, H } = board; for (const t of [tSun, tSky, tBnc]) if (t) t.dispose();
+  R.level = (board, wallH, T) => { const { W, H } = board; for (const t of [tSun, tSky, tBnc, tWall]) if (t) t.dispose();
     const mk = (k) => new THREE.WebGLRenderTarget(Math.round(W * PX / k), Math.round(H * PX / k), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
-    tSun = mk(1); tSky = mk(1); tBnc = mk(2); U.uRTS.value = tSun.texture; U.uRTK.value = tSky.texture; U.uRTB.value = tBnc.texture; size.set(W, H); half.set(W / 2, H / 2);
+    tSun = mk(1); tSky = mk(1); tBnc = mk(2); tWall = mk(2); U.uRTW.value = tWall.texture; U.uRTS.value = tSun.texture; U.uRTK.value = tSky.texture; U.uRTB.value = tBnc.texture; size.set(W, H); half.set(W / 2, H / 2);
     n = 0; const add = (x0, x1, z0, z1, h, r) => { if (n >= 48) return; B[n].set(x0, x1, z0, z1); BH[n] = h; BR[n] = r; n++; };
     add(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, wallH, 0); add(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, wallH, 0); add(-W / 2, W / 2, -H / 2 - T, -H / 2, wallH, 0); add(-W / 2, W / 2, H / 2, H / 2 + T, wallH, 0);
     for (const w of board.walls) if (!w.outer) add(w.x0, w.x1, w.z0, w.z1, w.h - 1.5, Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
-    u.uBN.value = su.uBN.value = ku.uBN.value = n; skyN = 3; last = null; R.on = true; };
+    wu.uY0.value = Math.max(1, (board.walls.find((w) => !w.outer) || { h: wallH }).h - 1.5) * 0.5; u.uBN.value = su.uBN.value = wu.uBN.value = ku.uBN.value = n; skyN = 3; last = null; R.on = true; };
   R.off = () => { R.on = false; };
   // each frame: sun = its direction seen from the board, light = its colour times its strength
   R.frame = (sun, light) => { U.uSunB.value.copy(sun); U.uSunC.value.copy(light); if (!R.on) return;
     if (skyN > 0) { skyN--; ku.uSB.value.copy(sun); draw(skySc, tSky); draw(skySc, tBnc); }
     else if (ku.uSB.value.distanceToSquared(sun) > 9e-4) { ku.uSB.value.copy(sun); draw(skySc, tBnc); }
-    if (last && last.distanceToSquared(sun) < 1e-8) return; last = (last || new THREE.Vector3()).copy(sun); su.uS.value.copy(sun); draw(sunSc, tSun); };
+    if (last && last.distanceToSquared(sun) < 1e-8) return; last = (last || new THREE.Vector3()).copy(sun); su.uS.value.copy(sun); draw(sunSc, tSun); wu.uS.value.copy(sun); draw(wallSc, tWall); };
   // a ground material takes its light from the pictures instead of the shadow map (its mesh must not receive shadows)
   const LIGHT = `{ vec2 rq = (vRayP.xz + uRTHalf) / uRTSize; float sv = texture2D(uRTS, rq).r; vec2 kb = vec2(texture2D(uRTK, rq).r, texture2D(uRTB, rq).g);
     vec3 rd = normalize(uSunB), oc = vRayP - uBall.xyz; float b = dot(oc, rd), c = dot(oc, oc) - uBall.w * uBall.w, h = b * b - c; float bs = 1.; /* exact soft shadow of the ball (iq's sphere shadow), sun disc 2.5 deg */
@@ -64,5 +64,13 @@ export function makeRayLight(renderer) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRayP; uniform sampler2D uRTS, uRTK, uRTB; uniform vec2 uRTSize, uRTHalf; uniform vec4 uBall; uniform vec3 uSunB, uSunC;')
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n' + LIGHT); };
     mat.customProgramCacheKey = () => 'ray-' + key; };
+  // A wall's upright faces take the sun through a second picture, drawn half a wall up: there another wall (or the box rim) can shade a
+  // face, but the wall never shades itself, which is what drew slivers when walls read the shadow map (robert's screenshot, Dec 28).
+  R.patchWall = (mat) => { const before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+    mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); sh.uniforms.uRTW = U.uRTW; sh.uniforms.uRTSize = U.uRTSize; sh.uniforms.uRTHalf = U.uRTHalf;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRwP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRwP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRwP; uniform sampler2D uRTW; uniform vec2 uRTSize, uRTHalf;')
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ vec3 fw = normalize(cross(dFdx(vRwP), dFdy(vRwP))); float side = 1. - smoothstep(.3, .7, abs(fw.y)); if (side > .01) { float sv = texture2D(uRTW, (vRwP.xz + fw.xz * .45 + uRTHalf) / uRTSize).r; sv = mix(1., sv, side); reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv; } }'); };
+    mat.customProgramCacheKey = () => key + '|raywall'; mat.needsUpdate = true; };
   return R;
 }
