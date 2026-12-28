@@ -46,7 +46,7 @@ export function makeStage(el) {
     sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft; const el = w.el * Math.PI / 180, az = sunAz * Math.PI / 180; SUN.set(-Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
     sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]); renderer.toneMappingExposure = w.expo; sky.groundColor.setRGB(GROUND_LIGHT[0], GROUND_LIGHT[1], GROUND_LIGHT[2]); sky.intensity = w.skyPower;
     // the sky as a picture all round: the ball's mirror picture and the water's mirror see it
-    const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = '#1c120b'; g.fillRect(0, 256, 1024, 256); /* the sky picture is the half above the horizon; below it is the dark room (the box itself is drawn for real) */
+    const img = await loadImage(SKY[w.pic || name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = '#1c120b'; g.fillRect(0, 256, 1024, 256); /* the sky picture is the half above the horizon; below it is the dark room (the box itself is drawn for real) */
     const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; st.skyGain = w.skyGain || 1; if (skyTex) skyTex.dispose(); skyTex = tex; scene.environment = null; frameN = 0;
     st.weather = name; st.sky = null;
     if (MODEL) { /* ?sky=model: the sun, the sky's light, the picture of the sky, the shadow edge and the eye all come from one computed sky (matter/sky.js) */
