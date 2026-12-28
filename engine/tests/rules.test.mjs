@@ -81,4 +81,12 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(mud.coat[1] > 0.3 && mud.frost === 0, `ball life: mud sticks where it rolls through it (${mud.coat[1].toFixed(2)})`);
   ok(wet.coat[3] > 0.1 && dry.coat.every((v) => v === 0) && dry.frost === 0, `ball life: rain wets the ball (${wet.coat[3].toFixed(2)}); on dry wood nothing sticks`);
 }
+{ // 11 lane polish: rolling rubs bare wood smooth, a rubbed lane is a faster road; a new run starts on unrubbed wood; covered boards have none
+  const k = Math.PI / 180, lv = { ...open, start: [0, -60], end: [25, 62, 6.3], holes: [], walls: [] };
+  const cross = (carry) => { const r = makeRun(lv); if (carry) r.board.polish.set(carry); start(r); let n = 0; while (r.ball.p.z < 40 && n < 240 * 30) { tick(r, 0, 0.5 * k); n++; } return { t: n * STEP, data: r.board.polish.data.slice(), p: r.board.polish.at(0, 0) }; };
+  const a = cross(null); let b = a; for (let i = 0; i < 7; i++) b = cross(b.data); const again = cross(null);
+  ok(a.p > 0.05 && b.p > 0.9 && b.t < a.t * 0.97, `polish: one pass rubs the lane a little (${a.p.toFixed(2)}), eight passes polish it (${b.p.toFixed(2)}) and a gentle roll down it is faster (${a.t.toFixed(2)} s, then ${b.t.toFixed(2)} s)`);
+  ok(again.t === a.t, 'polish: a new run starts on unrubbed wood, so a record replays');
+  ok(makeRun({ ...lv, cover: { mat: 'sand' } }).board.polish === null, 'polish: a covered board has no wood to rub; its own trail is its memory');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -14,7 +14,7 @@ import { makeSound } from '../matter/sound.js';
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(BOARDS.length - 1, (+Q.get('level') || +localStorage.getItem('daedalus-level') || 1) - 1));
-const life = makeLife();
+const life = makeLife(); const wood = new Map(); let woodKey = '';
 let weather = Q.get('weather'), cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 
@@ -22,8 +22,9 @@ async function load(i) {
   busy = true; at = i; localStorage.setItem('daedalus-level', i + 1);
   let L = BOARDS[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; /* the weather is part of the board: rain wets it */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
+  if (run && run.board.polish) wood.set(woodKey, run.board.polish.data); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();
-  run = makeRun(L, stage.resize()); life.coat.fill(0); life.frost = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
+  run = makeRun(L, stage.resize()); woodKey = L.id + '/' + (cover || ''); if (run.board.polish && wood.has(woodKey)) run.board.polish.set(wood.get(woodKey)); life.coat.fill(0); life.frost = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   chips(); say(''); endT = 0; if (started) start(run); busy = false;
 }
@@ -43,7 +44,7 @@ function frame(now) {
     sound.frame(run, advance(run, dt, tx, tz), dt);
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
-    if (endT && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < BOARDS.length) load(at + 1); else { reset(run); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
+    if (endT && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < BOARDS.length) load(at + 1); else { const rubbed = run.board.polish && run.board.polish.data; reset(run); if (rubbed && run.board.polish) run.board.polish.set(rubbed); /* a new try on the same wood */ if (bot) bot.reset(); start(run); say(''); endT = 0; } }
     view.sync(run); stage.frame(run.up);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);

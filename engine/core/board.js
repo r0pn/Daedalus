@@ -15,7 +15,7 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
   const walls = (level.walls || []).map(([x0, x1, z0, z1]) => rect(x0, x1, z0 * zs, z1 * zs, false));
   walls.push(rect(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, true), rect(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, true),
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
-  const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') };
+  const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */
   return {
     level, W, H, zs, holes, walls, floorName: level.floor, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH,
     start: { x: level.start[0], z: level.start[1] * zs },
@@ -23,9 +23,10 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
     // the two questions every system asks the board
     water: null,                           // the sheet of water on this board, if the level pours one (set by the run)
     loose: null,                           // the layer of sand, snow or mud lying on this board, if the level pours one (set by the run)
+    polish: null,                          // how smooth the ball has rubbed the bare wood, cell by cell (set by the run on bare boards)
     // top of the ground here; with a ball, where that ball's underside comes to rest (a heavy ball sinks into loose matter)
     heightAt(x, z, ball) { const L = this.loose; return L ? (ball ? L.supportAt(x, z, ball) : L.depthAt(x, z)) : 0; },
-    matAt(x, z, ball) { const L = this.loose, A = this.water; return (L && L.matAt(x, z, ball)) || (A && A.depth(x, z) > 0.15 ? wetFloor : floor); }, // what is under the ball here
+    matAt(x, z, ball) { const L = this.loose, A = this.water, at = L && L.matAt(x, z, ball); if (at) return at; const F = A && A.depth(x, z) > 0.15 ? wetFloor : floor, p = this.polish ? this.polish.at(x, z) : 0; return p > 0 ? wornOf(F, p) : F; }, // what is under the ball here
     holeAt(x, z) { for (const h of holes) if ((x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return h; return null; },
   };
 }

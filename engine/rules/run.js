@@ -5,7 +5,7 @@ import { makeBoard } from '../core/board.js';
 import { makeBall, stepBall } from '../core/ball.js';
 import { makeLoose } from '../matter/loose.js';
 import { makeWater } from '../matter/water.js';
-import { lifeStep } from './life.js';
+import { lifeStep } from './life.js'; import { makePolish } from '../matter/polish.js';
 import { WEATHER } from '../matter/weather.js';
 
 export const STEP = 1 / 240;                      // seconds per physics step
@@ -17,7 +17,7 @@ export function makeRun(level, aspect) {
   const run = { board, ball: null, state: 'ready', t: 0, acc: 0, tilt: { ax: 0, az: 0 }, up: { x: 0, y: 1, z: 0 }, events: [] };
   reset(run); return run;
 }
-export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; // every run starts on freshly poured ground
+export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; run.board.polish = cover ? null : makePolish(run.board); // every run starts on freshly poured ground and unrubbed wood (the page may hand the wood's polish on from the last try)
   run.ball = makeBall(run.board); run.n = 0; if (run.board.loose) run.ball.p.y = run.board.heightAt(run.ball.p.x, run.ball.p.z, run.ball) + run.ball.r; run.state = 'ready'; run.t = 0; run.acc = 0; run.tilt.ax = 0; run.tilt.az = 0; run.up = { x: 0, y: 1, z: 0 }; run.events.length = 0; }
 export function start(run) { if (run.state === 'ready') run.state = 'play'; }
 
@@ -40,6 +40,7 @@ export function tick(run, tx, tz) {
   stepBall(run.ball, run.board, { x: G * sx, y: -G * cy, z: G * sz }, STEP, run.events);
   const A = run.board.water; if (A && run.n % 4 === 3) { A.step(4 * STEP, sx / cy, sz / cy, run.ball, run.t); } // water flows at 60 a second
   const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) L.press(run.ball); if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
+  { const P = run.board.polish, b = run.ball; if (P && b.contact && !b.hole && run.state === 'play' && b.v.x * b.v.x + b.v.z * b.v.z > 400) P.rub(b.p.x, b.p.z); } // rolling rubs the bare wood smooth
   if (run.life) lifeStep(run.life, run, run.events, n0, STEP, L && run.ball.contact && !run.ball.hole ? L.vol : 0); // what marks the ball and what sticks to it; the page owns the ball's life (run.life), a run only adds to it
   run.n++;
   if (run.state !== 'play') return; // after the fall the ball keeps dropping for the picture, nothing else counts
