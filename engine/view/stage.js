@@ -10,6 +10,7 @@ import { makeSky } from '../matter/sky.js';
 const SUN_AZ = 50; // degrees: where the sun stands round the board when the board does not say (upper left); how high is the weather's own (el)
 const SUN = new THREE.Vector3(0, 1, 0);
 const ROOM = { open: +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('open') || 0.08), col: [0.78, 0.64, 0.48], gain: 0.5 }; // the room the box sits in: the share of the dome that is window, and the colour of its walls (?open= to try others while tuning)
+const DOME = typeof location !== 'undefined' && new URLSearchParams(location.search).has('dome');
 const MODEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('sky') === 'model'; // the computed sky (matter/sky.js) instead of a sky photo and hand-set light numbers per weather. Switch added Dec 28 for the old-beside-new comparison; to become the only way, and the photos and numbers to go, once robert has judged it
 const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans more than the board, so the walls read
 
@@ -57,7 +58,7 @@ export function makeStage(el) {
       const SW = 256, SH = 128, px = new Uint16Array(SW * SH * 4), c3 = [0, 0, 0]; /* the sky as a picture all round, drawn from the model: what the ball and the water mirror. Row 0 is straight down (three's equirect layout) */
       for (let j = 0; j < SH; j++) { const th = (j + 0.5) / SH * Math.PI, dy = -Math.cos(th), sr = Math.sin(th); for (let i = 0; i < SW; i++) { const ph = (i + 0.5) / SW * 2 * Math.PI - Math.PI; m.radiance(sr * Math.cos(ph), dy, sr * Math.sin(ph), c3); const q = (j * SW + i) * 4; px[q] = THREE.DataUtils.toHalfFloat(Math.min(c3[0], 60)); px[q + 1] = THREE.DataUtils.toHalfFloat(Math.min(c3[1], 60)); px[q + 2] = THREE.DataUtils.toHalfFloat(Math.min(c3[2], 60)); px[q + 3] = THREE.DataUtils.toHalfFloat(1); } }
       const dt = new THREE.DataTexture(px, SW, SH, THREE.RGBAFormat, THREE.HalfFloatType); dt.mapping = THREE.EquirectangularReflectionMapping; dt.colorSpace = THREE.LinearSRGBColorSpace; dt.magFilter = dt.minFilter = THREE.LinearFilter; dt.wrapS = THREE.RepeatWrapping; dt.needsUpdate = true;
-      if (skyTex) skyTex.dispose(); skyTex = dt; st.skyGain = 1; frameN = 0; }
+      if (DOME) { if (skyTex) skyTex.dispose(); skyTex = dt; st.skyGain = 1; frameN = 0; } else dt.dispose(); } /* robert Dec 28, shown both: 'the previous skies were better'. The sky photo stays what the ball and the water mirror; the computed dome is drawn only with ?sky=model&dome (kept for weather that changes while you play, where no photo exists for the in-between) */
   };
 
   // up: the world's up seen from the box (from the run). The eye and the sun stay in the room while the box tilts.
