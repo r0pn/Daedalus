@@ -115,4 +115,8 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(sharp && near > 0.3 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
   ok(makeRun(lv).board.holes[0].edge.every((v) => v === 0), 'hole edges: a new run starts with sharp edges, so a record replays');
 }
+{ // 15 a smaller ball is pulled more gently, in step with its size; the standard ball is unchanged
+  const k = Math.PI / 180, go = (r) => { const run = makeRun({ ...open, start: [0, -60], end: [25, 62, 6.3], ball: { r } }); start(run); for (let i = 0; i < 240 * 0.5; i++) tick(run, 0, 3 * k); return run.ball.v.z; };
+  const big = go(5.6), half = go(2.8); ok(half > big * 0.4 && half < big * 0.6, `pull: at the same tilt a ball half the size gathers about half the speed (${big.toFixed(0)} and ${half.toFixed(0)} mm/s after half a second at 3 deg)`);
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
