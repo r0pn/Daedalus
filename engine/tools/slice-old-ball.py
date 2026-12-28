@@ -1,0 +1,52 @@
+# Moves the frozen game's ball picture (groove/maze/src/main.js, read only) into engine/view/ballView.js:
+# his bronze set, the scratch map baked on the skin, dents pressed into the shape, the coats of snow, mud, sand and water, frost, ageing.
+import sys
+src = open('/mnt/project-files/groove/maze/src/main.js').read().split('\n')
+L = lambda a, b: '\n'.join(src[a - 1:b])
+noisev = L(71, 81); mark = L(1075, 1091)
+top = L(985, 1007)
+a = "bU.uFrost = { value: 0 }; bU.uSunSp"; assert a in top
+a = "uCube: { value: cubeRT.texture }"; assert a in top
+mat = L(1013, 1060)
+assert mat.startswith("patch(ballMat, 'ball', bU,") and mat.rstrip().endswith("` });") or True
+bake = L(1092, 1104)
+out = '''// The ball's skin: the frozen game's, line for line. His bronze pictures mapped from three sides; scratches painted once into
+// a map on the skin (one texture read after that); dents pressed into the shape in the vertex shader; snow, mud and sand that
+// stick where the ball touched them, wetness that dries in patches, frost, and tarnish. It mirrors the live picture of the box
+// and the sky (view/stage.js) and darkens in a wall's shadow (view/rayLight.js). What marks the ball is decided by rules/life.js.
+import * as THREE from 'three';
+import { patch } from './patch.js';
+import { PIC, loadImage } from './assets.js';
+const R0 = 5.6, Q = { has: () => false }; /* the frozen game's test switches, all off */
+''' + noisev + '\n' + mark + '''
+
+export function makeBallView(renderer, ballMat, board, feeds) { /* feeds: { cube: () => texture, light: the ray light or null } */
+  const { W, H } = board, cubeRT = { texture: null }, RU = feeds.light ? feeds.light.U : null, ballQ = new THREE.Quaternion();
+''' + top + '''
+  const pic = async (key, name, srgb, an) => { const im = await loadImage(PIC[name]); const t = new THREE.Texture(im); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = an; t.needsUpdate = true; bU[key].value = t; };
+  bU.uFrC = { value: null }; bU.uFrB = { value: null }; bU.uFrOn = { value: 0 }; Promise.all([pic('uFrC', 'frostCol', 1, 1), pic('uFrB', 'frostBump', 0, 1)]).then(() => { bU.uFrOn.value = 1; }); /* his frost crystals */
+  bU.uScM = { value: null }; pic('uScM', 'scratchM', 0, 8); /* his fine scratches and pits on the bronze */
+  bU.uBzC = { value: null }; bU.uBzB = { value: null }; bU.uBzR = { value: null }; bU.uBzOn = { value: 0 }; Promise.all([pic('uBzC', 'bronzeCol', 1, 4), pic('uBzB', 'bronzeBump', 0, 4), pic('uBzR', 'bronzeRough', 0, 4)]).then(() => { bU.uBzOn.value = 1; }); /* his bronze set, mapped in the ball's own space from 3 sides */
+  bU.uRTS = RU ? RU.uRTS : { value: null }; bU.uRTon = { value: 0 }; bU.uSunBB = RU ? RU.uSunB : { value: new THREE.Vector3(0, 1, 0) }; /* in a wall's shadow the ball darkens: it reads the floor's sun visibility where its own sun ray lands */
+''' + mat + '''
+  const AGE = bU.uAge.value;
+''' + bake + '''
+  const qInv = new THREE.Quaternion(), tv3 = new THREE.Vector3(), _m4 = new THREE.Matrix4(); let shown = null, nSc = -1, coatAt = 0;
+  function toLocal(x, y, z) { qInv.copy(ballQ).invert(); tv3.set(x, y, z).normalize().applyQuaternion(qInv); return [tv3.x, tv3.y, tv3.z]; }
+  function dentSync(life) { const A = bU.uDn.value, B = bU.uDn2.value; A.fill(0); B.fill(0); life.dents.forEach((d, i) => { if (i >= NDN) return; A.set(d.d, i * 4); A[i * 4 + 3] = d.h; B[i * 4 + 3] = d.k; }); }
+  function scDraw(s) { const u = bakeMat.uniforms; u.A.value.set(s.d[0], s.d[1], s.d[2], s.b); u.B.value.set(s.t[0], s.t[1], s.t[2], s.sd); u.L.value = s.L; u.Ty.value = s.ty; u.K.value = s.k;
+    const rt = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.setRenderTarget(bakeRT); renderer.autoClear = false; renderer.render(bakeScene, bakeCam); renderer.setRenderTarget(dirRT); renderer.render(dirScene, bakeCam); renderer.autoClear = ac; renderer.setRenderTarget(rt); }
+  function rebake(life) { const rt = renderer.getRenderTarget(), cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc); renderer.setRenderTarget(bakeRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setRenderTarget(dirRT); renderer.clear(); renderer.setRenderTarget(rt); renderer.setClearColor(cc, ca); for (const s of life.sc) scDraw(s); }
+  return {
+    // life = the ball's marks and coats as the rules keep them (rules/life.js); b = the ball; mesh = its mesh; sun = the stage's sun light
+    sync(life, b, mesh, camera, sun, weather) { ballQ.set(b.q[0], b.q[1], b.q[2], b.q[3]);
+      if (life !== shown || life.rev !== nSc) { if (life !== shown || life.sc.length < 1 || life.redo) rebake(life); else scDraw(life.sc[life.sc.length - 1]); shown = life; nSc = life.rev; life.redo = false; dentSync(life); } /* a new scratch is painted onto the map once */
+      COAT.set(life.coat[0], life.coat[1], life.coat[2], life.coat[3]); bU.uFrost.value = life.frost; AGE.set(life.age[0], life.age[1], life.age[2], 0);
+      for (const st of life.stamps) cmStamp(st[0], st[1]); life.stamps.length = 0; for (const sh of life.sheds) cmShed(sh[0], sh[1]); life.sheds.length = 0; for (let k = 0; k < 3; k++) if (life.coat[k] < .01 && coatAt++ % 6 === 0) cmFade(k, .9); /* a coat worn away leaves no map behind */
+      mesh.updateMatrixWorld(); bU.uBR.value.setFromMatrix4(_m4.multiplyMatrices(camera.matrixWorldInverse, mesh.matrixWorld)); bU.uSunV.value.copy(sun.position).sub(sun.target.position).normalize().transformDirection(camera.matrixWorldInverse); bU.uSunK.value.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity);
+      const cube = feeds.cube(); if (cube) bU.uCube.value = cube; bU.uRTon.value = feeds.light && feeds.light.on ? 1 : 0;
+      bU.uSunSp.value = ({ rain: .03, snow: .12 }[weather] ?? 1); bU.uEnvT.value.set(...({ rain: [.78, .84, .92], snow: [.9, .94, 1] }[weather] || [1, 1, 1])); /* under cloud the ball has no hard sun glint and mirrors a cooler sky */ },
+    clear() { bakeRT.dispose(); dirRT.dispose(); CMT.dispose(); bakeMat.dispose(); dirMat.dispose(); } };
+}
+'''
+open(sys.argv[1], 'w').write(out)

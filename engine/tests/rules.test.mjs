@@ -69,4 +69,16 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     for (let i = 0; i < 240 * 20 && run.state === 'play'; i++) { const [tx, tz] = bot.tilt(run.ball); recordTick(run, rec, tx + 0.001 * Math.sin(i * 0.37), tz); if (i % 4 === 0) stamp(run, rec, i * 1000 / 240); }
     const again = replay(L, JSON.parse(JSON.stringify(rec))), p = pace(rec);
     ok(run.state === 'won' && again.state === 'won' && again.steps === Math.round(run.t / STEP) && Math.abs(p - 1) < 0.01, `record: ${L.id} replays to the same step (${again.steps} steps, ${again.t.toFixed(3)} s), real time matches game time (${p.toFixed(3)}), ${JSON.stringify(rec).length} bytes`); } }
+{ // 10 the ball's life: hard knocks scrape it, soft ones do not; it frosts in snow and then gathers snow; mud sticks; rain wets it; the same run marks it the same
+  const { makeLife } = await import('../rules/life.js'); const k = Math.PI / 180, lv = { ...open, start: [0, 0], end: [25, 62, 6.3], holes: [], walls: [] };
+  const knock = (deg) => { const r = makeRun(lv); r.life = makeLife(); start(r); for (let i = 0; i < 240 * 1.5; i++) tick(r, deg * k, 0); return r.life; };
+  const hard = knock(6), soft = knock(0.6);
+  ok(hard.sc.length >= 1 && soft.sc.length === 0 && soft.dents.length === 0, `ball life: a hard knock on a wall scrapes the bronze (${hard.sc.length} mark), a soft touch leaves none`);
+  ok(JSON.stringify(knock(6)) === JSON.stringify(hard), 'ball life: the same run marks the ball the same (its dice are its own)');
+  const roll = (extra, secs = 5) => { const r = makeRun({ ...lv, start: [0, -55], ...extra }); r.life = makeLife(); start(r); for (let i = 0; i < 240 * 4; i++) { tick(r, 0, 0); } for (let i = 0; i < 240 * secs; i++) tick(r, 0, 4 * k); return r.life; };
+  const snow = roll({ cover: { mat: 'snow' } }), mud = roll({ cover: { mat: 'mud' } }), wet = roll({ weather: 'rain' }, 12), dry = roll({});
+  ok(snow.frost > 0.95 && snow.coat[0] > 0.15 && snow.coat[1] === 0, `ball life: in snow the ball frosts over, then snow builds on the frost (frost ${snow.frost.toFixed(2)}, snow ${snow.coat[0].toFixed(2)})`);
+  ok(mud.coat[1] > 0.3 && mud.frost === 0, `ball life: mud sticks where it rolls through it (${mud.coat[1].toFixed(2)})`);
+  ok(wet.coat[3] > 0.1 && dry.coat.every((v) => v === 0) && dry.frost === 0, `ball life: rain wets the ball (${wet.coat[3].toFixed(2)}); on dry wood nothing sticks`);
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -4,6 +4,7 @@ import { BOARDS } from '../levels/boards.js';
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
 import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
+import { makeLife } from '../rules/life.js';
 import { makeBot } from '../rules/bot.js';
 import { makeStage } from '../view/stage.js';
 import { makeBoardView } from '../view/boardView.js';
@@ -13,6 +14,7 @@ import { makeSound } from '../matter/sound.js';
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(BOARDS.length - 1, (+Q.get('level') || +localStorage.getItem('daedalus-level') || 1) - 1));
+const life = makeLife();
 let weather = Q.get('weather'), cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 
@@ -21,7 +23,7 @@ async function load(i) {
   let L = BOARDS[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; /* the weather is part of the board: rain wets it */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (view) view.clear();
-  run = makeRun(L, stage.resize()); await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
+  run = makeRun(L, stage.resize()); life.coat.fill(0); life.frost = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   chips(); say(''); endT = 0; if (started) start(run); busy = false;
 }

@@ -158,7 +158,8 @@ export function makeLoose(board, cover) {
   O.depthAt = O.topAt = (x, z) => O.top(x, z);         // the surface's height
   O.matAt2 = O.matAt; O.matAt = (x, z) => { const c = O.matAt2(x, z); if (!c || c.kind > 2) return null; return c.packed ? LANE[c.kind] : MAT[NAMES[c.kind]]; }; // your own earlier track is a faster lane
   O.kindAt = (x, z) => { const c = O.matAt2(x, z); return c ? NAMES[c.kind] : null; };
-  O.press = (ball) => { if (n++ % 4 === 0) O.moved += 0 * O.scrapeTo(ball.p.x, ball.p.z, ball.p.y - (ball.r - R0), ball.v.x, ball.v.z); }; // 60 times a second, as it was tuned
+  O.vol = 0; /* what the last press moved, mm3: the ball's coat grows by it (rules/life.js) */
+  O.press = (ball) => { O.vol = n++ % 4 === 0 ? O.scrapeTo(ball.p.x, ball.p.z, ball.p.y - (ball.r - R0), ball.v.x, ball.v.z) || 0 : 0; }; // 60 times a second, as it was tuned
   O.step = (dt, tx, tz) => { O.gx = tx; O.gz = tz; O.tick(dt); }; // the tilt paces the pour: sand runs over the part of a hole's rim the tilt drives it to
   O.volume = () => { let s = 0; for (let q = 0; q < O.NN; q++) s += O.S[q]; return s * O.h * O.h; };
   return O;

@@ -5,6 +5,7 @@ import { makeBoard } from '../core/board.js';
 import { makeBall, stepBall } from '../core/ball.js';
 import { makeLoose } from '../matter/loose.js';
 import { makeWater } from '../matter/water.js';
+import { lifeStep } from './life.js';
 import { WEATHER } from '../matter/weather.js';
 
 export const STEP = 1 / 240;                      // seconds per physics step
@@ -39,6 +40,7 @@ export function tick(run, tx, tz) {
   stepBall(run.ball, run.board, { x: G * sx, y: -G * cy, z: G * sz }, STEP, run.events);
   const A = run.board.water; if (A && run.n % 4 === 3) { A.step(4 * STEP, sx / cy, sz / cy, run.ball, run.t); } // water flows at 60 a second
   const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) L.press(run.ball); if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
+  if (run.life) lifeStep(run.life, run, run.events, n0, STEP, L && run.ball.contact && !run.ball.hole ? L.vol : 0); // what marks the ball and what sticks to it; the page owns the ball's life (run.life), a run only adds to it
   run.n++;
   if (run.state !== 'play') return; // after the fall the ball keeps dropping for the picture, nothing else counts
   run.t += STEP;

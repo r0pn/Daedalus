@@ -1,0 +1,50 @@
+// The ball's life: what marks it and what sticks to it. The frozen game's rules. Hard wall knocks scrape it and, rarely,
+// flatten it; a drop into a hole dents and scuffs it. In snow it frosts over, then snow builds on the frost; mud and sand
+// stick where it rolls through them; water washes it and leaves it wet; everything wears off in its own time (snow melts,
+// sand falls away, mud stays longest). Marks stay for the session and are kept by whoever owns the ball (the page), not by
+// a run. Picture only so far: the roll is not changed by dents (as in the frozen game). Its dice are its own.
+const NDN = 16, r3 = (a) => a.map((v) => +v.toFixed(3));
+
+export function makeLife(seed = 7) {
+  return { dents: [], sc: [], coat: [0, 0, 0, 0] /* snow, mud, sand, wet */, frost: 0, age: [0, 0, 0] /* tarnish, verdigris, water marks */, stamps: [], sheds: [], rev: 0, redo: false, seed };
+}
+const rnd = (life) => (life.seed = (life.seed * 16807) % 2147483647) / 2147483647;
+// a direction in the room, as the ball's own skin sees it
+function toLocal(q, x, y, z) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3];
+  const ix = qw * x + qy * z - qz * y, iy = qw * y + qz * x - qx * z, iz = qw * z + qx * y - qy * x, iw = -qx * x - qy * y - qz * z;
+  return [ix * qw + iw * -qx + iy * -qz - iz * -qy, iy * qw + iw * -qy + iz * -qx - ix * -qz, iz * qw + iw * -qz + ix * -qy - iy * -qx]; }
+function perp(d, w) { const k = d[0] * w[0] + d[1] * w[1] + d[2] * w[2]; const x = w[0] - d[0] * k, y = w[1] - d[1] * k, z = w[2] - d[2] * k, l = Math.hypot(x, y, z); if (l < 1e-4) return perp(d, [d[1], d[2], d[0] + 0.5]); return [x / l, y / l, z / l]; }
+
+function dentAdd(life, q, wx, wy, wz, h, k = 0) { const d = toLocal(q, wx, wy, wz), D = life.dents; life.rev++;
+  for (const o of D) if (o.k === k && o.d[0] * d[0] + o.d[1] * d[1] + o.d[2] * d[2] > 0.92) { o.h = +Math.min(0.12, o.h + 0.6 * h).toFixed(4); return; } // the same blow on the same spot: the dent grows
+  if (D.length >= NDN) { let m = 0, best = -2; D.forEach((o, i) => { const c = o.d[0] * d[0] + o.d[1] * d[1] + o.d[2] * d[2]; if (c > best) { best = c; m = i; } }); D[m].h = +Math.min(0.12, D[m].h + 0.5 * h).toFixed(4); return; } // nothing ever pops away
+  D.push({ d: r3(d), k, h: +Math.min(0.12, h).toFixed(4) }); }
+function scratchAdd(life, q, cw, sw, Ln, band, ty = 0, k = 1) { const d = toLocal(q, cw[0], cw[1], cw[2]), t = perp(d, toLocal(q, sw[0], sw[1], sw[2]));
+  const s = { d: r3(d), t: r3(t), b: +band.toFixed(3), L: +Ln.toFixed(3), ty, sd: +(rnd(life) * 50).toFixed(2), k: +Math.min(1, k).toFixed(2) };
+  life.sc.push(s); life.rev++; if (life.sc.length > 160) { let m = 0; life.sc.forEach((o, i) => { if (o.k < life.sc[m].k) m = i; }); life.sc.splice(m, 1); life.redo = true; } }
+// a gold time polishes the ball a little: scratches fade, the deepest dent eases. Never wiped clean.
+export function repair(life) { for (const s of life.sc) s.k = +(s.k * 0.85).toFixed(2); life.sc = life.sc.filter((s) => s.k > 0.08);
+  let m = null; for (const d of life.dents) if (!m || d.h > m.h) m = d; if (m) m.h = +(m.h * 0.7).toFixed(4); life.dents = life.dents.filter((d) => d.h > 0.002); life.rev++; life.redo = true; }
+
+// One step of the run. events = what happened in this step; vol = matter the ball pressed aside in this step (mm3).
+export function lifeStep(life, run, events, from, dt, vol) { const b = run.ball, board = run.board, L = board.loose, A = board.water, C = life.coat, sp = Math.hypot(b.v.x, b.v.z), q = b.q;
+  for (let n = from; n < events.length; n++) { const e = events[n];
+    if (e.kind === 'hit') { const hit = e.speed, dx = e.nx, dz = e.nz, tg = e.slide;
+      if (hit > 140) scratchAdd(life, q, [-dx, -0.12, -dz], [b.v.x + 1e-3, 0, b.v.z], 0.22 + 0.5 * Math.min(1, tg / 300), 0.07 + 0.04 * rnd(life), tg > 120 && rnd(life) < 0.3 ? 3 : 0, 0.25 + 0.75 * Math.min(1, (hit - 140) / 400));
+      if (hit > 320) dentAdd(life, q, -dx, -0.05, -dz, 0.006 + 0.02 * Math.min(1, (hit - 320) / 500), 0); } // bronze barely gives on wood: only hard knocks flatten it
+    if (e.kind === 'fell') { if (rnd(life) < 0.5) dentAdd(life, q, (rnd(life) - 0.5) * 0.6, -1, (rnd(life) - 0.5) * 0.6, 0.006 + 0.006 * rnd(life), 1); // the drop onto the box bottom
+      scratchAdd(life, q, [(rnd(life) - 0.5) * 0.5, -1, (rnd(life) - 0.5) * 0.5], [rnd(life) - 0.5, 0, rnd(life) - 0.5], 0.3 + 0.3 * rnd(life), 0.12, 4, 0.35); } } // scuffed in the return chute
+  // picking up and losing the stains
+  const on = L && b.contact && !b.hole, kind = on ? L.kindAt(b.p.x, b.p.z) : null, ki = kind === 'snow' ? 0 : kind === 'mud' ? 1 : kind === 'sand' ? 2 : -1;
+  const cold = board.level.cover && board.level.cover.mat === 'snow' ? 0.4 : 0; /* in snow levels the cold air frosts the ball lightly within ~4 s even off the snow; contact frosts it fully in ~3 s; off the snow the frost melts in ~14 s */
+  life.frost = ki === 0 ? Math.min(1, life.frost + dt / (cold ? 3 : 5)) : life.frost < cold ? Math.min(cold, life.frost + dt / 10) : Math.max(cold, life.frost - dt / 14);
+  if (vol > 0 && ki >= 0) { const fg = ki === 0 ? Math.min(1, Math.max(0, (life.frost - 0.45) / 0.5)) : 1; /* on snow the ball freezes over first, then the snow builds up on the frost */ if (fg > 0) { C[ki] = Math.min(0.85, C[ki] + vol * 0.0004 * fg); life.stamps.push([ki, Math.min(0.35, vol * 0.02) * fg]); } }
+  const inWater = b.contact && !b.hole && ((L && L.puddle(b.p.x, b.p.z) > 0.5) || (A && A.depth(b.p.x, b.p.z) > 0.15));
+  if (inWater) { const w = Math.exp(-1.5 * dt); C[0] *= w; C[1] *= w; C[2] *= w; C[3] = 1; } /* water washes the rest and leaves it wet */
+  C[0] = Math.max(0, C[0] - dt * 0.03); C[2] = Math.max(0, C[2] - dt * (0.01 + sp * 0.0004)); C[1] = Math.max(0, C[1] - dt * 0.004);
+  if (A && A.rainK > 0.05) C[3] = Math.max(C[3], 0.85 * A.rainK); /* the rain keeps the ball wet */
+  const w0 = C[3]; C[3] = Math.max(0, C[3] - dt * (1 + 1.5 * Math.min(1, sp / 100)) / 16); /* dries in ~16 s at rest, ~6 s rolling fast */
+  life.age[2] = Math.max(0, Math.min(1, life.age[2] + (w0 - C[3]) * 0.6 - (b.contact ? sp * dt / 500 : 0))); /* drying leaves water marks; rolling rubs them off */
+  if (b.contact && sp > 30 && rnd(life) < dt * 3) for (let k = 0; k < 3; k++) if (k !== ki) life.sheds.push([k, 0.3 + 0.25 * rnd(life)]); /* rolling on clean wood the thinnest clumps break off first */
+  if (life.stamps.length > 64) life.stamps.length = 0; if (life.sheds.length > 64) life.sheds.length = 0; /* with no picture to draw them, nothing piles up */
+}
