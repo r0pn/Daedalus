@@ -12,6 +12,7 @@ import { makeStage } from '../view/stage.js';
 import { makeBoardView } from '../view/boardView.js';
 import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
+import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
 const SETS = { a: SET_A, b: SET_B }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
@@ -44,7 +45,9 @@ $('go').onclick = async () => { sound.unlock(); await askTilt(); started = true;
 addEventListener('resize', () => { if (!busy) load(at); });
 
 let last = performance.now();
+const gov = makeGovernor(stage, { say: (g) => { const e = $('gov'); if (e) e.textContent = (g.pace === 2 ? '30' : '60') + ' · ' + stage.px; } }); /* holds a steady frame rate; shows what it chose beside the build name */
 function frame(now) {
+  if (!Q.has('manual') && !Q.has('nogov') && gov.skip(now)) { requestAnimationFrame(frame); return; }
   const dt = (now - last) / 1000; last = now;
   if (run && !busy) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
@@ -52,7 +55,7 @@ function frame(now) {
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
-    view.sync(run); stage.frame(run.up);
+    view.sync(run); stage.frame(run.up); gov.drawn(now);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
 }
@@ -60,6 +63,6 @@ await load(at);
 // for tests and the Mac check: step and draw by hand
 // A new try on the same board: the wood keeps its rub, marks and worn hole edges, the ground keeps the last try's ruts by its matter.
 function again() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(), ground = run.board.loose && run.board.loose.get(), wetness = run.board.water && run.board.water.get && run.board.water.get(); reset(run); if (wetness && run.board.water && run.board.water.set) run.board.water.set(wetness); run.board.rims.set(rims); if (ground && run.board.loose) run.board.loose.set(ground); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); }
-window.D = { again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
+window.D = { gov, again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
 if (Q.has('auto')) window.D.start();
 requestAnimationFrame(frame);

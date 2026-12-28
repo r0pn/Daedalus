@@ -37,8 +37,9 @@ export function makeStage(el) {
   // heavy: the board is under sand, snow, mud or water. Their sheet's shading costs several times bare wood per pixel, so those boards are
   // drawn as the frozen game drew everything: 2 screen pixels per point at most and a 1024 shadow picture (robert's phone, Dec 28: snow at
   // about 12 frames a second at 3 pixels per point). Bare wood keeps 3.
+  st.pxFull = () => Math.min(devicePixelRatio || 1, st.heavy ? 2 : 3); st.setPx = (p) => { st.pxCap = p; st.px = PXQ || Math.min(st.pxFull(), p); renderer.setPixelRatio(st.px); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); }; /* the frame governor (view/governor.js) lowers and raises the pixels drawn per screen point */
   st.resize = (heavy = st.heavy) => { st.heavy = !!heavy;
-    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = PXQ || Math.min(devicePixelRatio || 1, heavy ? 2 : 3); { const ms = heavy ? 1024 : 2048; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
+    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = PXQ || Math.min(st.pxFull(), st.pxCap || 9); { const ms = heavy ? 1024 : 2048; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
     renderer.setPixelRatio(st.px); renderer.setSize(w, h, false); st.aspect = h / w; st.H = st.W * Math.max(1.6, st.aspect);
     const s = sun.shadow.camera, r = Math.hypot(st.W, st.H) / 2 + 12; s.left = -r; s.right = r; s.top = r; s.bottom = -r; s.near = 10; s.far = 900; s.updateProjectionMatrix();
     return st.aspect;
