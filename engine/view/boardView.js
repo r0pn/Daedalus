@@ -7,6 +7,7 @@ import { PIC, loadImage } from './assets.js';
 import { makeWallView } from './wallView.js';
 import { WEATHER } from '../matter/weather.js';
 import { makeLooseView } from './looseView.js';
+import { cloudy } from './cloudShade.js';
 import { makePourView } from './pourView.js';
 import { makeWaterView, wetFloor } from './waterView.js'; import { makeWearView, makeGougeView } from './wearView.js';
 import { makeRainView } from './rainView.js';
@@ -77,6 +78,7 @@ export async function makeBoardView(scene, board) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBncP; uniform vec3 uFlB;')
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n{ vec3 fnw = normalize(cross(dFdx(vBncP), dFdy(vBncP))); float sd = 1. - smoothstep(.3, .8, abs(fnw.y)); irradiance += uFlB * sd * mix(1., .6, clamp(vBncP.y / ${BOX.wallH.toFixed(1)}, 0., 1.)); }`); };
     wallMat.customProgramCacheKey = () => key + '|bounce'; wallMat.needsUpdate = true; }
+  cloudy(floorMat); cloudy(wallMat);
   const wallView = makeWallView(wallMat, await tex('walnutCol', true), await tex('walnutBump'), BOX.wallH), wallRain = !!(WEATHER[board.level.weather] && WEATHER[board.level.weather].rain); /* the walls' own wood, wet when it rains */ /* and where the ball has rubbed it */
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();

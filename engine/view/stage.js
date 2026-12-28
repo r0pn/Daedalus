@@ -6,6 +6,7 @@ import { WEATHER, GROUND_LIGHT } from '../matter/weather.js';
 import { SKY, loadImage } from './assets.js';
 import { makeRayLight } from './rayLight.js';
 import { makeSky } from '../matter/sky.js';
+import { installCloud, cloudFrame } from './cloudShade.js';
 
 const SUN_AZ = 50; // degrees: where the sun stands round the board when the board does not say (upper left); how high is the weather's own (el)
 const SUN = new THREE.Vector3(0, 1, 0);
@@ -26,6 +27,7 @@ export function makeStage(el) {
   let skyTex = null;
   // what the polished ball mirrors: the real box around it and the sky above, seen from the ball's own place (a small cube picture, redrawn every third frame)
   const cubeRT = new THREE.WebGLCubeRenderTarget(96, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cubeCam = new THREE.CubeCamera(1, 3000, cubeRT); scene.add(cubeCam); let frameN = 0; const jump = new THREE.Vector3();
+  installCloud();
   const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; light.U.uSky = { value: new THREE.Vector3(1, 1, 1) }; const bounce = scene.userData.bounce = { value: new THREE.Vector3() }; scene.userData.eye = camera.position; scene.userData.stage = { renderer, camera, sun, cubeRT }; /* the ball's skin bakes its scratches with the renderer and lights itself from the sun (view/ballView.js) */ camera.layers.enable(1); /* layer 1 = what only the player's eye sees: the water sheet, falling rain and flakes. The ball's mirror picture leaves them out: drawing the water six more times every third frame gave a stutter in that beat on mud in the rain (Mac check of build 2257) */ scene.userData.pixels = () => renderer.domElement.height; /* what the sand pour needs to light and size itself (view/pourView.js) */ /* the ground's light: view/rayLight.js */
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1 };
 
@@ -42,7 +44,7 @@ export function makeStage(el) {
 
   // One weather recipe sets all the light; the board may say where the sun stands round it (the time of day).
   st.setWeather = async (name, sunAz = SUN_AZ) => {
-    const w = WEATHER[name]; if (!w) throw new Error('unknown weather: ' + name);
+    const w = WEATHER[name]; if (!w) throw new Error('unknown weather: ' + name); st.gaps = w.gaps || null;
     sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft; const el = w.el * Math.PI / 180, az = sunAz * Math.PI / 180; SUN.set(-Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
     sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]); renderer.toneMappingExposure = w.expo; sky.groundColor.setRGB(GROUND_LIGHT[0], GROUND_LIGHT[1], GROUND_LIGHT[2]); sky.intensity = w.skyPower;
     // the sky as a picture all round: the ball's mirror picture and the water's mirror see it
@@ -65,7 +67,7 @@ export function makeStage(el) {
   const eyeP = new THREE.Vector3(), eyeL = new THREE.Vector3(), eyeM = new THREE.Matrix4(), eyeU = new THREE.Vector3();
   // up: the board's up as the player holds it. eye (optional, for acts such as the shrunk ball): { k: 0..1, pos: [x,y,z], look: [x,y,z], fov: degrees }.
   // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
-  st.frame = (up, eye) => { renderer.shadowMap.needsUpdate = true;
+  st.frame = (up, eye) => { renderer.shadowMap.needsUpdate = true; cloudFrame(st.gaps, performance.now() / 1000);
     const D = EYE, hw = st.W / 2, hh = st.H / 2, n = 2, ex = up.x / up.y * D * LEAN, ez = up.z / up.y * D * LEAN, y = BOX.wallH;
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
