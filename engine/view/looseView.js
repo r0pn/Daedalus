@@ -9,7 +9,7 @@ import { LOOSE_MATS, MUDNEW } from '../matter/loose.js';
 // feeds: { U } the uniforms the layer reads from the rest of the picture: uHole (x, z, r, wear per hole), uSunB (sun seen
 // from the board), uWood + uWoodS (the floor's picture, seen through thin cover), and his sand, snow and mud pictures.
 const SHEETS = new Map(); /* the last board's sheet grid, kept between tries */
-const BAKES = new Map(); /* the baked picture's three sheets, kept between tries on a board */
+const BAKES = new Map(), CHECKED = new WeakSet(); /* the baked picture's three sheets, kept between tries on a board */
 export function makeLooseView(group, board, O, feeds) {
   const { S, P, D, K, M, MB, X, WT, tdata, NX, NZ, NN, h, W, H, R, WX2, WZ2 } = O, U = feeds.U, location = { search: '' }; /* the old address switches all stay at their live setting */
   const ci = (x) => (x + W / 2) / h - 0.5, cj = (z) => (z + H / 2) / h - 0.5, mark = (j0, j1) => { O.dirty[0] = Math.min(O.dirty[0], j0); O.dirty[1] = Math.max(O.dirty[1], j1); };
@@ -23,12 +23,13 @@ export function makeLooseView(group, board, O, feeds) {
   O.upload = () => { const [a, b] = O.dirty; if (b < a) return; const j0 = Math.max(0, a), j1 = Math.min(NZ - 1, b), all = O.full || !O.gpu; let any = false;
     if (O.sent !== false) { tex.clearUpdateRanges(); O.sent = false; } /* Mac 1541: ranges were cleared on every upload, so with two steps before one render the first step's rows never reached the GPU (the tiny ball sat inside a half-pipe that was never drawn). Ranges now pile up until three has sent them */
     { const t = O.hot; if (t[1] >= t[0]) { hotBox[0] = Math.min(hotBox[0], t[0]); hotBox[1] = Math.max(hotBox[1], t[1]); hotBox[2] = Math.min(hotBox[2], t[2]); hotBox[3] = Math.max(hotBox[3], t[3]); t[0] = NX; t[1] = -1; t[2] = NZ; t[3] = -1; } }
-    for (let j = j0; j <= j1; j++) { const q0 = j * NX; let lo = NX, hi = -1;
-      if (all) { lo = 0; hi = NX - 1; } else for (let i = 0; i < NX; i++) { const q = q0 + i, t = q * 4; if (Math.abs(tdata[t] - S[q]) > 0.005 || Math.abs(tdata[t + 1] - P[q]) > 0.02 || Math.abs(tdata[t + 2] - D[q]) > 0.02 || Math.abs(tdata[t + 3] - MB[q]) > 0.01) { if (i < lo) lo = i; hi = i; } }
-      if (hi < 0) continue; any = true;
+    for (let j = j0; j <= j1; j++) { const q0 = j * NX, inRow = j >= hotBox[2] && j <= hotBox[3], h0 = inRow ? hotBox[0] : NX, h1 = inRow ? hotBox[1] : -1; let lo = NX, hi = -1, lin = NX, hin = -1; /* lo..hi: changed outside the ball's patch; lin..hin: inside it */
+      if (all) { lo = 0; hi = NX - 1; } else for (let i = 0; i < NX; i++) { const q = q0 + i, t = q * 4; if (Math.abs(tdata[t] - S[q]) > 0.005 || Math.abs(tdata[t + 1] - P[q]) > 0.02 || Math.abs(tdata[t + 2] - D[q]) > 0.02 || Math.abs(tdata[t + 3] - MB[q]) > 0.01) { if (i >= h0 && i <= h1) { if (i < lin) lin = i; hin = i; } else { if (i < lo) lo = i; hi = i; } } }
+      if (hi < 0 && hin < 0) continue; any = true;
       for (let q = q0; q < q0 + NX; q++) { tdata[q * 4] = S[q]; tdata[q * 4 + 1] = P[q]; tdata[q * 4 + 2] = D[q]; tdata[q * 4 + 3] = MB[q]; }
       if (!all) tex.addUpdateRange(q0 * 4, NX * 4);
-      if (all || j < hotBox[2] || j > hotBox[3] || lo < hotBox[0] || hi > hotBox[1]) if (all || j < hotBox[2] || j > hotBox[3] || lo < hotBox[0] || hi > hotBox[1]) for (let k = Math.max(0, j - 3); k <= Math.min(NZ - 1, j + 3); k++) { stale[k] = 1; if (lo < sLo[k]) sLo[k] = lo; if (hi > sHi[k]) sHi[k] = hi; } else { if (lo < hLo[j]) hLo[j] = lo; if (hi > hHi[j]) hHi[j] = hi; } } /* a change inside the ball's own patch is redone with the patch */
+      if (hin >= 0) { if (lin < hLo[j]) hLo[j] = lin; if (hin > hHi[j]) hHi[j] = hin; } /* inside the ball's own patch: redone at once, whatever else moves in the row (falling snow and oozing mud change whole rows: the trail then waited its turn with them and showed up to 0.4 s behind a fast ball, Mac check of cover-1544) */
+      if (hi >= 0) for (let k = Math.max(0, j - 3); k <= Math.min(NZ - 1, j + 3); k++) { stale[k] = 1; if (lo < sLo[k]) sLo[k] = lo; if (hi > sHi[k]) sHi[k] = hi; } }
     if (any) tex.needsUpdate = true; if (all) O.bakeAll = true; O.full = false; O.dirty = [NZ, -1]; };
   O.wUp = () => { if (wDirty || O.wDirty) { wtex.needsUpdate = true; wDirty = O.wDirty = false; O.wetB = true; } };
   // the picture: a mesh with one vertex per cell, raised by the depth (texelFetch, no filtering), normals from the neighbours
@@ -47,7 +48,7 @@ export function makeLooseView(group, board, O, feeds) {
   // patch at once, slow changes (snowfall, ooze, sand running into a hole) a few rows a frame. Each frame the sheet and the lips read those three
   // sheets and are lit as before; what depends on the moment stays live (sun glints on snow, the ball's shade, sky in wet mud, puddle caustics).
   // ?nobake = the look worked out per pixel per frame, as before, for comparing.
-  const BAKE = !!feeds.renderer && !(typeof globalThis.location !== 'undefined' && globalThis.location.search.includes('nobake')), BK = 12, BW = Math.round(W * BK), BH = Math.round(H * BK);
+  const BAKE = !!feeds.renderer && feeds.bake !== false /* a board whose camera goes right down to the surface (an act with a shrunk ball) can ask for the per-pixel look: the baked picture has 12 points per mm and no more */ && !(typeof globalThis.location !== 'undefined' && globalThis.location.search.includes('nobake')), BK = 12, BW = Math.round(W * BK), BH = Math.round(H * BK);
   let rt = null, bScene = null, bCam = null, bakedWet = 0, cursor = 0; const bakeMat = BAKE ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0 }) : null, col0 = new THREE.Color(); O.baked = 0; /* points redone so far, for measuring */
   if (BAKE) { const k = BW + 'x' + BH; rt = BAKES.get(k); if (!rt) { for (const o of BAKES.values()) o.dispose(); BAKES.clear(); rt = new THREE.WebGLRenderTarget(BW, BH, { count: 3, depthBuffer: true, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); rt.textures[1].type = THREE.HalfFloatType; BAKES.set(k, rt); }
     U.uLzB0 = { value: rt.textures[0] }; U.uLzB1 = { value: rt.textures[1] }; U.uLzB2 = { value: rt.textures[2] }; U.uLzMk = { value: M[NN >> 1] };
@@ -58,7 +59,8 @@ export function makeLooseView(group, board, O, feeds) {
     r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.autoClear = false; r.clear(); r.render(bScene, bCam); bScene.children[0].geometry.setDrawRange(0, Infinity); r.setRenderTarget(was); r.setClearColor(col0, a0); r.autoClear = ac; O.baked += (x1 - x0) * (y1 - y0); };
   const BUD = 16; /* rows of slow change redone per frame: the whole board in about a third of a second */
   const bakeStep = () => { if (!rt) return; if (Math.abs(O.wet - bakedWet) > 0.01 || O.wetB) { stale.fill(1); sLo.fill(0); sHi.fill(NX - 1); bakedWet = O.wet; O.wetB = false; }
-    if (O.bakeAll) { O.bakeAll = false; stale.fill(0); hLo.fill(NX); hHi.fill(-1); sLo.fill(NX); sHi.fill(-1); hotBox[0] = NX; hotBox[1] = -1; hotBox[2] = NZ; hotBox[3] = -1; bakeBox(0, NX - 1, 0, NZ - 1); return; }
+    if (O.bakeAll) { O.bakeAll = false; stale.fill(0); hLo.fill(NX); hHi.fill(-1); sLo.fill(NX); sHi.fill(-1); hotBox[0] = NX; hotBox[1] = -1; hotBox[2] = NZ; hotBox[3] = -1; bakeBox(0, NX - 1, 0, NZ - 1);
+      if (!CHECKED.has(rt)) { CHECKED.add(rt); const r = feeds.renderer, gl = r.getContext(), was = r.getRenderTarget(); r.setRenderTarget(rt); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE; r.setRenderTarget(was); if (!ok) { for (const t of rt.textures) t.type = THREE.HalfFloatType; rt.dispose(); bakeBox(0, NX - 1, 0, NZ - 1); } } /* a graphics chip that will not draw into sheets of mixed kinds gets three of the same kind (same numbers, more memory) */ return; }
     if (hotBox[1] >= hotBox[0]) { const ja = Math.max(0, hotBox[2]), jb = Math.min(NZ - 1, hotBox[3]); /* the ball's patch, redone at once: in strips of six rows, each as wide as what truly changed there (the press reaches 10 mm out, but most of that ring moves by less than can be seen) */
       for (let a = ja; a <= jb; a += 6) { const b = Math.min(jb, a + 5); let lo = NX, hi = -1; for (let j = Math.max(ja, a - 3); j <= Math.min(jb, b + 3); j++) { if (hLo[j] < lo) lo = hLo[j]; if (hHi[j] > hi) hi = hHi[j]; } if (hi >= lo) bakeBox(lo - 3, hi + 3, a, b); }
       for (let j = ja; j <= jb; j++) { hLo[j] = NX; hHi[j] = -1; } hotBox[0] = NX; hotBox[1] = -1; hotBox[2] = NZ; hotBox[3] = -1; }

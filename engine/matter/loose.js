@@ -90,10 +90,14 @@ function makeGrid(W, H, R, seed) {
 
   // angle of rest (dry-base relax): matter higher than its neighbour by more than tan(angle) x distance slides down. Packed matter stands steeper
   const NB = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [-1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, -1, Math.SQRT2]];
-  function relax(i0, i1, j0, j1, it) { i0 = Math.max(1, i0); j0 = Math.max(1, j0); i1 = Math.min(NX - 2, i1); j1 = Math.min(NZ - 2, j1); let moved = 0;
+  /* Dec 28 (rules took 6 to 11 ms a frame on robert's warm phone, two thirds of it here): the same sums in the same order, so every run comes out as before, but the tangent is
+     worked out once per material instead of once per cell (only packed cells need their own), cells with nothing free to slide are left before any of it, and the eight neighbours are flat lists */
+  const NBO = new Int32Array(8), NBX = new Float64Array(8), NBZ = new Float64Array(8), NBD = new Float64Array(8), NBT = new Float64Array(8), TN0 = new Float64Array(LOOSE_MATS.length); NB.forEach((v, n) => { NBO[n] = v[1] * NX + v[0]; NBX[n] = v[0]; NBZ[n] = v[1]; NBD[n] = v[2]; });
+  function relax(i0, i1, j0, j1, it) { i0 = Math.max(1, i0); j0 = Math.max(1, j0); i1 = Math.min(NX - 2, i1); j1 = Math.min(NZ - 2, j1); let moved = 0, lp = -1, lm = -1, lt = 0; const rk = O.rk || 1;
+    for (let n = 0; n < 8; n++) NBT[n] = (O.gx * NBX[n] + O.gz * NBZ[n]) * h; /* tilt: the box's slope adds to the pile's own (tilt trick 1: sand slides toward the low side and into the holes) */ for (let k = 0; k < LOOSE_MATS.length; k++) TN0[k] = Math.tan((LOOSE_MATS[k].repose * rk + LOOSE_MATS[k].firm * 0) * Math.PI / 180) * h;
     for (let k = 0; k < it; k++) { const flip = k & 1; for (let jj = j0; jj <= j1; jj++) { const j = flip ? j1 - (jj - j0) : jj; for (let ii = i0; ii <= i1; ii++) { const i = flip ? i1 - (ii - i0) : ii, q = j * NX + i; let s = S[q]; if (s <= 1e-4 || X[q]) continue;
-          const m = mat(q), tn = Math.tan((m.repose * (O.rk || 1) + m.firm * P[q]) * Math.PI / 180) * h, free = s - Math.min(s, K[q]) * P[q]; if (free <= 1e-4) continue; /* a packed floor does not slide */
-          for (let n = 0; n < 8; n++) { const p = q + NB[n][1] * NX + NB[n][0]; if (X[p]) continue; const dh = s - S[p] + (O.gx * NB[n][0] + O.gz * NB[n][1]) * h, lim = tn * NB[n][2]; /* tilt: the box's slope adds to the pile's own (tilt trick 1: sand slides toward the low side and into the holes) */ if (dh > lim) { const mv = Math.min(free, (dh - lim) * 0.2); if (mv > 1e-4) { S[p] += mv; s -= mv; D[p] = Math.min(1, D[p] + mv * 0.6); moved += mv; } } }
+          const pq = P[q], free = s - Math.min(s, K[q]) * pq; if (free <= 1e-4) continue; /* a packed floor does not slide */ const mk = M[q], m = LOOSE_MATS[mk], tn = pq === 0 || m.firm === 0 ? TN0[mk] : pq === lp && mk === lm ? lt : (lp = pq, lm = mk, lt = Math.tan((m.repose * rk + m.firm * pq) * Math.PI / 180) * h); /* packed cells mostly share a few values of packing: the last one's tangent is kept */
+          for (let n = 0; n < 8; n++) { const p = q + NBO[n]; if (X[p]) continue; const dh = s - S[p] + NBT[n], lim = tn * NBD[n]; if (dh > lim) { const mv = Math.min(free, (dh - lim) * 0.2); if (mv > 1e-4) { S[p] += mv; s -= mv; D[p] = Math.min(1, D[p] + mv * 0.6); moved += mv; } } }
           S[q] = s; } } }
     if (moved > 0) mark(j0, j1); return moved; }
 
