@@ -23,8 +23,6 @@ class GameViewController: CAPBridgeViewController {
     }
 
     override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
-    // a swipe from an edge during play first shows the bar instead of leaving the game
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+    // home bar and edge swipes: Capacitor seals those two properties, so App.swift sets them with SwiftUI modifiers
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 }

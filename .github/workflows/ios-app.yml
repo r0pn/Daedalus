@@ -14,6 +14,10 @@ on:
         type: boolean
         default: false
 
+defaults:
+  run:
+    shell: bash -eo pipefail {0}   # a failing xcodebuild must fail the step even when piped
+
 jobs:
   check:
     runs-on: macos-latest
@@ -37,7 +41,8 @@ jobs:
         run: |
           cd app/ios/App
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E 'error:|warning:.*App/App/' -A3 build.log | head -80; tail -30 build.log; exit 1; }
+          grep -E 'warning:.*App/App/' build.log | head -20 || true; tail -3 build.log
       - name: Open it in a simulated iPhone and take a screenshot
         run: |
           APP=$(find app/ios/App/build -name App.app -path '*iphonesimulator*' | head -1)
