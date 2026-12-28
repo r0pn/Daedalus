@@ -23,6 +23,7 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
     // the two questions every system asks the board
     water: null,                           // the sheet of water on this board, if the level pours one (set by the run)
     loose: null,                           // the layer of sand, snow or mud lying on this board, if the level pours one (set by the run)
+    caps: null,                            // the snow lying on the walls of a snow board (set by the run)
     marks: null,                           // the bruises hard knocks have left in the walls (set by the run)
     polish: null,                          // how smooth the ball has rubbed the bare wood, cell by cell (set by the run on bare boards)
     // top of the ground here; with a ball, where that ball's underside comes to rest (a heavy ball sinks into loose matter)

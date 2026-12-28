@@ -96,4 +96,15 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(one.length === 1 && Math.abs(one[0][0] - 32.5) < 0.1 && soft.length === 0, `gouges: a hard knock leaves one bruise on the wall where the ball struck (x ${one.length ? one[0][0] : '-'}), a soft touch none`);
   ok(three.length === 1 && three[0][3] > one[0][3], `gouges: the same spot struck again grows deeper (${one[0][3]} then ${three[0][3]}) instead of adding a mark`);
 }
+{ // 13 snow on the walls: a hard knock shakes it off the stretch that was struck, the snow lands on the layer; a hard held tilt sheds it; it builds back; same run, same snow
+  const k = Math.PI / 180, lv = { ...open, start: [0, 0], end: [25, 62, 6.3], holes: [], walls: [], cover: { mat: 'snow' } };
+  const sum = (C) => C.w.reduce((a, c) => a + c.s.reduce((x, y) => x + y, 0), 0);
+  const r = makeRun(lv), C = r.board.caps, L = r.board.loose; start(r); const s0 = sum(C), right = C.w.find((c) => c.ob && c.x0 > 0 && c.ax === 'z'), mid = Math.round(right.nl / 2), h0 = right.s[mid], v0 = L.volume();
+  r.ball.p.x = 22; r.ball.v.x = 260; for (let i = 0; i < 240 * 1.2; i++) tick(r, 0, 0);
+  ok(right.s[mid] < h0 * 0.5 && right.s[2] > 1 && C.clods.length === 0 && L.volume() > v0, `caps: a hard knock shakes the snow off the stretch of wall it struck (${h0.toFixed(2)} mm to ${right.s[mid].toFixed(2)}), the rest stays, and the snow lands on the layer`);
+  const r2 = makeRun(lv), C2 = r2.board.caps; start(r2); const hold = (run, deg, secs) => { for (let i = 0; i < 240 * secs; i++) { tick(run, deg * k, 0); run.ball.p.x = 0; run.ball.p.z = 0; run.ball.v.x = run.ball.v.z = 0; } };
+  hold(r2, 2, 3); const calm = sum(C2); hold(r2, 4.5, 3); const shed = sum(C2); hold(r2, 0, 20); const back = sum(C2);
+  ok(calm >= s0 - 0.01 && shed < calm * 0.8 && back > shed + 1, `caps: a gentle tilt keeps the snow on the walls, a hard held one sheds it (${calm.toFixed(0)} to ${shed.toFixed(0)}), and it builds back while it snows (${back.toFixed(0)} after 20 s)`);
+  const r3 = makeRun(lv); start(r3); hold(r3, 2, 3); hold(r3, 4.5, 3); ok(sum(r3.board.caps) === shed && makeRun({ ...lv, cover: { mat: 'sand' } }).board.caps === null, 'caps: the same run sheds the same snow; only snow boards have caps');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
