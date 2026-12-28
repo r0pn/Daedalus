@@ -44,7 +44,7 @@ export function makeRayLight(renderer) {
     tSun = mk(1); tSky = mk(1); tBnc = mk(2); U.uRTS.value = tSun.texture; U.uRTK.value = tSky.texture; U.uRTB.value = tBnc.texture; size.set(W, H); half.set(W / 2, H / 2);
     n = 0; const add = (x0, x1, z0, z1, h, r) => { if (n >= 48) return; B[n].set(x0, x1, z0, z1); BH[n] = h; BR[n] = r; n++; };
     add(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, wallH, 0); add(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, wallH, 0); add(-W / 2, W / 2, -H / 2 - T, -H / 2, wallH, 0); add(-W / 2, W / 2, H / 2, H / 2 + T, wallH, 0);
-    for (const w of board.walls) if (!w.outer) add(w.x0, w.x1, w.z0, w.z1, wallH - 1.5, Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
+    for (const w of board.walls) if (!w.outer) add(w.x0, w.x1, w.z0, w.z1, w.h - 1.5, Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
     u.uBN.value = su.uBN.value = ku.uBN.value = n; skyN = 3; last = null; R.on = true; };
   R.off = () => { R.on = false; };
   // each frame: sun = its direction seen from the board, light = its colour times its strength

@@ -62,7 +62,7 @@ const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, p
       for (int i = 0; i < 32; i++) { vec4 dr = uDr[i]; float ag = t - dr.z; if (ag < 0. || ag > .9) continue; vec2 dq = p - dr.xy; float r = length(dq); float fr = .3 + 14. * ag, s = r - fr; if (abs(s) > 2.5) continue;
         float en = dr.w * exp(-ag * 3.2) * exp(-s * s / (.25 + .9 * ag)); g += dq / max(r, .05) * en * cos(s * 6.) * 6. * .05; } /* rings: raindrops and the ball's wake */
       float ex = 1. / ${(Math.ceil(W)).toFixed(1)}, ez = 1. / ${(Math.ceil(H)).toFixed(1)}; vec2 dg = vec2(dAt(vUv + vec2(ex, 0.)) - dAt(vUv - vec2(ex, 0.)), dAt(vUv + vec2(0., ez)) - dAt(vUv - vec2(0., ez))) * .5;
-      vec4 wk = texture2D(uWk, vUv); vec2 kg = vec2(texture2D(uWk, vUv + vec2(ex, 0.)).r - texture2D(uWk, vUv - vec2(ex, 0.)).r, texture2D(uWk, vUv + vec2(0., ez)).r - texture2D(uWk, vUv - vec2(0., ez)).r) * .5; g += kg * 1.6; /* the ball's bow wave and wake: real slopes, so they mirror the sky and catch the sun */
+      vec4 wk = texture2D(uWk, vUv); vec2 kg = vec2(texture2D(uWk, vUv + vec2(ex, 0.)).r - texture2D(uWk, vUv - vec2(ex, 0.)).r, texture2D(uWk, vUv + vec2(0., ez)).r - texture2D(uWk, vUv - vec2(0., ez)).r) * .5; g += kg * 5.; /* Mac 0205: no bow wave or V showed at 1.6 */ /* the ball's bow wave and wake: real slopes, so they mirror the sky and catch the sun */
       float men = (1. - a) * a * 4.; men *= men; g += dg * 2.2 * men; g -= lipD * lipK * 1.5; /* the lip leans into the hole: its round shoulder mirrors the sky and catches the sun */ /* the shore curls up: a meniscus that catches the light */
       vec3 N = normalize(vec3(-g.x, 1., -g.y)), V = normalize(cameraPosition - vW); float nv = max(dot(N, V), 0.), F = .022 + .97 * pow(1. - nv, 5.); /* Mac 0159: .055 read as a pale film in stills */ /* a touch above water's .02: from straight above a real film shows almost nothing, and the phone has no room light to catch */
       vec3 Rv = reflect(-V, N); vec3 rc = textureLod(uCube, normalize(vec3(Rv.x * 3., Rv.y, Rv.z * 3.)), .15).rgb; /* seen from straight above, a flat mirror only shows the zenith: the reflection is widened (like a slightly curved film) so the walls, the clouds and the horizon glow slide through it as you tilt */ float sg = pow(max(dot(Rv, normalize(uSun)), 0.), 700.) * 60.;
@@ -71,8 +71,8 @@ const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, p
       { float fo = wk.g; if (fo > .01) { /* foam: thin lace along the walls between bubbles where it is fresh, breaking into scattered bubbles as it fades; never a solid white sheet */
         float fn = n2(p * 1.3 + g * 3.) * .6 + n2(p * 3.4 - t * .25) * .4; vec2 w1 = cells(p * 1.1 + g * 6. + vec2(t * .05, 0.)), w2 = cells(p * 2.4 - g * 4.);
         float fa = fo * (.5 + fn), lace = (1. - smoothstep(.03, .14, w1.y - w1.x)) * smoothstep(.12, .45, fa) + (1. - smoothstep(.04, .2, w2.y - w2.x)) * smoothstep(.3, .7, fa) * .6, bub = (1. - smoothstep(.1, .24, w2.x)) * smoothstep(.04, .3, fa) * .8, hl = (1. - smoothstep(.0, .09, length(vec2(w2.x - .1, .0)))) * step(.04, fa);
-        float fm = clamp(max(lace, bub) + smoothstep(.75, 1.1, fa) * .3, 0., 1.) * a; vec3 fc = vec3(.86, .9, .92) * (.35 + .65 * max(dot(N, normalize(uSun)), 0.)) + rc * .25;
-        col = mix(col, fc, fm * .55); A = clamp(A + fm * .45, 0., 1.); } }
+        float fm = clamp(max(lace, bub) + smoothstep(.75, 1.1, fa) * .3, 0., 1.) * a; vec3 fc = vec3(.5, .52, .5) * (.3 + .5 * max(dot(N, normalize(uSun)), 0.)) + rc * .2; /* Mac 0205: the lace was stark white against water and wood: greyer, thinner, more see-through */
+        col = mix(col, fc * a, fm * .4); A = clamp(A + fm * .22, 0., 1.); } }
       gl_FragColor = vec4(col, A);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

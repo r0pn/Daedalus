@@ -11,7 +11,8 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
   const hole = ([x, z, r], end) => ({ x, z: z * zs, r, end });
   const holes = (level.holes || []).map((h) => hole(h, false)); holes.push(hole(level.end, true));
   const T = BOX.wallT, wallMat = level.wall || 'birchWall';
-  const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: BOX.wallH });
+  const br = level.ball && level.ball.r || 5.6, innerH = Math.max(2.5, (BOX.wallH - 1.5) * Math.min(1, br / 5.6)) + 1.5; /* inner walls stand as high as suits the ball: a small ball in full-height walls rolls at the bottom of trenches */
+  const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: outer ? BOX.wallH : innerH });
   const walls = (level.walls || []).map(([x0, x1, z0, z1]) => rect(x0, x1, z0 * zs, z1 * zs, false));
   walls.push(rect(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, true), rect(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, true),
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));

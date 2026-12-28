@@ -1,7 +1,8 @@
 // The play page: a thin entry file. It picks a board and a weather, and wires rules, picture and input together.
 // Address: ?level=N (1-based), ?weather=dawn|noon|dusk|rain|snow|sand, ?cover=bare|sand|snow|mud|water (any ground on any board), ?manual (no loop: tests step it by hand).
 import { BOARDS } from '../levels/boards.js';
-import { GEN as SET_A } from '../levelgen/out/set-a.js'; // boards made by the level generator (its thread owns levelgen/)
+import { GEN as SET_A } from '../levelgen/out/set-a.js';
+import { GEN as SET_B } from '../levelgen/out/set-b.js'; // boards made by the level generator (its thread owns levelgen/)
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
 import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
@@ -13,7 +14,7 @@ import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';

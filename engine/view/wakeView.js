@@ -23,7 +23,7 @@ export function makeWake(WAT) { const NX = WAT.NX, NZ = WAT.NZ, N = NX * NZ, h =
     // the ball: where it is (mm), how fast (mm/s), its radius, the water's depth under it
     ball(x, z, vx, vz, r, depth, contact) { if (depth < .12 || !contact) { had = false; return; } const sp = Math.hypot(vx, vz), rad = Math.min(r * .8, 2 + r * .45);
       if (!had) { had = true; lx = x; lz = z; dab(x, z, rad * 1.4, -.25 * Math.min(1, depth), .25); return; } // it enters: the water is knocked down and springs back as a ring
-      const d = Math.hypot(x - lx, z - lz); if (d > .25) { const a = Math.min(.5, .12 + .0035 * sp) * Math.min(1, .3 + depth * .7); dab(x, z, rad, -a, 0); dab(lx, lz, rad, a * .92, Math.max(0, sp - 35) * .004); lx = x; lz = z; } }, // foam only behind a ball that hurries
+      const d = Math.hypot(x - lx, z - lz); if (d > .25) { const a = Math.min(.9, .2 + .006 * sp) * Math.min(1, .3 + depth * .7); dab(x, z, rad, -a, 0); dab(lx, lz, rad, a * .92, Math.max(0, sp - 35) * .004); lx = x; lz = z; } }, // foam only behind a ball that hurries
     tick(dt) { if (live <= 0) { if (!clean) { h.fill(0); vel.fill(0); foam.fill(0); data.fill(0); tex.needsUpdate = true; clean = true; } return; } clean = false; live -= dt; step(); step(); const fk = Math.exp(-dt / FOAM_LIFE); let en = 0;
       for (let k = 0; k < N; k++) { const fo = foam[k] *= fk; if (fo > .02 || Math.abs(h[k]) > .004) en = 1; data[k * 2] = half(h[k]); data[k * 2 + 1] = half(fo); } if (en) live = Math.max(live, .5); tex.needsUpdate = true; },
     clear() { tex.dispose(); } };
