@@ -6,7 +6,7 @@ const EASE = 1 / 90;     // share of the move per frame (about 1.5 s at 60 frame
 
 export function eyeFor(run, k) {
   const b = run.ball, small = b.r < SMALL && run.state === 'play';
-  k = small ? Math.min(1, k + EASE) : 0; const e = k * k * (3 - 2 * k);
+  k = small ? Math.min(1, k + EASE) : run.state === "play" ? Math.max(0, k - 2 * EASE) : 0; const e = k * k * (3 - 2 * k); // growing back, the eye rises over 0.75 s (it snapped up in one frame: Mac check of act-1228-0228)
   const H = run.eyeH || (run.eyeH = { x: 0, z: -1 }), sp = Math.hypot(b.v.x, b.v.z);
   if (sp > 0.2 * b.r) { const ux = b.v.x / sp, uz = b.v.z / sp, f = Math.min(1, sp / (2 * b.r)) * 0.07; H.x += (ux - H.x) * f; H.z += (uz - H.z) * f; const n = Math.hypot(H.x, H.z) || 1; H.x /= n; H.z /= n; }
   const r = b.r, B0 = 4.6 * r, up = 1.5 * r, ahead = 12 * r, W = run.board.W / 2, Hh = run.board.H / 2, walls = run.board.walls;
