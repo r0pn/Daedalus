@@ -113,7 +113,7 @@ export function makeRayLight(renderer) {
   // A loose cover (sand, snow, mud) keeps the shadow map for the sun, and takes from here what the bare floor has: shade where it meets a wall, the ball's thrown light
   R.coverUniforms = () => ({ uRTN: U.uRTN, uRTSize: U.uRTSize, uRTHalf: U.uRTHalf, uBall: U.uBall, uGI: U.uGI, uBallC: U.uBallC, uRimY: U.uRimY, uFootY: U.uFootY });
   R.COVER_HEAD = 'uniform vec2 uRTSize, uRTHalf;\n' + GLSL.replace('uniform vec3 uBallC, uSunB;', 'uniform vec3 uBallC;');
-  R.COVER_LIGHT = `{ float meet = 1. - smoothstep(0., 2.4, texture2D(uRTN, (vWp.xz + uRTHalf) / uRTSize).r * 8.); meet *= meet * uGI.x; vec3 tc = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), max(diffuseColor.b, 1e-3)); vec3 ms = mix(vec3(1.), mix(vec3(.6), tc * .62, .6), min(1., meet * 1.1)); /* the crease takes the cover's own colour, as the wood's crease takes the wood's */
+  R.COVER_LIGHT = `{ float meet = 1. - smoothstep(0., 3.6, texture2D(uRTN, (vWp.xz + uRTHalf) / uRTSize).r * 8.); meet *= sqrt(meet) * uGI.x; /* Mac on 1441: a 2.4 mm crease was soft on sand and snow and not seen on mud */ vec3 tc = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), max(diffuseColor.b, 1e-3)); vec3 ms = mix(vec3(1.), mix(vec3(.45), tc * .5, .6), min(1., meet * 1.15)); /* the crease takes the cover's own colour, as the wood's crease takes the wood's */
     reflectedLight.directDiffuse *= ms; irradiance *= ms; vec4 bg = ballGI(vWp, normalize(inverseTransformDirection(normal, viewMatrix))); irradiance += bg.rgb; }`;
   R.GI = GI; /* the page may turn the strengths (pages/play.js ?gi=) */
   return R;
