@@ -24,7 +24,7 @@ export function makeLoose(board, cover) {
   // quiet for a third of a second goes to sleep, so a still board costs nothing. dirty = how many tiles are awake.
   // tiles.changed = the tiles the picture has not redrawn yet.
   const TS = 8, TX = Math.ceil(NX / TS), TZ = Math.ceil(NZ / TS), tile = new Uint8Array(TX * TZ), seen = new Uint8Array(TX * TZ), AWAKE = 20; L.dirty = 0; L.tiles = { TS, TX, TZ, changed: seen, any: false };
-  const wake = (i0, i1, j0, j1, quiet) => { for (let tj = Math.max(0, j0) / TS | 0; tj <= Math.min(NZ - 1, j1) / TS | 0; tj++) for (let ti = Math.max(0, i0) / TS | 0; ti <= Math.min(NX - 1, i1) / TS | 0; ti++) { const t = tj * TX + ti; if (!tile[t]) L.dirty++; tile[t] = AWAKE; if (!quiet) seen[t] = 1; } if (!quiet) L.tiles.any = true; };
+  const wake = (i0, i1, j0, j1, quiet) => { for (let tj = Math.max(0, j0) / TS | 0; tj <= Math.min(NZ - 1, j1) / TS | 0; tj++) for (let ti = Math.max(0, i0) / TS | 0; ti <= Math.min(NX - 1, i1) / TS | 0; ti++) { const t = tj * TX + ti; if (!tile[t]) L.dirty++; tile[t] = AWAKE; if (!quiet) { seen[t] = 1; if (M.ooze) { if (!ooz[t]) oozing++; ooz[t] = 240; } } } if (!quiet) L.tiles.any = true; };
   const touch = wake;
 
   // The one smooth sampler (cubic B-spline over 4 x 4 cells). Physics and picture both read the layer only through it,
@@ -79,14 +79,18 @@ export function makeLoose(board, cover) {
     const hole = kind[to] === 2, lim = hole ? 0 : tanA(from) * run; if (diff <= lim) return 0; const mv = hole ? 0.2 * (h[from] - M.film) : Math.min(h[from], 0.2 * (diff - lim)); if (mv < 1e-3) return 0; // at a rim the last thin film clings and does not fall
     h[from] -= mv; pack[from] *= 0.98; if (kind[to] === 2) L.drained += mv * CELL * CELL; else { h[to] += mv; pack[to] *= 1 - Math.min(0.5, mv); } return mv; };
   // tx, tz: the slope of the tilted box (tan), so a bank facing downhill lets go a little sooner
-  let count = 0;
-  L.step = (dt, tx = 0, tz = 0) => { if (!L.dirty) return 0; const D = Math.SQRT2, lx = tx * CELL, lz = tz * CELL, k = M.ooze ? Math.min(0.2, M.ooze * dt / (CELL * CELL)) : 0; let all = 0; count++;
-    for (let t = 0; t < tile.length; t++) { if (!tile[t]) continue; const i0 = (t % TX) * TS, j0 = (t / TX | 0) * TS, i1 = Math.min(NX, i0 + TS) - 1, j1 = Math.min(NZ, j0 + TS) - 1; let moved = 0;
+  let count = 0, oozing = 0; const ooz = new Uint8Array(TX * TZ);
+  // Mud creeps flat slowly, so it gets its own slow turn: each tile that was disturbed in the last minute oozes once every
+  // sixteen steps, and that never keeps a tile awake for sliding.
+  L.step = (dt, tx = 0, tz = 0) => { if (!L.dirty && !oozing) return 0; const D = Math.SQRT2, lx = tx * CELL, lz = tz * CELL, k = M.ooze ? Math.min(0.2, M.ooze * dt * 16 / (CELL * CELL)) : 0; let all = 0; count++;
+    for (let t = 0; t < tile.length; t++) { const slide = tile[t] > 0, oz = k > 0 && ooz[t] > 0 && ((count + t) & 15) === 0; if (!slide && !oz) continue;
+      const i0 = (t % TX) * TS, j0 = (t / TX | 0) * TS, i1 = Math.min(NX, i0 + TS) - 1, j1 = Math.min(NZ, j0 + TS) - 1; let moved = 0, crept = 0;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i;
-        if (i + 1 < NX) moved += give(q, q + 1, 1, lx); if (j + 1 < NZ) moved += give(q, q + NX, 1, lz);
-        if (i + 1 < NX && j + 1 < NZ) moved += give(q, q + NX + 1, D, lx + lz); if (i > 0 && j + 1 < NZ) moved += give(q, q + NX - 1, D, lz - lx); // diagonals too, so a heap is round and not a diamond
-        if (k && !kind[q]) { if (i + 1 < NX && !kind[q + 1]) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; moved += Math.abs(f) * 0.2; } if (j + 1 < NZ && !kind[q + NX]) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; moved += Math.abs(f) * 0.2; } } } // mud creeps flat, never through walls or into holes
-      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, true); if (moved >= 0.05 || ((count + t) & 31) === 0) { seen[t] = 1; L.tiles.any = true; } } /* neighbours are woken, only this tile is redrawn (the picture redraws a margin round it);  a slow creep is redrawn twice a second, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; }
+        if (slide) { if (i + 1 < NX) moved += give(q, q + 1, 1, lx); if (j + 1 < NZ) moved += give(q, q + NX, 1, lz);
+          if (i + 1 < NX && j + 1 < NZ) moved += give(q, q + NX + 1, D, lx + lz); if (i > 0 && j + 1 < NZ) moved += give(q, q + NX - 1, D, lz - lx); } // diagonals too, so a heap is round and not a diamond
+        if (oz && !kind[q]) { if (i + 1 < NX && !kind[q + 1]) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; crept += Math.abs(f); } if (j + 1 < NZ && !kind[q + NX]) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; crept += Math.abs(f); } } } // never through walls or into holes
+      if (oz) { if (--ooz[t] === 0) oozing--; if (crept > 0.02) { seen[t] = 1; L.tiles.any = true; } else if (ooz[t] > 0 && crept < 0.004) { ooz[t] = 0; oozing--; } }
+      if (slide) { if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, true); if (moved >= 0.05 || ((count + t) & 7) === 0) { seen[t] = 1; L.tiles.any = true; } } /* neighbours are woken, only this tile is redrawn; a slow slide is redrawn every eighth step, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; } }
     return all; };
 
   // pour more matter at a spot (a hole pouring from above, a flood): mm3 spread over a small disc. It slides from there by the same rule.

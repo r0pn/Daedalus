@@ -17,9 +17,14 @@ export function makeWaterView(group, board, water) {
   const cut = (m, code) => { m.onBeforeCompile = (s) => { s.vertexShader = 'attribute float aDepth;\nvarying float vDepth;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth;');
     s.fragmentShader = 'varying float vDepth;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat wet = smoothstep(0.04, 0.09, vDepth);\n' + code); }; return m; };
   const body = cut(new THREE.MeshStandardMaterial({ color: 0x120d08, roughness: 1, metalness: 0, envMapIntensity: 0, transparent: true, depthWrite: false }), 'diffuseColor.a = wet * min(0.72, 0.22 + 0.13 * vDepth);');
-  const mirror = cut(new THREE.MeshStandardMaterial({ color: 0x3a4046, roughness: 0.05, metalness: 1, envMapIntensity: 2.2, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 'diffuseColor.a = wet; diffuseColor.rgb *= 1.0 + 3.0 * (1.0 - smoothstep(0.09, 0.4, vDepth));');
+  // the mirror: at each pixel, the picture of what stands above the water (drawn by the stage), bent a little by ripples
+  const U = { uRefl: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uPower: { value: 0.1 } };
+  const mirror = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute float aDepth;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() { vDepth = aDepth; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform sampler2D uRefl;\nuniform vec2 uRes;\nuniform float uPower;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / uRes; uv.x = 1.0 - uv.x; uv += vN.xz * 0.06;\n  float wet = smoothstep(0.04, 0.09, vDepth), rim = 1.0 - smoothstep(0.09, 0.4, vDepth);\n  gl_FragColor = vec4(texture2D(uRefl, uv).rgb * uPower * (1.0 + 1.5 * rim), wet);\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}' });
   const mesh = new THREE.Mesh(geo, body); mesh.receiveShadow = true; mesh.renderOrder = 2; mesh.name = 'water'; group.add(mesh);
-  const shine = new THREE.Mesh(geo, mirror); shine.renderOrder = 3; shine.receiveShadow = true; group.add(shine);
+  const shine = new THREE.Mesh(geo, mirror); shine.renderOrder = 3; group.add(shine);
+  const scene = group.parent; scene.userData.mirror = { y: water.level, hide: [mesh, shine], uniforms: U };
   let quiet = false;
   return { mesh,
     sync() { if (water.still && quiet) return; quiet = water.still;
@@ -30,5 +35,5 @@ export function makeWaterView(group, board, water) {
       for (let b = 0; b < VZ; b++) for (let a = 0; a < VX; a++) { const v = b * VX + a; pos[v * 3 + 1] = Math.max(0.03, Y[v]);
         const nx = -(Y[a < VX - 1 ? v + 1 : v] - Y[a > 0 ? v - 1 : v]) / (2 * WCELL), nz = -(Y[b < VZ - 1 ? v + VX : v] - Y[b > 0 ? v - VX : v]) / (2 * WCELL), m = 1 / Math.hypot(nx, 1, nz); nor[v * 3] = nx * m; nor[v * 3 + 1] = m; nor[v * 3 + 2] = nz * m; }
       geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.aDepth.needsUpdate = true; },
-    clear() { group.remove(mesh); group.remove(shine); geo.dispose(); body.dispose(); mirror.dispose(); } };
+    clear() { if (scene.userData.mirror && scene.userData.mirror.uniforms === U) scene.userData.mirror = null; group.remove(mesh); group.remove(shine); geo.dispose(); body.dispose(); mirror.dispose(); } };
 }

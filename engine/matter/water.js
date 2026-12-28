@@ -19,7 +19,7 @@ export function makeWater(board, pool) {
   const { W, H } = board, NX = Math.round(W / WCELL), NZ = Math.round(H / WCELL), N = NX * NZ;
   const w = new Float32Array(N), ux = new Float32Array(N), uz = new Float32Array(N), kind = new Uint8Array(N), out = new Float32Array(N); // ux[q]: flow from q to q+1; kind: 0 floor, 1 wall, 2 hole
   const X = (i) => -W / 2 + (i + 0.5) * WCELL, Z = (j) => -H / 2 + (j + 0.5) * WCELL, ci = (x) => (x + W / 2) / WCELL - 0.5, cj = (z) => (z + H / 2) / WCELL - 0.5;
-  const A = { NX, NZ, w, kind, X, Z, poured: 0, drained: 0, still: true };
+  const A = { NX, NZ, w, kind, X, Z, poured: 0, drained: 0, still: true, level: pool.depth };
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i, x = X(i), z = Z(j);
     if (board.walls.some((r) => !r.outer && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1)) kind[q] = 1; else if (board.holeAt(x, z)) kind[q] = 2; else w[q] = pool.depth; }
   A.volume = () => { let s = 0; for (let q = 0; q < N; q++) s += w[q]; return s * WCELL * WCELL; }; A.poured = A.volume();
