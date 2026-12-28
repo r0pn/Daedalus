@@ -8,6 +8,7 @@ import { makeLooseView } from './looseView.js';
 import { makePourView } from './pourView.js';
 import { makeWaterView, wetFloor } from './waterView.js';
 import { makeRainView } from './rainView.js';
+import { makeCapView } from './capView.js';
 
 const texCache = new Map();
 async function tex(name, color) {
@@ -87,7 +88,8 @@ export async function makeBoardView(scene, board) {
   const lzU = board.level.cover ? { uHole: { value: board.holes.map((h) => new THREE.Vector4(h.x, h.z, h.r, 0)) }, uSunB: light ? light.U.uSunB : { value: new THREE.Vector3(0, 1, 0) }, uWood: { value: floorMat.map }, uWoodS: { value: new THREE.Vector3(1, 1, 0) },
     uSdC: { value: await rep('sandCol') }, uSdM: { value: new THREE.Vector3(0.6910, 0.5525, 0.3768) }, uSdOn: { value: 1 }, uSnC: { value: await rep('snowCol') }, uSnM: { value: new THREE.Vector3(0.7155, 0.7470, 0.7877) }, uSnOn: { value: 1 },
     uMdC: { value: await rep('mudCol') }, uMdM: { value: new THREE.Vector3(0.1078, 0.0683, 0.0427) }, uMdOn: { value: 1 } } : null; /* the three mean colours are those of his pictures, as measured in the frozen game */
+  const capView = board.level.cover && board.level.cover.mat === 'snow' ? makeCapView(group, board) : null; /* snow lies on the walls too */
   return { group,
     sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, { U: lzU }) : null; if (pourView) pourView.clear(); pourView = shown && light && board.level.cover.mat === 'sand' ? makePourView(group, board, shown, { sun: light.U.uSunB, sunC: light.U.uSunC, sky: light.U.uSky, height: scene.userData.pixels }) : null; /* sand pours through the holes */ } if (looseView) looseView.sync(); if (pourView) { const now = performance.now(); pourView.sync(Math.min(0.05, (now - pourT) / 1000), run.up, scene.userData.eye); pourT = now; } if (board.water !== wet) { if (waterView) waterView.clear(); wet = board.water; waterView = wet ? makeWaterView(group, board, wet, { cube: () => scene.userData.cubeTex, sun: light ? light.U.uSunB : { value: new THREE.Vector3(0, 1, 0) } }) : null; } if (waterView) waterView.sync(b); if (!!(wet && wet.raining) !== !!rainView) { if (rainView) { rainView.clear(); rainView = null; } else rainView = makeRainView(group, board, (x, z, k) => waterView && waterView.ring(x, z, k)); } if (rainView) rainView.sync(wet.rainK, scene.userData.eye); /* falling rain, as hard as the run's rain is now */ ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); if (ray) light.U.uBall.value.set(b.p.x, b.p.y, b.p.z, b.r); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
-    clear() { if (scene.userData.shiny && scene.userData.shiny.mesh === ball) scene.userData.shiny = null; if (looseView) looseView.clear(); if (pourView) pourView.clear(); if (rainView) rainView.clear(); if (waterView) waterView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
+    clear() { if (scene.userData.shiny && scene.userData.shiny.mesh === ball) scene.userData.shiny = null; if (looseView) looseView.clear(); if (pourView) pourView.clear(); if (rainView) rainView.clear(); if (capView) capView.clear(); if (waterView) waterView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
 }
