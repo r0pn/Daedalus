@@ -18,11 +18,6 @@ import { GI } from './look.js';
 const BRONZE = [0.71, 0.37, 0.09]; // the ball's own colour, as light
 const SPOTS = [[0, 0, 0], [.75, 0, 0], [-.75, 0, 0], [0, .75, 0], [0, -.75, 0], [0, 0, .75], [0, 0, -.75], [.5, .5, .5], [-.5, .5, .5], [.5, .5, -.5], [-.5, .5, -.5], [.5, -.5, 0], [-.5, -.5, 0]]; // points of the ball, in radii
 
-// An inner wall that stands against the box rim runs a little way into it. Its rounded end left a small open notch against the rim,
-// and light came through onto the floor (robert Dec 28: "seal the box: not visible to the user, but it blocks light"). The picture
-// (view/boardView.js) and the light's wall boxes both take their walls from here, so they can never disagree.
-export function sealWalls(board, by = 1.6) { const { W, H } = board, e = 0.01;
-  return board.walls.filter((w) => !w.outer).map((w) => ({ ...w, x0: w.x0 <= -W / 2 + e ? w.x0 - by : w.x0, x1: w.x1 >= W / 2 - e ? w.x1 + by : w.x1, z0: w.z0 <= -H / 2 + e ? w.z0 - by : w.z0, z1: w.z1 >= H / 2 - e ? w.z1 + by : w.z1 })); }
 const PX = 4; // points of light per mm of board
 export function makeRayLight(renderer) {
   const B = Array.from({ length: 48 }, () => new THREE.Vector4()), BH = new Float32Array(48), BR = new Float32Array(48), cam = new THREE.Camera();
@@ -68,12 +63,12 @@ export function makeRayLight(renderer) {
   let tWall = null, tSun = null, tSky = null, tBnc = null, tNear = null, sunny = 1, n = 0, skyN = 0, last = null;
   const R = { U, on: false };
   // a new board: its walls as boxes (x0, x1, z0, z1, height, corner radius)
-  R.level = (board, wallH, T) => { const { W, H } = board; for (const t of [tSun, tSky, tBnc, tWall, tNear]) if (t) t.dispose();
+  R.level = (board, wallH, T, inner = board.walls.filter((w) => !w.outer)) => { /* inner: the inner walls as they are drawn (view/boardView.js runs them into what they touch) */ const { W, H } = board; for (const t of [tSun, tSky, tBnc, tWall, tNear]) if (t) t.dispose();
     const mk = (k) => new THREE.WebGLRenderTarget(Math.round(W * PX / k), Math.round(H * PX / k), { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
     tSun = mk(1); tSky = mk(1); tBnc = mk(2); tWall = mk(2); tNear = mk(1); U.uRTN.value = tNear.texture; U.uRTW.value = tWall.texture; U.uRTS.value = tSun.texture; U.uRTK.value = tSky.texture; U.uRTB.value = tBnc.texture; size.set(W, H); half.set(W / 2, H / 2);
     n = 0; const add = (x0, x1, z0, z1, h, r) => { if (n >= 48) return; B[n].set(x0, x1, z0, z1); BH[n] = h; BR[n] = r; n++; };
     add(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, wallH, 0); add(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, wallH, 0); add(-W / 2, W / 2, -H / 2 - T, -H / 2, wallH, 0); add(-W / 2, W / 2, H / 2, H / 2 + T, wallH, 0);
-    for (const w of sealWalls(board)) add(w.x0, w.x1, w.z0, w.z1, w.h - 1.5, Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
+    for (const w of inner) add(w.x0, w.x1, w.z0, w.z1, w.h - 1.5, Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
     wu.uY0.value = Math.max(1, (board.walls.find((w) => !w.outer) || { h: wallH }).h - 1.5) * 0.5; u.uBN.value = su.uBN.value = wu.uBN.value = ku.uBN.value = nu.uBN.value = n; { const inner = (board.walls.find((w) => !w.outer) || { h: wallH }).h - 1.5; nu.uTall.value = inner + 0.7; U.uRimY.value = wallH > inner + 0.7 ? wallH - 0.5 : -1; } draw(nearSc, tNear); skyN = 3; last = null; R.on = true; };
   R.off = () => { R.on = false; };
   // each frame: sun = its direction seen from the board, light = its colour times its strength
@@ -112,7 +107,7 @@ export function makeRayLight(renderer) {
     mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); sh.uniforms.uRTW = U.uRTW; sh.uniforms.uRTSize = U.uRTSize; sh.uniforms.uRTHalf = U.uRTHalf; sh.uniforms.uSunB = U.uSunB; sh.uniforms.uRbY = wu.uY0;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRbP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRbP = (modelMatrix * vec4(transformed, 1.)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRbP; uniform sampler2D uRTW; uniform vec2 uRTSize, uRTHalf; uniform vec3 uSunB; uniform float uRbY;')
-        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ vec3 sd = normalize(uSunB); vec2 q = vRbP.xz - sd.xz * ((vRbP.y - uRbY) / max(.08, sd.y)); float sv = texture2D(uRTW, (q + uRTHalf) / uRTSize).r; reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv; }'); };
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ vec3 sd = normalize(uSunB); vec2 q = vRbP.xz - sd.xz * ((vRbP.y - uRbY) / max(.08, sd.y)); float sv = 0.; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.1 : 1.1, mod(float(i), 2.) < .5 ? -1.1 : 1.1); sv += texture2D(uRTW, (q + o + uRTHalf) / uRTSize).r * .25; } /* four taps 1.1 mm apart: the edge of the shade crosses the ball as a soft band, not a line (Mac check of build 1036) */ reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv; }'); };
     mat.customProgramCacheKey = () => key + '|rayball'; mat.needsUpdate = true; };
   R.GI = GI; /* the page may turn the strengths (pages/play.js ?gi=) */
   return R;

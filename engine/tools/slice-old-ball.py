@@ -1,5 +1,6 @@
 # Moves the frozen game's ball picture (groove/maze/src/main.js, read only) into engine/view/ballView.js:
 # his bronze set, the scratch map baked on the skin, dents pressed into the shape, the coats of snow, mud, sand and water, frost, ageing.
+# NOTE Dec 28: view/ballView.js has since been edited by hand (the approved frost and snow-on-ball work, commits 79095cb and f29117c). Running this script again would wipe that. It stays as the record of where each part came from and of the TUNED values; port the frost edits here before using it again.
 import sys
 src = open('/mnt/project-files/groove/maze/src/main.js').read().split('\n')
 L = lambda a, b: '\n'.join(src[a - 1:b])
@@ -52,7 +53,20 @@ export function makeBallView(renderer, ballMat, board, feeds) { /* feeds: { cube
 # Values tuned after the move (robert Dec 28: scratches "stronger than the old game but not vulgar"). Each must be found, or the script stops.
 TUNED = [("gS = smoothstep(.28 - skw, .28 + skw, sk) * .8;", "gS = smoothstep(.28 - skw, .28 + skw, sk) * 1.;"),
          ("vec3(.86, .52, .2), gS * (.25 + .3 * smoothstep(.45, .9, sk)));", "vec3(.86, .52, .2), gS * (.36 + .34 * smoothstep(.45, .9, sk))); /* robert Dec 28: scratches 'stronger than the old game but not vulgar': still a cut through the skin to brighter bronze with soft edges, about a third stronger */"),
-         (".34, gS * .7)", ".34, gS * .85)")]
+         (".34, gS * .7)", ".34, gS * .85)"),
+         ("float dk = smoothstep(-.5, -10., dot(vWp - uBoardO, uBoardN));", "float dk = smoothstep(-25., -190., dot(vWp - uBoardO, uBoardN));"),
+         ("/* robert Dec 24: a ball down a hole goes into the dark, from the bottom up as it sinks below the board */", "/* robert Dec 24: a ball down a hole goes into the dark as it sinks below the board. Dec 28: 'the ball tends to disappear too fast, let them fall deeper and their reflection will show the hole above them becoming smaller': the dark now takes it over the whole 200 mm fall, and meanwhile it mirrors the opening above */")]
+# Dec 28 robert: 'the reflections on the ball are slower than the speed of the ball'. The mirror picture is taken from one point and renewed one side a frame, so read as is it trails the ball. The board is a box: each reflected ray is followed to the rim walls, the floor or the sky, and the picture is read where that point lies as seen from where the picture was taken (uBxC). The reflection then moves with the ball on every frame. Off (uBxC.w = 0) while the ball is down a hole.
+TUNED += [("uniform samplerCube uCube;", "uniform samplerCube uCube; uniform vec4 uBxC; uniform vec3 uBxH; vec3 bxFix(vec3 v, vec3 p) { if (uBxC.w < .5) return v; vec3 n = normalize(v); n += 1e-5 * (step(0., n) * 2. - 1.); vec3 hi = uBxH, lo = vec3(-uBxH.x, 0., -uBxH.z), m = max((hi - p) / n, (lo - p) / n); return normalize(p + n * min(min(m.x, m.y), m.z) - uBxC.xyz); }"),
+          ("radiance += textureLod(uCube, rv, 1.3", "rv = bxFix(rv, vWp); radiance += textureLod(uCube, rv, 1.3"),
+          ("uCube: { value: cubeRT.texture }", "uBxC: { value: new THREE.Vector4() }, uBxH: { value: new THREE.Vector3() }, uCube: { value: cubeRT.texture }"),
+          ("const cube = feeds.cube(); if (cube) bU.uCube.value = cube;", "const cube = feeds.cube(); if (cube) bU.uCube.value = cube; { const cp = feeds.cubePos && feeds.cubePos(); if (cp) { bU.uBxC.value.set(cp.x, cp.y, cp.z, 1); bU.uBxH.value.set(board.W / 2, 400, board.H / 2); } else bU.uBxC.value.w = 0; }")]
+# Dec 28 robert: 'the sand clumps on the ball seem heavy, they should be finer'. The sand crust is now broken up by grain three and six times finer and stands half as high: a dusting of grains that gathers, not cakes.
+TUNED += [(".55 * pa + .45 * pg", ".12 * pa + .12 * pg + .4 * n3(cp * 9. + 2.) + .36 * n3(cp * 21. + 7.) + .1"),
+          ("md = smoothstep(.97 - kC.z, 1.2 - kC.z, .12 * pa + .12 * pg + .4 * n3(cp * 9. + 2.) + .36 * n3(cp * 21. + 7.) + .1)", "md = smoothstep(.97 - kC.z, 1.2 - kC.z, .12 * pa + .12 * pg + .4 * n3(cp * 9. + 2.) + .36 * n3(cp * 21. + 7.) + .1) * smoothstep(.3, .55, .5 * n3(cp * 21. + 7.) + .5 * n3(cp * 9. + 2.) + .35 * kC.z - .1)"),
+          ("md = smoothstep(1. - kC.z, 1.08 - kC.z + aw, .12 * pa + .12 * pg + .4 * n3(cp * 9. + 2.) + .36 * n3(cp * 21. + 7.) + .1)", "md = smoothstep(1. - kC.z, 1.08 - kC.z + aw, .12 * pa + .12 * pg + .4 * n3(cp * 9. + 2.) + .36 * n3(cp * 21. + 7.) + .1) * smoothstep(.3, .55, .5 * n3(cp * 21. + 7.) + .5 * n3(cp * 9. + 2.) + .35 * kC.z - .1) /* inside a patch the sand is grains with bronze between them, closing up as the coat grows */"),
+          ("md * (.15 + .15 * pg)", "md * (.07 + .08 * n3(cp * 9. + 2.))"),
+          ("float hb = wS * .6 + wM * .8 + wD * .3;", "float hb = wS * .6 + wM * .8 + wD * .15;")]
 for a_, b_ in TUNED:
     assert a_ in out, a_
     out = out.replace(a_, b_)

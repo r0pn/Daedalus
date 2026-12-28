@@ -77,7 +77,13 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(JSON.stringify(knock(6)) === JSON.stringify(hard), 'ball life: the same run marks the ball the same (its dice are its own)');
   const roll = (extra, secs = 5) => { const r = makeRun({ ...lv, start: [0, -55], ...extra }); r.life = makeLife(); start(r); for (let i = 0; i < 240 * 4; i++) { tick(r, 0, 0); } for (let i = 0; i < 240 * secs; i++) tick(r, 0, 4 * k); return r.life; };
   const snow = roll({ cover: { mat: 'snow' } }), mud = roll({ cover: { mat: 'mud' } }), wet = roll({ weather: 'rain' }, 12), dry = roll({});
-  ok(snow.frost > 0.95 && snow.coat[0] > 0.15 && snow.coat[1] === 0, `ball life: in snow the ball frosts over, then snow builds on the frost (frost ${snow.frost.toFixed(2)}, snow ${snow.coat[0].toFixed(2)})`);
+  { // robert Dec 28: the bronze must not go grey in 3 s; the frost comes slowly, grabs a thin layer of snow, then the snow keeps building as it rolls, thick here and thin there
+    const r = makeRun({ ...lv, start: [0, -55], cover: { mat: 'snow' } }); r.life = makeLife(); start(r); const b = r.ball, at = {}; let presses = 0, broke = 0;
+    for (let i = 0; i < 240 * 45; i++) { const d = i / 240 * 40, dx = Math.cos(d / 22 + d / 300), dz = Math.sin(d / 22 * .77), l = Math.hypot(dx, dz) || 1; b.v.x = dx / l * 40 * ((b.p.x > 28 && dx > 0) || (b.p.x < -28 && dx < 0) ? -1 : 1); b.v.z = dz / l * 40 * ((b.p.z > 38 && dz > 0) || (b.p.z < -62 && dz < 0) ? -1 : 1);
+      tick(r, 0, 0); presses += r.life.stamps.length; broke += r.life.stamps.filter((x) => x[1] < 0).length; r.life.stamps.length = 0; if ((i + 1) % 240 === 0) at[(i + 1) / 240] = [r.life.frost, r.life.coat[0]]; }
+    ok(at[3][0] < 0.25 && at[3][1] === 0 && at[12][0] > 0.6 && at[12][1] > 0.01 && at[12][1] < 0.15 && at[25][1] > at[12][1] * 2 && at[45][1] > 0.4 && at[45][1] > at[25][1], `ball life: in snow the frost comes slowly (${at[3][0].toFixed(2)} after 3 s, ${at[12][0].toFixed(2)} after 12 s), grabs a thin layer of snow (${at[12][1].toFixed(2)}), and the snow keeps building as it rolls (${at[25][1].toFixed(2)} after 25 s, ${at[45][1].toFixed(2)} after 45 s)`);
+    ok(presses <= 45 * 31 && broke >= 1, `ball life: the skin map is pressed at most 30 times a second (${(presses / 45).toFixed(0)}), and clumps break off (${broke})`); }
+  ok(snow.coat[1] === 0 && snow.frost > 0.3, `ball life: snow never muddies the ball (frost ${snow.frost.toFixed(2)})`);
   ok(mud.coat[1] > 0.3 && mud.frost === 0, `ball life: mud sticks where it rolls through it (${mud.coat[1].toFixed(2)})`);
   ok(wet.coat[3] > 0.1 && dry.coat.every((v) => v === 0) && dry.frost === 0, `ball life: rain wets the ball (${wet.coat[3].toFixed(2)}); on dry wood nothing sticks`);
 }
@@ -104,7 +110,7 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(right.s[mid] < h0 * 0.5 && right.s[2] > 1 && C.clods.length === 0 && L.volume() > v0, `caps: a hard knock shakes the snow off the stretch of wall it struck (${h0.toFixed(2)} mm to ${right.s[mid].toFixed(2)}), the rest stays, and the snow lands on the layer`);
   const r2 = makeRun(lv), C2 = r2.board.caps; start(r2); const hold = (run, deg, secs) => { for (let i = 0; i < 240 * secs; i++) { tick(run, deg * k, 0); run.ball.p.x = 0; run.ball.p.z = 0; run.ball.v.x = run.ball.v.z = 0; } };
   hold(r2, 2, 3); const calm = sum(C2); hold(r2, 4.5, 3); const shed = sum(C2); hold(r2, 0, 20); const back = sum(C2);
-  ok(calm >= s0 - 0.01 && shed < calm * 0.8 && back > shed + 1, `caps: a gentle tilt keeps the snow on the walls, a hard held one sheds it (${calm.toFixed(0)} to ${shed.toFixed(0)}), and it builds back while it snows (${back.toFixed(0)} after 20 s)`);
+  ok(calm >= s0 - 0.01 && shed >= calm - 0.01 && C2.clods.length === 0 && back >= shed, `caps: tilt alone never sheds the snow, gentle or hard and held (${calm.toFixed(0)}, then ${shed.toFixed(0)}): only the ball's knocks bring it down (robert Dec 28)`);
   const r3 = makeRun(lv); start(r3); hold(r3, 2, 3); hold(r3, 4.5, 3); ok(sum(r3.board.caps) === shed && makeRun({ ...lv, cover: { mat: 'sand' } }).board.caps === null, 'caps: the same run sheds the same snow; only snow boards have caps');
 }
 { // 14 hole edges: sharp when new; the side the ball leans on rounds off most; never past 0.8 mm; a new run starts sharp
@@ -133,5 +139,15 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const lv = { ...open, cover: { mat: 'sand' }, start: [0, -40], end: [25, 62, 6.3], walls: [] }, a = makeRun(lv), S0 = a.board.loose.S.slice(), K0 = a.board.loose.K.slice(); start(a); for (let i = 0; i < 240; i++) tick(a, 0, 0.07); const z1 = a.ball.p.z, v1 = a.board.loose.volume();
   reset(a); let same = !!a.board.pour; for (let q = 0; q < S0.length; q++) if (a.board.loose.S[q] !== S0[q] || a.board.loose.K[q] !== K0[q]) same = false; start(a); for (let i = 0; i < 240; i++) tick(a, 0, 0.07);
   ok(same && a.ball.p.z === z1 && a.board.loose.volume() === v1, `retry: the first pour is laid back unchanged and the same roll ends at the same place (${z1.toFixed(3)} mm)`);
+}
+{ // 18 the sky: one model, and its parts agree with each other
+  const { makeSky } = await import('../matter/sky.js'), lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const low = makeSky({ el: 12, haze: 3 }), mid = makeSky({ el: 22, haze: 3 }), high = makeSky({ el: 58, haze: 3 }), oc = makeSky({ el: 45, haze: 3, cloud: 1 }), dust = makeSky({ el: 36, haze: 8 });
+  ok(low.sun[0] / low.sun[2] > mid.sun[0] / mid.sun[2] && mid.sun[0] / mid.sun[2] > high.sun[0] / high.sun[2] && high.sunPower > mid.sunPower && mid.sunPower > low.sunPower, `sky: the lower the sun the redder and weaker it is (red over blue ${(low.sun[0] / low.sun[2]).toFixed(1)}, ${(mid.sun[0] / mid.sun[2]).toFixed(1)}, ${(high.sun[0] / high.sun[2]).toFixed(1)})`);
+  const z = high.radiance(0, 1, 0), hz = high.radiance(-high.sunDir[0], 0.05, -high.sunDir[2]); ok(z[2] / z[0] > hz[2] / hz[0] && z[2] > z[0] * 1.8, 'sky: a clear sky is blue overhead and paler at the horizon');
+  const oz = oc.radiance(0, 1, 0), oh = oc.radiance(1, 0.001, 0); ok(oc.sunPower === 0 && Math.abs(oz[0] / oz[2] - 1) < 0.15 && Math.abs(lum(oz) / lum(oh) - 3) < 0.2 && oc.soft > 3 * mid.soft, `sky: full cloud leaves no direct sun, a near white sky three times brighter overhead (${(lum(oz) / lum(oh)).toFixed(2)}), wide shadows`);
+  let E = 0; { const NT = 60, NP = 120; for (let i = 0; i < NT; i++) { const th = (i + 0.5) / NT * Math.PI / 2; for (let j = 0; j < NP; j++) { const ph = (j + 0.5) / NP * 2 * Math.PI; E += lum(mid.radiance(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph))) * Math.sin(th) * Math.cos(th) * (Math.PI / 2 / NT) * (2 * Math.PI / NP); } } }
+  ok(Math.abs(E / lum(mid.skyE) - 1) < 0.05, `sky: the light the model says falls from the sky is the sum of the sky it draws (within ${(Math.abs(E / lum(mid.skyE) - 1) * 100).toFixed(1)}%)`);
+  ok(high.lux > 80000 && high.lux < 130000 && oc.lux > 15000 && oc.lux < 40000 && lum(dust.sun) < lum(makeSky({ el: 36, haze: 3 }).sun) && high.expo < mid.expo && mid.expo < low.expo, `sky: daylight is the right size (clear high sun ${(high.lux / 1000).toFixed(0)} klx, overcast ${(oc.lux / 1000).toFixed(0)} klx), dust dims the sun, the eye opens as the day dims`);
 }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

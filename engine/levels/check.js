@@ -31,6 +31,7 @@ export function checkLevel(L) {
   if (!num(L.end, 3)) bad.push('end must be [x, z, r]');
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
+  if (L.cover && L.cover.mat === 'sand' && (L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain))) bad.push('sand and water never share a board (robert Dec 28: sand cannot pour down a hole that holds water)');
   if (L.seed !== undefined && !Number.isInteger(L.seed)) bad.push('seed must be an integer');
   if (L.rim !== undefined && !(L.rim >= 6 && L.rim <= 40)) bad.push('rim must be a height from 6 to 40 mm');
   if (L.acts !== undefined && !(Array.isArray(L.acts) && L.acts.every((a) => a && typeof a === 'object' && typeof a.kind === 'string'))) bad.push('acts must be a list of { kind, ... } (each act is checked by engine/act)');

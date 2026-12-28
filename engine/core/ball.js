@@ -42,6 +42,7 @@ export function stepBall(b, board, g, dt, out) {
 
   // rolling resistance and drag from the material under the ball
   if (flat) {
+    { const du = board.loose && board.loose.dune && board.loose.dune(p.x, p.z); if (du) { v.x -= du[0] * G * 5 / 7 * dt; v.z -= du[1] * G * 5 / 7 * dt; } } /* sand dunes: the ball rolls down their faces and has to be tilted up them (robert Dec 28) */
     const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z), rr = F.roll * G * dt;
     if (sp <= rr) { if (Math.hypot(g.x, g.z) < F.rest * G) { v.x = 0; v.z = 0; } }
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
@@ -68,7 +69,7 @@ export function stepBall(b, board, g, dt, out) {
     const s0 = Math.hypot(v.x, v.z); v.x -= (1 + e) * vn * dx; v.z -= (1 + e) * vn * dz;
     const s1 = Math.hypot(v.x, v.z); if (s1 > s0 * 0.98) { v.x *= s0 * 0.98 / s1; v.z *= s0 * 0.98 / s1; } // nothing leaves a wall faster than it came
     const tf = 1 - wm.slide * Math.min(1, hit / 300); v.x *= tf; v.z *= tf;
-    out.push({ kind: 'hit', wall: i, x: cx, y: p.y, z: cz, nx: dx, nz: dz, speed: hit, energy: 0.5 * b.mass * hit * hit, slide: Math.hypot(v.x, v.z) });
+    if (hit > 8) out.push({ kind: 'hit', wall: i, x: cx, y: p.y, z: cz, nx: dx, nz: dz, speed: hit, energy: 0.5 * b.mass * hit * hit, slide: Math.hypot(v.x, v.z) }); /* a ball leaning on a wall under tilt touches it at 2 mm/s four times a frame: that is resting, not a hit (Mac check of build 1036: 2000 events in 7 s) */
   }
 
   // spin for the picture: the ball turns about the axis across its travel
