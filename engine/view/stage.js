@@ -70,7 +70,7 @@ export function makeStage(el) {
   const eyeP = new THREE.Vector3(), eyeL = new THREE.Vector3(), eyeM = new THREE.Matrix4(), eyeU = new THREE.Vector3();
   // up: the board's up as the player holds it. eye (optional, for acts such as the shrunk ball): { k: 0..1, pos: [x,y,z], look: [x,y,z], fov: degrees }.
   // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
-  st.frame = (up, eye) => { renderer.shadowMap.needsUpdate = true; cloudFrame(st.gaps, performance.now() / 1000);
+  st.frame = (up, eye) => { cloudFrame(st.gaps, performance.now() / 1000);
     const D = EYE, hw = st.W / 2, hh = st.H / 2, n = 2, ex = up.x / up.y * D * LEAN, ez = up.z / up.y * D * LEAN, y = BOX.wallH;
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
@@ -92,6 +92,7 @@ export function makeStage(el) {
       else { if (face === 0) sh.mesh.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld(); const mip = cubeRT.texture.generateMipmaps; cubeRT.texture.generateMipmaps = mip && face === 5; renderer.setRenderTarget(cubeRT, face); renderer.render(scene, cubeCam.children[face]); renderer.setRenderTarget(null); cubeRT.texture.generateMipmaps = mip; }
       frameN++; scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; }
       if (first || (face === 5 && !rest)) cubeRT.texture.needsPMREMUpdate = true; scene.userData.cubeTex = cubeRT.texture; scene.userData.cubePos = sh.falling ? null : cubeCam.position; /* where the picture was taken: the ball corrects its reflection for the distance it has rolled since (ballView bxFix) */ /* water mirrors the same picture */ }
+    renderer.shadowMap.needsUpdate = true; /* the shadow map is drawn with the picture itself, never with the ball's mirror picture before it: there the ball is hidden, so the map came out without the ball's shadow on every frame that drew a mirror side, and with it on the others (robert's phone on bench 1510: 'shadow of the ball is stuttery'). The mirror picture reads the map of the frame before */
     renderer.render(scene, camera);
   };
 
