@@ -18,12 +18,13 @@ const SETS = { a: SET_A, b: SET_B }, LIST = SETS[Q.get('set')] || BOARDS, setKey
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
+if (+Q.get('bounce')) MAT.birchWall.bounce = +Q.get('bounce') / 0.9; /* ?bounce=0.38 (the frozen game) ... 0.56 (now) ... 0.75: how much speed a square hit on a wall keeps, to try */
 let weather = Q.get('weather'), cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 
 async function load(i) {
   busy = true; at = i; localStorage.setItem(setKey, i + 1);
-  let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; /* the weather is part of the board: rain wets it */
+  let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();

@@ -72,5 +72,13 @@ export function makeRayLight(renderer) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRwP; uniform sampler2D uRTW; uniform vec2 uRTSize, uRTHalf;')
         .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ vec3 fw = normalize(cross(dFdx(vRwP), dFdy(vRwP))); float side = 1. - smoothstep(.3, .7, abs(fw.y)); if (side > .01) { float sv = texture2D(uRTW, (vRwP.xz + fw.xz * .45 + uRTHalf) / uRTSize).r; sv = mix(1., sv, side); reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv; } }'); };
     mat.customProgramCacheKey = () => key + '|raywall'; mat.needsUpdate = true; };
+  // The ball takes the sun through the same second picture: each point of it looks back along its sun ray to the picture's height, so a
+  // wall or the box rim shades just the part of the ball that sits in its shadow (robert Dec 28: the ball rolled through a wall's shadow unshaded).
+  R.patchBall = (mat) => { const before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+    mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); sh.uniforms.uRTW = U.uRTW; sh.uniforms.uRTSize = U.uRTSize; sh.uniforms.uRTHalf = U.uRTHalf; sh.uniforms.uSunB = U.uSunB; sh.uniforms.uRbY = wu.uY0;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRbP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvRbP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRbP; uniform sampler2D uRTW; uniform vec2 uRTSize, uRTHalf; uniform vec3 uSunB; uniform float uRbY;')
+        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\n{ vec3 sd = normalize(uSunB); vec2 q = vRbP.xz - sd.xz * ((vRbP.y - uRbY) / max(.08, sd.y)); float sv = texture2D(uRTW, (q + uRTHalf) / uRTSize).r; reflectedLight.directDiffuse *= sv; reflectedLight.directSpecular *= sv; }'); };
+    mat.customProgramCacheKey = () => key + '|rayball'; mat.needsUpdate = true; };
   return R;
 }

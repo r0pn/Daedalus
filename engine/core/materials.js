@@ -31,7 +31,7 @@ export const MAT = {
   // a floor under more than 0.15 mm of water (matter/water.js): the frozen game's row. It rolls easy and drags a little
   water: { density: 1.0e-6, roll: 0.003, drag: 0.9 },
   // walls
-  birchWall: { density: 0.65e-6, bounce: 0.42, slide: 0.12, hard: 26, wear: 6e-4 }, // bronze 0.9 x 0.42 = 0.38 (old)
+  birchWall: { density: 0.65e-6, bounce: 0.62, slide: 0.04, hard: 26, wear: 6e-4 }, // bronze 0.9 x 0.62 = 0.56. The frozen game had 0.42 (0.38 as a pair) and slide 0.12: robert Dec 28 'i don't like the friction from the wall, that feels too much and makes the game easier. touching a wall should be a malus ... the bounce might be it': a wall now throws the ball back livelier and brakes it less
 };
 export const G = 9810; // mm/s2
 export function mat(name) { const m = MAT[name]; if (!m) throw new Error('unknown material: ' + name); return m; }

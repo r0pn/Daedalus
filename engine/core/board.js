@@ -12,13 +12,14 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
   const holes = (level.holes || []).map((h) => hole(h, false)); holes.push(hole(level.end, true));
   const T = BOX.wallT, wallMat = level.wall || 'birchWall';
   const br = level.ball && level.ball.r || 5.6, innerH = Math.max(2.5, (BOX.wallH - 1.5) * Math.min(1, br / 5.6)) + 1.5; /* inner walls stand as high as suits the ball: a small ball in full-height walls rolls at the bottom of trenches */
-  const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: outer ? BOX.wallH : innerH });
+  const rimH = level.rim || BOX.wallH; /* the box rim's height: a level may ask for a taller rim (its shadow then covers the whole ball, not just its foot) */
+  const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: outer ? rimH : innerH });
   const walls = (level.walls || []).map(([x0, x1, z0, z1]) => rect(x0, x1, z0 * zs, z1 * zs, false));
   walls.push(rect(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, true), rect(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, true),
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
   const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */
   return {
-    level, W, H, zs, holes, walls, floorName: level.floor, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH,
+    level, W, H, zs, holes, walls, floorName: level.floor, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH, rimH,
     start: { x: level.start[0], z: level.start[1] * zs },
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     // the two questions every system asks the board
