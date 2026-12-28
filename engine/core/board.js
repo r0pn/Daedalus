@@ -1,0 +1,35 @@
+// A board built from level data. No drawing here: the game, the bots and the level generator all read this.
+// Frame: mm, x to the right of the screen, z toward the bottom, y up, the board's centre at 0, the floor top at y = 0.
+import { mat } from './materials.js';
+
+export const BOX = { w: 65, h: 141.3, wallH: 12, wallT: 6.4, floorT: 6, depth: 34 }; // the design box (iPhone 17 Pro screen)
+
+// level: see levels/check.js for the format. aspect = screen height / width; the box follows the real screen,
+// positions stretch along z with it and holes stay round.
+export function makeBoard(level, aspect = BOX.h / BOX.w) {
+  const W = BOX.w, H = W * Math.max(1.6, aspect), zs = H / BOX.h;
+  const hole = ([x, z, r], end) => ({ x, z: z * zs, r, end });
+  const holes = (level.holes || []).map((h) => hole(h, false)); holes.push(hole(level.end, true));
+  const T = BOX.wallT, wallMat = level.wall || 'birchWall';
+  const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: BOX.wallH });
+  const walls = (level.walls || []).map(([x0, x1, z0, z1]) => rect(x0, x1, z0 * zs, z1 * zs, false));
+  walls.push(rect(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, true), rect(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, true),
+    rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
+  const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */
+  return {
+    level, W, H, zs, holes, walls, floorName: level.floor, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH,
+    start: { x: level.start[0], z: level.start[1] * zs },
+    ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
+    // the two questions every system asks the board
+    water: null,                           // the sheet of water on this board, if the level pours one (set by the run)
+    loose: null,                           // the layer of sand, snow or mud lying on this board, if the level pours one (set by the run)
+    caps: null,                            // the snow lying on the walls of a snow board (set by the run)
+    rims: null,                            // how far the ball has rounded each hole's edge, sector by sector (set by the run; the numbers live in hole.edge)
+    marks: null,                           // the bruises hard knocks have left in the walls (set by the run)
+    polish: null,                          // how smooth the ball has rubbed the bare wood, cell by cell (set by the run on bare boards)
+    // top of the ground here; with a ball, where that ball's underside comes to rest (a heavy ball sinks into loose matter)
+    heightAt(x, z, ball) { const L = this.loose; return L ? (ball ? L.supportAt(x, z, ball) : L.depthAt(x, z)) : 0; },
+    matAt(x, z, ball) { const L = this.loose, A = this.water, at = L && L.matAt(x, z, ball); if (at) return at; const F = A && A.depth(x, z) > 0.15 ? wetFloor : floor, p = this.polish ? this.polish.at(x, z) : 0; return p > 0 ? wornOf(F, p) : F; }, // what is under the ball here
+    holeAt(x, z) { for (const h of holes) if ((x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return h; return null; },
+  };
+}

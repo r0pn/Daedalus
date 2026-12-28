@@ -1,0 +1,10 @@
+// The pictures the view uses, by name. Weather recipes and materials name them; nothing else imports image files.
+import dawn from '../assets/sky-dawn.jpg'; import noon from '../assets/sky-noon.jpg'; import dusk from '../assets/sky-dusk.jpg';
+import rain from '../assets/sky-rain.jpg'; import snow from '../assets/sky-snow.jpg'; import sand from '../assets/sky-sand.jpg';
+import birchCol from '../assets/birch-col.jpg'; import birchBump from '../assets/birch-bump.jpg';
+import bronzeCol from '../assets/bronze-col.jpg'; import bronzeBump from '../assets/bronze-bump.jpg'; import bronzeRough from '../assets/bronze-rough.jpg';
+import scratchM from '../assets/scratch-m.jpg'; import frostCol from '../assets/frost-col.jpg'; import frostBump from '../assets/frost-bump.jpg';
+import sandCol from '../assets/sand-col.jpg'; import snowCol from '../assets/snow-col.jpg'; import mudCol from '../assets/mud-col.jpg';
+export const SKY = { dawn, noon, dusk, rain, snow, sand };
+export const PIC = { birchCol, birchBump, bronzeCol, bronzeBump, bronzeRough, scratchM, frostCol, frostBump, sandCol, snowCol, mudCol };
+export function loadImage(url) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; }); }
