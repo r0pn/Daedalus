@@ -1,5 +1,6 @@
 # Moves the frozen game's ball picture (groove/maze/src/main.js, read only) into engine/view/ballView.js:
 # his bronze set, the scratch map baked on the skin, dents pressed into the shape, the coats of snow, mud, sand and water, frost, ageing.
+# NOTE Dec 28: view/ballView.js has since been edited by hand (the approved frost and snow-on-ball work, commits 79095cb and f29117c). Running this script again would wipe that. It stays as the record of where each part came from and of the TUNED values; port the frost edits here before using it again.
 import sys
 src = open('/mnt/project-files/groove/maze/src/main.js').read().split('\n')
 L = lambda a, b: '\n'.join(src[a - 1:b])
