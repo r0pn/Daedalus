@@ -107,4 +107,12 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(calm >= s0 - 0.01 && shed < calm * 0.8 && back > shed + 1, `caps: a gentle tilt keeps the snow on the walls, a hard held one sheds it (${calm.toFixed(0)} to ${shed.toFixed(0)}), and it builds back while it snows (${back.toFixed(0)} after 20 s)`);
   const r3 = makeRun(lv); start(r3); hold(r3, 2, 3); hold(r3, 4.5, 3); ok(sum(r3.board.caps) === shed && makeRun({ ...lv, cover: { mat: 'sand' } }).board.caps === null, 'caps: the same run sheds the same snow; only snow boards have caps');
 }
+{ // 14 hole edges: sharp when new; the side the ball leans on rounds off most; never past 0.8 mm; a new run starts sharp
+  const k = Math.PI / 180, lv = { ...open, start: [0, -30], end: [25, 62, 6.3], holes: [[0, 0, 6.3]], walls: [] };
+  const r = makeRun(lv), h = r.board.holes[0]; start(r); const sharp = h.edge.every((v) => v === 0);
+  for (let n = 0; n < 12; n++) { r.ball.p.x = 0; r.ball.p.z = -30; r.ball.p.y = r.ball.r; r.ball.v.x = r.ball.v.y = r.ball.v.z = 0; r.ball.hole = null; r.state = 'play'; for (let i = 0; i < 240 * 1.5; i++) tick(r, 0, 3 * k); }
+  const near = Math.max(...h.edge), far = h.edge[(0.25 * h.edge.length) | 0], side = h.edge[(0.75 * h.edge.length) | 0];
+  ok(sharp && near > 0.3 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
+  ok(makeRun(lv).board.holes[0].edge.every((v) => v === 0), 'hole edges: a new run starts with sharp edges, so a record replays');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

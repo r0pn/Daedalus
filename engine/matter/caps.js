@@ -39,7 +39,7 @@ export function makeCaps(board) {
       if (tq > .02) { const k = Math.min(1, dt * 4); s.dx += (gdx - s.dx) * k; s.dz += (gdz - s.dz) * k; const l = Math.hypot(s.dx, s.dz) || 1; s.dx /= l; s.dz /= l; } /* it follows the lean as you tilt */
       if (!s.fall) { s.v += (tq * 9810 * .05 + 30) * dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; const c = s.c, out = Math.max(Math.max(c.x0 - s.x, s.x - c.x1), Math.max(c.z0 - s.z, s.z - c.z1));
         s.rot = Math.min(.25, Math.max(0, out + 1) * .1); /* it creeps, then tips over the edge */ if (out > .6) { s.fall = true; s.vy = 0; } }
-      s.vy -= 9810 * .35 * dt; s.y += s.vy * dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; s.rot += 3 * dt; /* the drop itself is quick, like the real toy: about a tenth of a second */
+      else { s.vy -= 9810 * .35 * dt; s.y += s.vy * dt; s.x += s.dx * s.v * dt; s.z += s.dz * s.v * dt; s.rot += 3 * dt; } /* the drop itself is quick, like the real toy: about a tenth of a second. (In the frozen game a clod also sank while it still slid along the wall top and showed as a dark streak at the wall's foot: here it drops only once it is over the edge) */
       if (s.fall && s.y < s.hm * .4) { const x = s.x, z = s.z;
         if (ball && life && !ball.hole && Math.hypot(x - ball.p.x, z - ball.p.z) < ball.r + s.len * .6 + 1.5) life.coat[0] = Math.min(1, life.coat[0] + .18 * s.hm); /* a clod knocked off can land on the ball */
         if (loose && Math.abs(x) < board.W / 2 - .5 && Math.abs(z) < board.H / 2 - .5) { const k = Math.ceil(s.len / 1.5); for (let q = 0; q < k; q++) { const t = (q / Math.max(1, k - 1) - .5) * s.len; loose.deposit(x - s.dz * t, z + s.dx * t, 0, .35 * s.hm); } }
