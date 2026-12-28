@@ -15,7 +15,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'wall', 'weather', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -23,6 +23,7 @@ export function checkLevel(L) {
   if (!MAT[L.floor] || MAT[L.floor].roll === undefined) bad.push('floor is not a floor material: ' + L.floor);
   if (L.wall && !MAT[L.wall]) bad.push('unknown wall material: ' + L.wall);
   if (!WEATHER[L.weather]) bad.push('unknown weather: ' + L.weather);
+  if (L.water && !(L.water.depth >= 0.1 && L.water.depth <= 6 && Object.keys(L.water).length === 1)) bad.push('water must be { depth } of 0.1 to 6 mm');
   if (L.cover) { const c = L.cover, m = MAT[c.mat]; if (!m || !m.repose) bad.push('cover is not a loose material: ' + c.mat); if (Object.keys(c).some((k) => k !== 'mat' && k !== 'depth')) bad.push('cover has unknown fields'); if (c.depth !== undefined && !(c.depth >= 0.2 && c.depth <= 8)) bad.push('cover depth must be 0.2 to 8 mm'); }
   if (!num(L.start, 2)) bad.push('start must be [x, z]');
   if (!num(L.end, 3)) bad.push('end must be [x, z, r]');

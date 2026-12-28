@@ -5,7 +5,7 @@ project files under `backups/`; nothing here reads it.
 
 ```
 core/     the ball and the box: materials table, board, ball physics        (no drawing, runs in node)
-matter/   things on a board: weather recipes, sound, loose matter (sand, snow, mud: one grid, one rule) (later: water, wear)
+matter/   things on a board: weather recipes, sound, loose matter (sand, snow, mud: one grid, one rule), water (later: wear)
 rules/    what a run does: fixed-step run, road finder, bot                 (no drawing, runs in node)
 levels/   data only: the boards and the format check
 view/     the picture: one stage and light path, board view, looks, assets
@@ -32,7 +32,7 @@ Feel checks against the frozen game: `node tests/compare-old.cjs <old build> <ne
 
 ## Build order
 1 core (done: daedalus-1227-1624) · 2 boards from data (done with 1) · 3 light + six weather light recipes, contact shade (done: daedalus-1227-1913) ·
-4 ground map + loose matter (sand, snow, mud done: daedalus-1227-1956; water next) · 5 wear, damage, board memory · 6 the act slot · 7 live ball size · 8 several floors,
+4 ground map + loose matter (sand, snow, mud, first water: daedalus-1227-2019) · 5 wear, damage, board memory · 6 the act slot · 7 live ball size · 8 several floors,
 sand over walls, walls failing · 9 race, medals, editor, sound
 
 ## Kept ready by design

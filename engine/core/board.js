@@ -21,6 +21,7 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
     start: { x: level.start[0], z: level.start[1] * zs },
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     // the two questions every system asks the board
+    water: null,                           // the sheet of water on this board, if the level pours one (set by the run)
     loose: null,                           // the layer of sand, snow or mud lying on this board, if the level pours one (set by the run)
     // top of the ground here; with a ball, where that ball's underside comes to rest (a heavy ball sinks into loose matter)
     heightAt(x, z, ball) { const L = this.loose; return L ? (ball ? L.supportAt(x, z, ball) : L.depthAt(x, z)) : 0; },

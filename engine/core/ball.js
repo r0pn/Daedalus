@@ -47,6 +47,7 @@ export function stepBall(b, board, g, dt, out) {
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
     if (F.drag) { const f = Math.exp(-F.drag * dt); v.x *= f; v.z *= f; }
     if (F.dragQ) { const f = 1 / (1 + F.dragQ * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } // ploughing: grows with the square of speed
+    if (board.water) { const d = board.water.wade(b); if (d > 0) { const f = 1 / (1 + mat('water').wade * Math.min(d, R) * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } } // wading: deeper water slows more
     // Ground that is not level pushes the ball downhill: old ruts steer it, piles slow it. The slope is read just past the
     // ball's own bank, on ground this pass has not touched yet, so the ball never fights the dimple it is pressing.
     // Loose ground gives way, so it can only push so hard (push across the travel, brake along it).

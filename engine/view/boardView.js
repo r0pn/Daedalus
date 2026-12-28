@@ -5,6 +5,7 @@ import { BOX } from '../core/board.js';
 import { LOOK } from './look.js';
 import { PIC, loadImage } from './assets.js';
 import { makeLooseView } from './looseView.js';
+import { makeWaterView } from './waterView.js';
 
 const texCache = new Map();
 async function tex(name, color) {
@@ -62,8 +63,8 @@ export async function makeBoardView(scene, board) {
   // ball
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), ballMat); ball.castShadow = true; ball.receiveShadow = true; group.add(ball);
   // the loose layer, if this board has one. A new run pours a new layer, so the view follows whichever one the board holds now.
-  let looseView = null, shown = null; const looseTex = board.level.cover ? await tex(LOOK[board.level.cover.mat].map, true) : null;
+  let looseView = null, shown = null, waterView = null, wet = null; const looseTex = board.level.cover ? await tex(LOOK[board.level.cover.mat].map, true) : null;
   return { group,
-    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, looseTex, shade) : null; } if (looseView) looseView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
-    clear() { if (looseView) looseView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
+    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, looseTex, shade) : null; } if (looseView) looseView.sync(); if (board.water !== wet) { if (waterView) waterView.clear(); wet = board.water; waterView = wet ? makeWaterView(group, board, wet) : null; } if (waterView) waterView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
+    clear() { if (looseView) looseView.clear(); if (waterView) waterView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
 }
