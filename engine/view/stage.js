@@ -2,23 +2,27 @@
 // and nothing else: one sun with a soft shadow, the sky's own light, and the sky reflected in the metal.
 import * as THREE from 'three';
 import { BOX } from '../core/board.js';
-import { WEATHER } from '../matter/weather.js';
+import { WEATHER, GROUND_LIGHT } from '../matter/weather.js';
 import { SKY, loadImage } from './assets.js';
+import { makeRayLight } from './rayLight.js';
 
-const SUN_EL = 33 * Math.PI / 180, SUN_AZ = 45 * Math.PI / 180; // a low sun from the upper left of the screen
-const SUN = new THREE.Vector3(-Math.cos(SUN_EL) * Math.sin(SUN_AZ), Math.sin(SUN_EL), -Math.cos(SUN_EL) * Math.cos(SUN_AZ));
+const SUN_AZ = 50 * Math.PI / 180; // the sun stands to the upper left of the screen; how high is the weather's own (el)
+const SUN = new THREE.Vector3(0, 1, 0);
 const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans more than the board, so the walls read
 
 export function makeStage(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.82;
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // plain depth compare with a soft radius: every solid thing casts and receives, holes included
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d0906);
   const camera = new THREE.PerspectiveCamera(); camera.matrixAutoUpdate = true;
-  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.25;
+  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.25; sun.shadow.intensity = 0.86;
   const sky = new THREE.HemisphereLight(0xffffff, 0x000000, 1); scene.add(sun, sun.target, sky);
-  const pmrem = new THREE.PMREMGenerator(renderer); let env = null;
+  let skyTex = null;
+  // what the polished ball mirrors: the real box around it and the sky above, seen from the ball's own place (a small cube picture, redrawn every third frame)
+  const cubeRT = new THREE.WebGLCubeRenderTarget(96, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cubeCam = new THREE.CubeCamera(1, 3000, cubeRT); scene.add(cubeCam); let frameN = 0;
+  const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; /* the ground's light: view/rayLight.js */
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1, skyColor: new THREE.Color(0.5, 0.5, 0.5) };
 
   // The box rim is the screen edge: the box follows the real screen, the camera looks straight down through it.
@@ -32,14 +36,11 @@ export function makeStage(el) {
   // One weather recipe sets all the light. floorColor tints the light bounced up from the board.
   st.setWeather = async (name, floorColor = [0.36, 0.31, 0.25]) => {
     const w = WEATHER[name]; if (!w) throw new Error('unknown weather: ' + name);
-    sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft * 0.35;
-    sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]); renderer.toneMappingExposure = 0.82 * w.expo; sky.groundColor.setRGB(floorColor[0], floorColor[1], floorColor[2]); sky.intensity = w.skyPower;
-    // the metal reflects the sky above and the board below
-    const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = `rgb(${floorColor.map((v) => Math.round(255 * Math.pow(v, 1 / 2.2))).join(',')})`; g.fillRect(0, 256, 1024, 256);
-    const grd = g.createLinearGradient(0, 236, 0, 276); grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(0.5, 'rgba(40,28,18,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = grd; g.fillRect(0, 236, 1024, 40); // the walls at the horizon
-    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
-    if (env) env.dispose(); env = pmrem.fromEquirectangular(tex); tex.dispose(); scene.environment = env.texture; scene.environmentIntensity = 0.35 + 0.25 * w.skyPower;
+    sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft; const el = w.el * Math.PI / 180; SUN.set(-Math.cos(el) * Math.sin(SUN_AZ), Math.sin(el), -Math.cos(el) * Math.cos(SUN_AZ));
+    sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]); renderer.toneMappingExposure = w.expo; sky.groundColor.setRGB(GROUND_LIGHT[0], GROUND_LIGHT[1], GROUND_LIGHT[2]); sky.intensity = w.skyPower;
+    // the sky as a picture all round: the ball's mirror picture and the water's mirror see it
+    const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = '#1c120b'; g.fillRect(0, 256, 1024, 256); /* the sky picture is the half above the horizon; below it is the dark room (the box itself is drawn for real) */
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; st.skyGain = w.skyGain || 1; if (skyTex) skyTex.dispose(); skyTex = tex; scene.environment = null; frameN = 0;
     st.skyColor = new THREE.Color(w.skyCol[0], w.skyCol[1], w.skyCol[2]).multiplyScalar(0.3 * w.skyPower); // what still water mirrors where nothing stands above it
     st.weather = name;
   };
@@ -53,6 +54,9 @@ export function makeStage(el) {
     // the sun keeps its place in the room: seen from the box it swings against the tilt
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(up.x, up.y, up.z).normalize());
     sun.position.copy(SUN).applyQuaternion(q).multiplyScalar(400); sun.target.position.set(0, 0, 0);
+    sunD.copy(sun.position).normalize(); sunC.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity); light.frame(sunD, sunC);
+    const sh = scene.userData.shiny; /* { mesh, material }: the ball. It is hidden while its own mirror picture is drawn */
+    if (sh && skyTex && frameN++ % 3 === 0) { const bg = scene.background; sh.mesh.visible = false; scene.background = skyTex; scene.backgroundIntensity = st.skyGain; sh.mesh.getWorldPosition(cubeCam.position); cubeCam.update(renderer, scene); scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; } cubeRT.texture.needsPMREMUpdate = true; }
     if (scene.userData.mirror) mirrorPass(scene.userData.mirror);
     renderer.render(scene, camera);
   };

@@ -44,27 +44,28 @@ function plyEdge() {
 export async function makeBoardView(scene, board) {
   const group = new THREE.Group(); scene.add(group);
   const { W, H } = board, T = BOX.wallT, floorMat = await material(board.floorName), wallMat = await material(board.walls[0].mat), ballMat = await material(board.ball.mat);
-  ballMat.envMapIntensity = 1.6; const shade = contactShade(board); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1;
+  ballMat.envMapIntensity = 1; const shade = contactShade(board), light = scene.userData.light, ray = light && !board.level.cover; /* bare ground takes the ray-traced light; a covered board keeps the shadow map until its layer moves over */
+  if (ray) { light.level(board, BOX.wallH, T); light.patch(floorMat, 'floor'); } else { if (light) light.off(); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1; }
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();
   for (const h of board.holes) { const p = new THREE.Path(), n = 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + h.r * Math.cos(a), y = -h.z + h.r * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
   const fg = new THREE.ShapeGeometry(shape, 48); fg.rotateX(-Math.PI / 2);
   { const p = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, 0.5 - p.getZ(i) / H); }
-  const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = true; floor.castShadow = true; floor.name = 'floor'; group.add(floor);
+  const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = !ray; floor.castShadow = true; floor.name = 'floor'; group.add(floor);
   // each hole: the plywood edge you see into, and a brass ring round the finish
-  const brass = new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.35, envMapIntensity: 2.2, side: THREE.BackSide }), plyTex = plyEdge(), ply = new THREE.MeshStandardMaterial({ map: plyTex, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
+  const brass = new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.35, envMapIntensity: 1, side: THREE.BackSide }), plyTex = plyEdge(), ply = new THREE.MeshStandardMaterial({ map: plyTex, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
   for (const h of board.holes) {
-    const sl = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, board.floorT, 64, 1, true), h.end ? brass : ply); /* the finish is lined with brass, so it still reads when sand, snow or mud covers its ring */ sl.position.set(h.x, -board.floorT / 2, h.z); sl.receiveShadow = true; group.add(sl);
-    if (h.end && !board.level.cover) { const ring = new THREE.Mesh(new THREE.RingGeometry(h.r, h.r + 1.1, 48), new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.3, envMapIntensity: 2.2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.02, h.z); ring.receiveShadow = true; group.add(ring); }
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, board.floorT, 64, 1, true), h.end && board.level.cover ? brass : ply); /* every hole shows its plywood edge, as in the frozen game; under sand, snow or mud the finish is lined with brass so it still reads */ sl.position.set(h.x, -board.floorT / 2, h.z); sl.receiveShadow = true; group.add(sl);
+    if (h.end && !board.level.cover) { const ring = new THREE.Mesh(new THREE.RingGeometry(h.r + 1.3, h.r + 3.1, 64), new THREE.MeshStandardMaterial({ color: 0xc08a3a, metalness: 0, roughness: 0.6, transparent: true, opacity: 0.7 })) /* the finish: a painted ochre ring round the hole, as in the frozen game */; ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.02, h.z); ring.receiveShadow = true; group.add(ring); }
   }
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * T, H + 2 * T), dark); under.rotation.x = -Math.PI / 2; under.position.y = -board.depth; group.add(under);
   // walls: inner walls and the four box sides are the same thing
   for (const w of board.walls) { const m = new THREE.Mesh(boxGeo(w.x1 - w.x0, w.h, w.z1 - w.z0), wallMat); m.position.set((w.x0 + w.x1) / 2, w.h / 2, (w.z0 + w.z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); }
   // ball
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), ballMat); ball.castShadow = true; ball.receiveShadow = true; group.add(ball);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), ballMat); ball.castShadow = true; ball.receiveShadow = true; group.add(ball); scene.userData.shiny = { mesh: ball, material: ballMat, also: [brass] }; /* the stage draws what the ball mirrors */
   // the loose layer, if this board has one. A new run pours a new layer, so the view follows whichever one the board holds now.
   let looseView = null, shown = null, waterView = null, wet = null; const looseTex = board.level.cover ? await tex(LOOK[board.level.cover.mat].map, true) : null;
   return { group,
-    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, looseTex, shade) : null; } if (looseView) looseView.sync(); if (board.water !== wet) { if (waterView) waterView.clear(); wet = board.water; waterView = wet ? makeWaterView(group, board, wet) : null; } if (waterView) waterView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
-    clear() { if (looseView) looseView.clear(); if (waterView) waterView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
+    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, looseTex, shade) : null; } if (looseView) looseView.sync(); if (board.water !== wet) { if (waterView) waterView.clear(); wet = board.water; waterView = wet ? makeWaterView(group, board, wet) : null; } if (waterView) waterView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); if (ray) light.U.uBall.value.set(b.p.x, b.p.y, b.p.z, b.r); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
+    clear() { if (scene.userData.shiny && scene.userData.shiny.mesh === ball) scene.userData.shiny = null; if (looseView) looseView.clear(); if (waterView) waterView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
 }
