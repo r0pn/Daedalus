@@ -57,10 +57,12 @@ export function makeLoose(board, cover) {
   // The ball presses the layer: matter above its underside is packed and shoved into a bank ahead and beside it.
   // Returns the volume moved (mm3), for sound and for what sticks to the ball.
   const RING = new Int32Array(8192), RW = new Float32Array(8192); // the bank's cells, kept between calls: nothing is allocated while playing
-  L.press = (ball) => { const p = ball.p, R = ball.r, bottom = p.y - R; if (bottom > L.depth * 3) return 0;
+  // The ball fills the space it sits in: while it is there no matter can slide or creep in under it (under = gen marks its footprint).
+  const under = new Uint32Array(N); let gen = 1, held = false;
+  L.press = (ball) => { const p = ball.p, R = ball.r, bottom = p.y - R; if (bottom > L.depth * 3) return 0; gen++; held = true;
     const i0 = Math.max(0, Math.floor(ci(p.x - R))), i1 = Math.min(NX - 1, Math.ceil(ci(p.x + R))), j0 = Math.max(0, Math.floor(cj(p.z - R))), j1 = Math.min(NZ - 1, Math.ceil(cj(p.z + R)));
     let vol = 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (kind[q]) continue; const dx = X(i) - p.x, dz = Z(j) - p.z, d2 = dx * dx + dz * dz; if (d2 >= R * R) continue;
-      const cap = Math.max(M.film, bottom + R - Math.sqrt(R * R - d2)); if (h[q] > cap) { vol += h[q] - cap; h[q] = cap; pack[q] = 1; } }
+      under[q] = gen; const cap = Math.max(M.film, bottom + R - Math.sqrt(R * R - d2)); if (h[q] > cap) { vol += h[q] - cap; h[q] = cap; pack[q] = 1; } }
     if (vol <= 0) return 0; vol *= CELL * CELL; const lost = vol * M.compact; L.packedDown += lost; let out = vol - lost;
     // the bank: a ring just outside the footprint, more of it ahead of the travel
     const sp = Math.hypot(ball.v.x, ball.v.z), ux = sp > 1 ? ball.v.x / sp : 0, uz = sp > 1 ? ball.v.z / sp : 0, Ro = R + 2.2, m = Math.ceil(2.2 / CELL) + 1; let sum = 0, rn = 0;
@@ -75,21 +77,21 @@ export function makeLoose(board, cover) {
   // a and b are neighbours `run` cells apart (1, or root 2 on a diagonal); lean = how much the tilt of the box favours a -> b
   const give = (a, b, run, lean) => {
     if (h[a] <= 0 && h[b] <= 0) return 0; const sa = kind[a] === 2 ? -1e3 : base[a] + h[a], sb = kind[b] === 2 ? -1e3 : base[b] + h[b];
-    let from = a, to = b, diff = sa - sb + lean; if (diff < 0) { from = b; to = a; diff = -diff; } if (h[from] <= 0) return 0;
+    let from = a, to = b, diff = sa - sb + lean; if (diff < 0) { from = b; to = a; diff = -diff; } if (h[from] <= 0) return 0; if (under[to] === gen) return 0;
     const hole = kind[to] === 2, lim = hole ? 0 : tanA(from) * run; if (diff <= lim) return 0; const mv = hole ? 0.2 * (h[from] - M.film) : Math.min(h[from], 0.2 * (diff - lim)); if (mv < 1e-3) return 0; // at a rim the last thin film clings and does not fall
     h[from] -= mv; pack[from] *= 0.98; if (kind[to] === 2) L.drained += mv * CELL * CELL; else { h[to] += mv; pack[to] *= 1 - Math.min(0.5, mv); } return mv; };
   // tx, tz: the slope of the tilted box (tan), so a bank facing downhill lets go a little sooner
-  let count = 0, oozing = 0; const ooz = new Uint8Array(TX * TZ);
+  let count = 0, oozing = 0; const ooz = new Uint8Array(TX * TZ), crep = new Float32Array(TX * TZ);
   // Mud creeps flat slowly, so it gets its own slow turn: each tile that was disturbed in the last minute oozes once every
   // sixteen steps, and that never keeps a tile awake for sliding.
-  L.step = (dt, tx = 0, tz = 0) => { if (!L.dirty && !oozing) return 0; const D = Math.SQRT2, lx = tx * CELL, lz = tz * CELL, k = M.ooze ? Math.min(0.2, M.ooze * dt * 16 / (CELL * CELL)) : 0; let all = 0; count++;
+  L.step = (dt, tx = 0, tz = 0) => { if (!held) gen++; held = false; /* no press since the last step: the ball has left, its footprint is free again */ if (!L.dirty && !oozing) return 0; const D = Math.SQRT2, lx = tx * CELL, lz = tz * CELL, k = M.ooze ? Math.min(0.2, M.ooze * dt * 16 / (CELL * CELL)) : 0; let all = 0; count++;
     for (let t = 0; t < tile.length; t++) { const slide = tile[t] > 0, oz = k > 0 && ooz[t] > 0 && ((count + t) & 15) === 0; if (!slide && !oz) continue;
       const i0 = (t % TX) * TS, j0 = (t / TX | 0) * TS, i1 = Math.min(NX, i0 + TS) - 1, j1 = Math.min(NZ, j0 + TS) - 1; let moved = 0, crept = 0;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i;
         if (slide) { if (i + 1 < NX) moved += give(q, q + 1, 1, lx); if (j + 1 < NZ) moved += give(q, q + NX, 1, lz);
           if (i + 1 < NX && j + 1 < NZ) moved += give(q, q + NX + 1, D, lx + lz); if (i > 0 && j + 1 < NZ) moved += give(q, q + NX - 1, D, lz - lx); } // diagonals too, so a heap is round and not a diamond
-        if (oz && !kind[q]) { if (i + 1 < NX && !kind[q + 1]) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; crept += Math.abs(f); } if (j + 1 < NZ && !kind[q + NX]) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; crept += Math.abs(f); } } } // never through walls or into holes
-      if (oz) { if (--ooz[t] === 0) oozing--; if (crept > 0.02) { seen[t] = 1; L.tiles.any = true; } else if (ooz[t] > 0 && crept < 0.004) { ooz[t] = 0; oozing--; } }
+        if (oz && !kind[q] && under[q] !== gen) { pack[q] *= 0.99; /* a pressed trail in mud slowly loses its print */ if (i + 1 < NX && !kind[q + 1] && under[q + 1] !== gen) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; crept += Math.abs(f); } if (j + 1 < NZ && !kind[q + NX] && under[q + NX] !== gen) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; crept += Math.abs(f); } } } // never through walls or into holes
+      if (oz) { if (--ooz[t] === 0) oozing--; else if (crept < 0.004) { ooz[t] = 0; oozing--; } crep[t] += crept; if (crep[t] > 0.15 || !ooz[t]) { crep[t] = 0; seen[t] = 1; L.tiles.any = true; } } /* redrawn each time the creep adds up to something the eye can see */
       if (slide) { if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, true); if (moved >= 0.05 || ((count + t) & 7) === 0) { seen[t] = 1; L.tiles.any = true; } } /* neighbours are woken, only this tile is redrawn; a slow slide is redrawn every eighth step, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; } }
     return all; };
 

@@ -21,7 +21,7 @@ export function makeWaterView(group, board, water) {
   const U = { uRefl: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uPower: { value: 0.1 } };
   const mirror = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: 'attribute float aDepth;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() { vDepth = aDepth; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D uRefl;\nuniform vec2 uRes;\nuniform float uPower;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / uRes; uv.x = 1.0 - uv.x; uv += vN.xz * 0.06;\n  float wet = smoothstep(0.04, 0.09, vDepth), rim = 1.0 - smoothstep(0.09, 0.4, vDepth);\n  gl_FragColor = vec4(texture2D(uRefl, uv).rgb * uPower * (1.0 + 1.5 * rim), wet);\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}' });
+    fragmentShader: 'uniform sampler2D uRefl;\nuniform vec2 uRes;\nuniform float uPower;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / uRes; uv.x = 1.0 - uv.x; uv += vN.xz * 0.06;\n  float wet = smoothstep(0.04, 0.09, vDepth);\n  gl_FragColor = vec4(texture2D(uRefl, uv).rgb * uPower * (0.25 + 0.75 * smoothstep(0.1, 0.9, vDepth)), wet);\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}' });
   const mesh = new THREE.Mesh(geo, body); mesh.receiveShadow = true; mesh.renderOrder = 2; mesh.name = 'water'; group.add(mesh);
   const shine = new THREE.Mesh(geo, mirror); shine.renderOrder = 3; group.add(shine);
   const scene = group.parent; scene.userData.mirror = { y: water.level, hide: [mesh, shine], uniforms: U };

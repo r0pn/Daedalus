@@ -18,7 +18,7 @@ const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('
 
 async function load(i) {
   busy = true; at = i; localStorage.setItem('daedalus-level', i + 1);
-  let L = BOARDS[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; }
+  let L = BOARDS[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; /* the weather is part of the board: rain wets it */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (view) view.clear();
   run = makeRun(L, stage.resize()); await stage.setWeather(weather || L.weather); view = await makeBoardView(stage.scene, run.board);
@@ -27,7 +27,7 @@ async function load(i) {
 }
 function chips() {
   $('lv').innerHTML = ''; BOARDS.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
-  $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || BOARDS[at].weather)) s.className = 'on'; s.onclick = async () => { weather = k; await stage.setWeather(k); chips(); }; $('wx').appendChild(s); }
+  $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || BOARDS[at].weather)) s.className = 'on'; s.onclick = () => { if (busy) return; weather = k; load(at); }; $('wx').appendChild(s); }
   const now = cover || (BOARDS[at].cover ? BOARDS[at].cover.mat : BOARDS[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
 }
 $('go').onclick = async () => { sound.unlock(); await tilt.ask(); started = true; $('start').style.display = 'none'; start(run); };
