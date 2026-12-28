@@ -7,7 +7,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#f1e4cf;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 #view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.75;letter-spacing:.04em;pointer-events:none;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-#status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.7;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7);pointer-events:none}
+#status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:11px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:62%;line-height:1.3;z-index:5;cursor:pointer}
 #clock{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:rgba(255,242,224,.9);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;font:600 15px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:rgba(255,242,224,.95);text-shadow:0 1px 3px rgba(0,0,0,.7)}
 #msg.on{opacity:1}

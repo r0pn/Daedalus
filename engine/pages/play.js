@@ -35,6 +35,7 @@ function chips() {
   $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || LIST[at].weather)) s.className = 'on'; s.onclick = () => { if (busy) return; weather = k; load(at); }; $('wx').appendChild(s); }
   const now = cover || (LIST[at].cover ? LIST[at].cover.mat : LIST[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
 }
+$('status').onclick = () => { if (tilt.src !== 'phone') tilt.ask(); }; /* a tap on the status line asks the phone for tilt again */
 $('go').onclick = async () => { sound.unlock(); await tilt.ask(); started = true; $('start').style.display = 'none'; start(run); };
 addEventListener('resize', () => { if (!busy) load(at); });
 
