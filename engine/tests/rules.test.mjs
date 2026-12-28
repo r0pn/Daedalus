@@ -152,7 +152,7 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
 }
 { // 19 a new try in the rain: the board stays as wet as it was, and the rain goes on at the strength it had
   const lv = { ...open, weather: 'rain', walls: [] }, a = makeRun(lv); start(a); for (let i = 0; i < 240 * 20; i++) tick(a, 0, 0); const v0 = a.board.water.volume(), k0 = a.board.water.rainK, m = a.board.water.get();
-  reset(a); const dry = a.board.water.volume(); a.board.water.set(m); start(a); tick(a, 0, 0);
+  reset(a); const dry = a.board.water.volume(); a.board.water.set(m); start(a); for (let i = 0; i < 10; i++) tick(a, 0, 0);
   ok(v0 > 1 && Math.abs(dry / v0 - 1) > 0.1 && Math.abs(a.board.water.volume() / v0 - 1) < 0.02 && a.board.water.rainK >= k0, `retry in rain: ${v0.toFixed(0)} mm3 of water on the board is still there after the retry (a plain reset starts over at ${dry.toFixed(0)}), rain strength ${k0.toFixed(2)} carries on`);
 }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
