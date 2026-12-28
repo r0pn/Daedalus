@@ -2,7 +2,7 @@
 // so any number of holes, walls and sizes goes through the same light path with no special shader per board.
 import * as THREE from 'three';
 import { BOX } from '../core/board.js';
-import { LOOK } from './look.js';
+import { LOOK, FLOOR_BOUNCE } from './look.js';
 import { PIC, loadImage } from './assets.js';
 import { makeLooseView } from './looseView.js';
 import { makePourView } from './pourView.js';
@@ -61,7 +61,13 @@ export async function makeBoardView(scene, board) {
   const group = new THREE.Group(); scene.add(group);
   const { W, H } = board, T = BOX.wallT, floorMat = await material(board.floorName), wallMat = await material(board.walls[0].mat), ballMat = new THREE.MeshStandardMaterial({ color: new THREE.Color().setRGB(0.86, 0.64, 0.33, THREE.SRGBColorSpace), metalness: 1, roughness: 0.2 }); /* the frozen game's bronze; its skin is view/ballView.js */
   const shade = contactShade(board), light = scene.userData.light, ray = light && !board.level.cover; /* bare ground takes the ray-traced light; a covered board keeps the shadow map until its layer moves over */
-  if (ray) { light.level(board, BOX.wallH, T); light.patch(floorMat, 'floor'); } else { if (light) light.off(); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1; } if (!board.level.cover) wetFloor(floorMat, board.W, board.H); /* bare wood shows the water lying on it */ const wearView = board.level.cover ? null : makeWearView(floorMat, board); const gougeView = makeGougeView(wallMat); /* and where the ball has rubbed it */
+  if (ray) { light.level(board, BOX.wallH, T); light.patch(floorMat, 'floor'); } else { if (light) light.off(); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1; } if (!board.level.cover) wetFloor(floorMat, board.W, board.H); /* bare wood shows the water lying on it */ const wearView = board.level.cover ? null : makeWearView(floorMat, board); const gougeView = makeGougeView(wallMat); scene.userData.floorBounce = FLOOR_BOUNCE[board.level.cover ? board.level.cover.mat : 'birch'] || FLOOR_BOUNCE.birch;
+  { const before = wallMat.onBeforeCompile, key = wallMat.customProgramCacheKey ? wallMat.customProgramCacheKey() : ''; /* wall faces take the light the floor throws back at them: strongest at the foot, on upright faces only */
+    wallMat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); sh.uniforms.uFlB = scene.userData.bounce;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBncP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvBncP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBncP; uniform vec3 uFlB;')
+        .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n{ vec3 fnw = normalize(cross(dFdx(vBncP), dFdy(vBncP))); float sd = 1. - smoothstep(.3, .8, abs(fnw.y)); irradiance += uFlB * sd * mix(1., .6, clamp(vBncP.y / ${BOX.wallH.toFixed(1)}, 0., 1.)); }`); };
+    wallMat.customProgramCacheKey = () => key + '|bounce'; wallMat.needsUpdate = true; } /* and where the ball has rubbed it */
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();
   for (const h of board.holes) { const p = new THREE.Path(), n = 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + h.r * Math.cos(a), y = -h.z + h.r * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
@@ -81,7 +87,7 @@ export async function makeBoardView(scene, board) {
   }
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * T, H + 2 * T), dark); under.rotation.x = -Math.PI / 2; under.position.y = -board.depth; group.add(under);
   // walls: inner walls and the four box sides are the same thing
-  for (const w of board.walls) { const hh = w.outer ? w.h : w.h - 1.5, /* inner walls stand a little lower than the box rim, as in the frozen game */ m = new THREE.Mesh(w.outer ? boxGeo(w.x1 - w.x0, hh, w.z1 - w.z0) : roundWallGeo(w.x1 - w.x0, hh, w.z1 - w.z0), wallMat); m.position.set((w.x0 + w.x1) / 2, hh / 2, (w.z0 + w.z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); }
+  for (const w of board.walls) { const hh = w.outer ? w.h : w.h - 1.5, /* inner walls stand a little lower than the box rim, as in the frozen game */ m = new THREE.Mesh(w.outer ? boxGeo(w.x1 - w.x0, hh, w.z1 - w.z0) : roundWallGeo(w.x1 - w.x0, hh, w.z1 - w.z0), wallMat); m.position.set((w.x0 + w.x1) / 2, hh / 2, (w.z0 + w.z1) / 2); m.castShadow = !ray; m.receiveShadow = !!ray; group.add(m); } /* a wall never shades itself through the shadow map: that drew black slivers along its rounded edges and a dark wedge on its top (robert's screenshot, Dec 28). On bare wood the floor's shadows come from the ray pictures, so walls cast nothing into the map and take only the ball's shadow; under sand, snow or mud the walls cast onto the layer and take no map shadow themselves */
   // ball
   const SG = scene.userData.stage, ballView = makeBallView(SG.renderer, ballMat, board, { cube: () => scene.userData.cubeTex, light: ray ? light : null }), blank = makeLife();
   const ball = new THREE.Mesh(new THREE.SphereGeometry(5.6, 128, 96), ballMat); /* dense enough for the stains' volume; the skin's shader works in mm on the 5.6 mm ball */ ball.castShadow = true; ball.receiveShadow = true; group.add(ball); scene.userData.shiny = { mesh: ball, material: brass, also: [] }; /* the ball reads the mirror picture itself */ /* the stage draws what the ball mirrors */

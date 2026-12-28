@@ -12,3 +12,6 @@ export const LOOK = {
   birchWall: { map: 'birchCol', bump: 'birchBump', bumpScale: 0.4, color: 0xf3e3c8, rough: 0.6 },
   bronze: { bump: 'bronzeBump', bumpScale: 0.05, color: 0xdba354, rough: 0.2, metal: 1 }, /* the frozen game's ball: warm golden cast bronze, a polished mirror of the box and the sky */
 };
+
+// how much light each ground throws back up at the walls standing on it, by colour (the frozen game's numbers)
+export const FLOOR_BOUNCE = { birch: [.36, .31, .25], snow: [.82, .86, .92], sand: [.62, .47, .28], mud: [.2, .16, .12] };
