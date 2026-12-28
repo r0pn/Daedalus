@@ -89,4 +89,11 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(again.t === a.t, 'polish: a new run starts on unrubbed wood, so a record replays');
   ok(makeRun({ ...lv, cover: { mat: 'sand' } }).board.polish === null, 'polish: a covered board has no wood to rub; its own trail is its memory');
 }
+{ // 12 wall gouges: a hard knock bruises the wall where it struck, a soft touch does not; the same spot deepens instead of adding
+  const k = Math.PI / 180, lv = { ...open, start: [0, 0], end: [25, 62, 6.3], holes: [], walls: [] };
+  const knock = (deg, times) => { const r = makeRun(lv); start(r); for (let n = 0; n < times; n++) { r.ball.p.x = 0; r.ball.p.z = 0; r.ball.v.x = r.ball.v.z = 0; for (let i = 0; i < 240 * 1.5; i++) tick(r, deg * k, 0); } return r.board.marks.list; };
+  const one = knock(6, 1), three = knock(6, 3), soft = knock(0.6, 1);
+  ok(one.length === 1 && Math.abs(one[0][0] - 32.5) < 0.1 && soft.length === 0, `gouges: a hard knock leaves one bruise on the wall where the ball struck (x ${one.length ? one[0][0] : '-'}), a soft touch none`);
+  ok(three.length === 1 && three[0][3] > one[0][3], `gouges: the same spot struck again grows deeper (${one[0][3]} then ${three[0][3]}) instead of adding a mark`);
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
