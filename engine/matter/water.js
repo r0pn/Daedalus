@@ -11,7 +11,7 @@ export const WCELL = 1.5;        // mm per cell
 const FILM = 0.04;               // mm that clings to the floor
 const HOLD = 1.6;                // mm of water a hole's edge holds back by surface tension; deeper water goes over it
 const SPILL = 8;                 // mm/s: how fast water goes over a hole's edge once it stands deeper than that
-const CREEP = 0.25;              // mm/s: slower than this the water is pinned where it is (it does not creep for ever)
+const CREEP = 1;                 // mm/s: slower than this the water is pinned where it is (it does not creep for ever)
 const VMAX = 0.5 * WCELL * 120;  // no water crosses more than half a cell in one small step
 const DT = 1 / 120;              // its own small step, for a steady wave
 

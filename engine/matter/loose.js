@@ -86,7 +86,7 @@ export function makeLoose(board, cover) {
         if (i + 1 < NX) moved += give(q, q + 1, 1, lx); if (j + 1 < NZ) moved += give(q, q + NX, 1, lz);
         if (i + 1 < NX && j + 1 < NZ) moved += give(q, q + NX + 1, D, lx + lz); if (i > 0 && j + 1 < NZ) moved += give(q, q + NX - 1, D, lz - lx); // diagonals too, so a heap is round and not a diamond
         if (k && !kind[q]) { if (i + 1 < NX && !kind[q + 1]) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; moved += Math.abs(f) * 0.2; } if (j + 1 < NZ && !kind[q + NX]) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; moved += Math.abs(f) * 0.2; } } } // mud creeps flat, never through walls or into holes
-      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, true); if (moved >= 0.05 || ((count + t) & 7) === 0) { seen[t] = 1; L.tiles.any = true; } } /* neighbours are woken, only this tile is redrawn (the picture redraws a margin round it);  a slow creep is redrawn every eighth step, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; }
+      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, true); if (moved >= 0.05 || ((count + t) & 31) === 0) { seen[t] = 1; L.tiles.any = true; } } /* neighbours are woken, only this tile is redrawn (the picture redraws a margin round it);  a slow creep is redrawn twice a second, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; }
     return all; };
 
   // pour more matter at a spot (a hole pouring from above, a flood): mm3 spread over a small disc. It slides from there by the same rule.
