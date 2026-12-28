@@ -89,7 +89,7 @@ async function frame(now) {
     stage.renderer.info.reset(); const q = gx && gq.length < 6 ? gl.createQuery() : null; if (q) gl.beginQuery(gx.TIME_ELAPSED_EXT, q);
     stage.frame(run.up); if (q) { gl.endQuery(gx.TIME_ELAPSED_EXT); gq.push([q, seg]); } const d = performance.now();
     if (gx) pollGpu();
-    if (settle <= 0) { seg.ms.push(ms); seg.rules.push(b - a); seg.sync.push(c - b); seg.draw.push(d - c); seg.calls += stage.renderer.info.render.calls; seg.tris += stage.renderer.info.render.triangles; seg.n++; }
+    if (settle <= 0 && ms < 500) { seg.ms.push(ms); seg.rules.push(b - a); seg.sync.push(c - b); seg.draw.push(d - c); seg.calls += stage.renderer.info.render.calls; seg.tris += stage.renderer.info.render.triangles; seg.n++; }
     if (now - hudT > 500) { hudT = now; hud(); }
   }
   if (started) requestAnimationFrame(frame);
@@ -102,6 +102,7 @@ function chips() {
 }
 async function go() { $('start').style.display = 'none'; cyc = cycleFor(cover); wi = 0; segT = 0; T = 0; lap = 1; segs.length = 0; started = true; await load(cyc[0]); start(run); last = performance.now(); requestAnimationFrame(frame); }
 $('go').onclick = go;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { settle = SETTLE; last = performance.now(); } }); /* time away from the page (another app, a locked phone) is not a slow frame: the first second back is left out too */
 $('hud').onclick = async () => { try { await navigator.clipboard.writeText(table() + '\n\n' + JSON.stringify(results())); $('copied').classList.add('on'); setTimeout(() => $('copied').classList.remove('on'), 1200); } catch (e) { $('hud').textContent = table(); } };
 chips();
 window.B = { results, table, cycleFor, get run() { return run; }, get seg() { return seg; } };
