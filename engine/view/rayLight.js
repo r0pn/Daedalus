@@ -47,7 +47,7 @@ export function makeRayLight(renderer) {
     u.uBN.value = su.uBN.value = ku.uBN.value = n; skyN = 3; last = null; R.on = true; };
   R.off = () => { R.on = false; };
   // each frame: sun = its direction seen from the board, light = its colour times its strength
-  R.frame = (sun, light) => { if (!R.on) return; U.uSunB.value.copy(sun); U.uSunC.value.copy(light);
+  R.frame = (sun, light) => { U.uSunB.value.copy(sun); U.uSunC.value.copy(light); if (!R.on) return;
     if (skyN > 0) { skyN--; ku.uSB.value.copy(sun); draw(skySc, tSky); draw(skySc, tBnc); }
     else if (ku.uSB.value.distanceToSquared(sun) > 9e-4) { ku.uSB.value.copy(sun); draw(skySc, tBnc); }
     if (last && last.distanceToSquared(sun) < 1e-8) return; last = (last || new THREE.Vector3()).copy(sun); su.uS.value.copy(sun); draw(sunSc, tSun); };

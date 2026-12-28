@@ -21,7 +21,7 @@ async function load(i) {
   let L = BOARDS[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; /* the weather is part of the board: rain wets it */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (view) view.clear();
-  run = makeRun(L, stage.resize()); await stage.setWeather(weather || L.weather); view = await makeBoardView(stage.scene, run.board);
+  run = makeRun(L, stage.resize()); await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   chips(); say(''); endT = 0; if (started) start(run); busy = false;
 }

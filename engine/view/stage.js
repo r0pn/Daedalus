@@ -6,7 +6,7 @@ import { WEATHER, GROUND_LIGHT } from '../matter/weather.js';
 import { SKY, loadImage } from './assets.js';
 import { makeRayLight } from './rayLight.js';
 
-const SUN_AZ = 50 * Math.PI / 180; // the sun stands to the upper left of the screen; how high is the weather's own (el)
+const SUN_AZ = 50; // degrees: where the sun stands round the board when the board does not say (upper left); how high is the weather's own (el)
 const SUN = new THREE.Vector3(0, 1, 0);
 const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans more than the board, so the walls read
 
@@ -33,10 +33,10 @@ export function makeStage(el) {
     return st.aspect;
   };
 
-  // One weather recipe sets all the light. floorColor tints the light bounced up from the board.
-  st.setWeather = async (name, floorColor = [0.36, 0.31, 0.25]) => {
+  // One weather recipe sets all the light; the board may say where the sun stands round it (the time of day).
+  st.setWeather = async (name, sunAz = SUN_AZ) => {
     const w = WEATHER[name]; if (!w) throw new Error('unknown weather: ' + name);
-    sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft; const el = w.el * Math.PI / 180; SUN.set(-Math.cos(el) * Math.sin(SUN_AZ), Math.sin(el), -Math.cos(el) * Math.cos(SUN_AZ));
+    sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft; const el = w.el * Math.PI / 180, az = sunAz * Math.PI / 180; SUN.set(-Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
     sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]); renderer.toneMappingExposure = w.expo; sky.groundColor.setRGB(GROUND_LIGHT[0], GROUND_LIGHT[1], GROUND_LIGHT[2]); sky.intensity = w.skyPower;
     // the sky as a picture all round: the ball's mirror picture and the water's mirror see it
     const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = '#1c120b'; g.fillRect(0, 256, 1024, 256); /* the sky picture is the half above the horizon; below it is the dark room (the box itself is drawn for real) */

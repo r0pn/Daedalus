@@ -15,7 +15,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -24,7 +24,8 @@ export function checkLevel(L) {
   if (L.wall && !MAT[L.wall]) bad.push('unknown wall material: ' + L.wall);
   if (!WEATHER[L.weather]) bad.push('unknown weather: ' + L.weather);
   if (L.water && !(L.water.depth >= 0.1 && L.water.depth <= 6 && (L.water.rain === undefined || (L.water.rain > 0 && L.water.rain <= 5)) && Object.keys(L.water).every((k) => k === 'depth' || k === 'rain'))) bad.push('water must be { depth, rain? }: 0.1 to 6 mm deep, rain up to 5 mm a minute');
-  if (L.cover) { const c = L.cover, m = MAT[c.mat]; if (!m || !m.repose) bad.push('cover is not a loose material: ' + c.mat); if (Object.keys(c).some((k) => k !== 'mat' && k !== 'depth')) bad.push('cover has unknown fields'); if (c.depth !== undefined && !(c.depth >= 0.2 && c.depth <= 8)) bad.push('cover depth must be 0.2 to 8 mm'); }
+  if (L.sun !== undefined && !(L.sun >= -180 && L.sun <= 180)) bad.push('sun must be a direction in degrees, -180 to 180 (0 = from the top of the screen, + = from the left)');
+  if (L.cover) { const c = L.cover, m = MAT[c.mat]; if (!m || !m.packed) bad.push('cover is not a loose material: ' + c.mat); if (Object.keys(c).some((k) => k !== 'mat' && k !== 'depth')) bad.push('cover has unknown fields'); if (c.depth !== undefined && !(c.depth >= 0.2 && c.depth <= 8)) bad.push('cover depth must be 0.2 to 8 mm'); }
   if (!num(L.start, 2)) bad.push('start must be [x, z]');
   if (!num(L.end, 3)) bad.push('end must be [x, z, r]');
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');

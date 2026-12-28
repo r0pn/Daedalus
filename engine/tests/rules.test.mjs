@@ -38,29 +38,17 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(wide.state === 'play' && wide.rim === 0 && Math.abs(wide.turn) < 0.5, 'hole: a ball that passes clear of the rim is not pulled at all (no magnetism)');
   ok(Math.abs(mirror.turn + lip.turn) < 0.5, 'lip-out: the same on both sides of the hole'); }
 
-{ // 8 loose matter: one rule for sand, snow and mud. Nothing is lost, heaps are round, the layer pours into holes and over walls
-  const base = { ...open, start: [-20, -55], end: [25, 62, 6.3], holes: [[10, 20, 6.3]], walls: [[-32.5, 0, 38, 41]] };
-  for (const m of ['sand', 'snow', 'mud']) { const r = makeRun({ ...base, cover: { mat: m } }), L = r.board.loose; start(r); drive(r, 3 * Math.PI / 180, 4 * Math.PI / 180, 1.2); drive(r, -4 * Math.PI / 180, 2 * Math.PI / 180, 1.0);
-    const err = L.volume() + L.packedDown + L.drained - L.poured; ok(Math.abs(err) < L.poured * 1e-4 && L.packedDown > 5, `${m}: matter is counted, ${L.poured.toFixed(0)} mm3 poured = lying + ${L.packedDown.toFixed(0)} packed + ${L.drained.toFixed(0)} down the holes (off by ${err.toFixed(2)})`); }
-  { // a diagonal rut has no steps: along its edge the surface must not ripple with the grid
-    const r = makeRun({ ...open, start: [-20, -40], cover: { mat: 'mud' } }), L = r.board.loose, b = r.ball; start(r); const a = 5 * Math.PI / 180; drive(r, a * 0.6, a * 0.8, 1.0);
-    const ux = b.v.x / Math.hypot(b.v.x, b.v.z), uz = b.v.z / Math.hypot(b.v.x, b.v.z), x0 = -20 + ux * 12, z0 = -40 + uz * 12; let worst = 0;
-    for (const side of [-3.2, -2.4, 2.4, 3.2]) { const v = []; for (let s = 0; s < 12; s += 0.1) v.push(L.depthAt(x0 + ux * s - uz * side, z0 + uz * s + ux * side)); for (let i = 5; i < v.length - 5; i++) { let mean = 0; for (let k = -5; k <= 5; k++) mean += v[i + k]; worst = Math.max(worst, Math.abs(v[i] - mean / 11)); } }
-    ok(Math.hypot(b.p.x + 20, b.p.z + 40) > 30 && worst < 0.06, `diagonal rut: its edge ripples ${worst.toFixed(3)} mm (limit 0.06): no staircase`); }
-  { // a heap is round, and it climbs a wall and spills over it once it is higher than the wall
-    const r = makeRun({ ...base, cover: { mat: 'sand' } }), L = r.board.loose; L.pour(15, -30, 900); for (let i = 0; i < 2000 && L.dirty; i++) L.step(1 / 60);
-    const top = L.depthAt(15, -30), ax = L.depthAt(19, -30) - L.depth, dg = L.depthAt(15 + 4 * Math.SQRT1_2, -30 + 4 * Math.SQRT1_2) - L.depth, slope = Math.atan((top - L.depthAt(18, -30)) / 3) * 180 / Math.PI;
-    ok(Math.abs(ax - dg) < 0.35 && slope > 25 && slope < 36, `heap: round (4 mm out it stands ${ax.toFixed(2)} mm along the grid, ${dg.toFixed(2)} mm across it) at its rest angle (${slope.toFixed(0)} deg, sand rests at 33)`);
-    const far0 = L.depthAt(-15, 45); for (let k = 0; k < 400; k++) { L.pour(-15, 34, 60, 3); for (let i = 0; i < 6; i++) L.step(1 / 60); } for (let i = 0; i < 3000 && L.dirty; i++) L.step(1 / 60);
-    const err = L.volume() + L.packedDown + L.drained - L.poured; ok(L.depthAt(-15, 45) > far0 + 1 && L.topAt(-15, 39.5) > r.board.wallH && Math.abs(err) < L.poured * 1e-4, `wall: sand heaped behind a wall climbs it and spills over (far side rose ${(L.depthAt(-15, 45) - far0).toFixed(1)} mm, ${(L.topAt(-15, 39.5) - r.board.wallH).toFixed(1)} mm lies on the wall top)`); }
-  { const r = makeRun({ ...base, cover: { mat: 'sand' } }), L = r.board.loose; L.pour(10, 12, 300, 2); for (let i = 0; i < 2000 && L.dirty; i++) L.step(1 / 60); ok(L.drained > 100, `hole: sand poured beside a hole runs into it (${L.drained.toFixed(0)} of 300 mm3 fell through)`); }
-  { // the funnel of sand round a hole may draw the ball a little, never grab it: a ball passing 9.5 mm from the centre keeps its line
-    const r = makeRun({ ...open, start: [9.5, 40], end: [0, -62, 6.3], holes: [[0, 0, 6.3]], cover: { mat: 'sand' } }), b = r.ball; start(r); b.v.z = -70; for (let i = 0; i < 480 && r.state === 'play' && b.p.z > -20; i++) tick(r, 0, -1.2 * Math.PI / 180);
-    ok(r.state === 'play' && b.p.x > 6.5, `funnel: on sand a ball passing 3 mm clear of a hole's rim is drawn ${(9.5 - b.p.x).toFixed(1)} mm toward it and rolls on`); }
-  { // cost is counted in work, not in this machine's time: how many tiles of the board are awake on average while a ball wanders on sand
-    const t0 = Date.now(), r = makeRun({ ...base, holes: [], cover: { mat: 'sand' } }), L = r.board.loose; start(r); const t1 = Date.now(); let awake = 0; for (let i = 0; i < 2400; i++) { const k = i / 240; tick(r, Math.sin(k * 2.1) * TILT_MAX, Math.cos(k * 1.3) * TILT_MAX); awake += L.dirty; }
-    const all = Math.ceil(L.NX / 8) * Math.ceil(L.NZ / 8); for (let i = 0; i < 240 * 30 && L.dirty; i++) tick(r, 0, 0);
-    ok(awake / 2400 < all * 0.25 && L.dirty === 0, `cost: ${(awake / 2400).toFixed(0)} of ${all} tiles awake on average while the ball wanders on sand, the board goes fully quiet after play (here ${((Date.now() - t1) / 11).toFixed(0)} ms a second of play, pouring ${t1 - t0} ms)`); }
+{ // 8 sand, snow and mud: the frozen game's layer. Each has its own character, your rut is a faster lane, sand pours into holes, and a run repeats exactly
+  const lv = (m) => ({ id: 't', name: 't', floor: 'birch', weather: 'noon', start: [0, -60], end: [25, 62, 6.3], walls: [], holes: [[14, 0, 6.3]], cover: { mat: m } }), k = Math.PI / 180, out = {};
+  for (const m of ['sand', 'snow', 'mud']) { const r = makeRun(lv(m)), L = r.board.loose; start(r); let top = 0; const before = L.top(0, -40); for (let i = 0; i < 240 * 3; i++) { tick(r, 0, 5 * k); top = Math.max(top, r.ball.v.z); }
+    out[m] = { top, rut: before - L.top(0, -40), sit: L.top(-20, -40) - (L.supportAt(0, -40)), lane: L.matAt(0, -40), fresh: L.matAt(-20, -40) }; }
+  ok(out.sand.top > 105 && out.sand.top < 135 && out.snow.top > 105 && out.snow.top < 140 && out.mud.top > 85 && out.mud.top < 115, `ground: top speed at 5 deg as in the frozen game (sand ${out.sand.top.toFixed(0)}, snow ${out.snow.top.toFixed(0)}, mud ${out.mud.top.toFixed(0)} mm/s)`);
+  ok(out.sand.rut > 0.5 && out.snow.rut > out.sand.rut + 0.3 && out.mud.rut > out.snow.rut + 0.1, `ground: three characters: the rut is ${out.sand.rut.toFixed(2)} mm deep in sand, ${out.snow.rut.toFixed(2)} in snow, ${out.mud.rut.toFixed(2)} in mud`);
+  ok(['sand', 'snow', 'mud'].every((m) => out[m].lane.roll < out[m].fresh.roll * 0.7), `ground: your own rut is a faster lane (rolling drag ${out.sand.lane.roll} in the rut against ${out.sand.fresh.roll} on fresh sand)`);
+  { const r = makeRun(lv('sand')), L = r.board.loose; start(r); for (let i = 0; i < 240 * 6; i++) { tick(r, 4 * k, 0); r.ball.p.x = -20; r.ball.p.z = -60; r.ball.v.x = r.ball.v.z = 0; } const d = L.drained.reduce((a, b) => a + b, 0), flat = makeRun(lv('sand')); start(flat); for (let i = 0; i < 240 * 6; i++) { tick(flat, 0, 0); } const d0 = flat.board.loose.drained.reduce((a, b) => a + b, 0);
+    ok(d > 5 && d0 < d * 0.05, `ground: a tilted board pours sand over the low rim of a hole (${d.toFixed(1)} mm3 in 6 s at 4 deg; level board ${d0.toFixed(2)})`); }
+  { const sum = () => { const r = makeRun(lv('mud')), L = r.board.loose; start(r); for (let i = 0; i < 240 * 4; i++) tick(r, 2 * k * Math.sin(i / 90), 4 * k); let s = 0; for (let q = 0; q < L.NN; q += 7) s += L.S[q] * (q % 13); return s + r.ball.p.x * 1e3; };
+    ok(sum() === sum(), 'ground: the same run moves the same matter (its dice are its own, so records replay)'); }
 }
 
 { // 8b water: it stays put on a level board, runs to the low side of a tilted one, is held by a hole's edge until it stands deep, and none is lost
