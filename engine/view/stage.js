@@ -22,7 +22,7 @@ export function makeStage(el) {
   let skyTex = null;
   // what the polished ball mirrors: the real box around it and the sky above, seen from the ball's own place (a small cube picture, redrawn every third frame)
   const cubeRT = new THREE.WebGLCubeRenderTarget(96, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), cubeCam = new THREE.CubeCamera(1, 3000, cubeRT); scene.add(cubeCam); let frameN = 0;
-  const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; /* the ground's light: view/rayLight.js */
+  const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; light.U.uSky = { value: new THREE.Vector3(1, 1, 1) }; scene.userData.eye = camera.position; scene.userData.pixels = () => renderer.domElement.height; /* what the sand pour needs to light and size itself (view/pourView.js) */ /* the ground's light: view/rayLight.js */
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1, skyColor: new THREE.Color(0.5, 0.5, 0.5) };
 
   // The box rim is the screen edge: the box follows the real screen, the camera looks straight down through it.
@@ -54,7 +54,7 @@ export function makeStage(el) {
     // the sun keeps its place in the room: seen from the box it swings against the tilt
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(up.x, up.y, up.z).normalize());
     sun.position.copy(SUN).applyQuaternion(q).multiplyScalar(400); sun.target.position.set(0, 0, 0);
-    sunD.copy(sun.position).normalize(); sunC.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity); light.frame(sunD, sunC);
+    sunD.copy(sun.position).normalize(); sunC.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity); light.frame(sunD, sunC); light.U.uSky.value.set(sky.color.r, sky.color.g, sky.color.b).multiplyScalar(sky.intensity);
     const sh = scene.userData.shiny; /* { mesh, material }: the ball. It is hidden while its own mirror picture is drawn */
     if (sh && skyTex && frameN++ % 3 === 0) { const bg = scene.background; sh.mesh.visible = false; scene.background = skyTex; scene.backgroundIntensity = st.skyGain; sh.mesh.getWorldPosition(cubeCam.position); cubeCam.update(renderer, scene); scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; } cubeRT.texture.needsPMREMUpdate = true; }
     if (scene.userData.mirror) mirrorPass(scene.userData.mirror);
