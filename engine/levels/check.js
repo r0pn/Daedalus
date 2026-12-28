@@ -7,6 +7,7 @@
 //   medals   optional { gold, silver, bronze, author } seconds; author = the bot run that touches nothing
 // Written by the level generator, never typed by hand (all optional):
 //   seed     integer the board was generated from, so it can be rebuilt
+//   acts     what the maze does during the run, a list of { kind, ... } (the act slot's own checker reads the rest)
 //   line     [[x, z, v], ...] the clean racing line with its planned speed in mm/s (ghost, splits, wear hint)
 //   turns    integer, the level's turn count        splits   [s, ...] mm along line where each turn ends
 //   play     { road, gold, gate } mm: lane width less the ball, as the board was dressed
@@ -15,7 +16,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -31,6 +32,7 @@ export function checkLevel(L) {
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
   if (L.seed !== undefined && !Number.isInteger(L.seed)) bad.push('seed must be an integer');
+  if (L.acts !== undefined && !(Array.isArray(L.acts) && L.acts.every((a) => a && typeof a === 'object' && typeof a.kind === 'string'))) bad.push('acts must be a list of { kind, ... } (each act is checked by engine/act)');
   if (L.turns !== undefined && !Number.isInteger(L.turns)) bad.push('turns must be an integer');
   if (L.line !== undefined && !(Array.isArray(L.line) && L.line.length > 1 && L.line.every((p) => num(p, 3)))) bad.push('line must be [[x, z, v], ...]');
   if (L.splits !== undefined && !(Array.isArray(L.splits) && L.splits.every(Number.isFinite))) bad.push('splits must be numbers');

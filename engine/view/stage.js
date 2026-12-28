@@ -45,10 +45,17 @@ export function makeStage(el) {
   };
 
   // up: the world's up seen from the box (from the run). The eye and the sun stay in the room while the box tilts.
-  st.frame = (up) => {
+  const eyeP = new THREE.Vector3(), eyeL = new THREE.Vector3(), eyeM = new THREE.Matrix4(), eyeU = new THREE.Vector3();
+  // up: the board's up as the player holds it. eye (optional, for acts such as the shrunk ball): { k: 0..1, pos: [x,y,z], look: [x,y,z], fov: degrees }.
+  // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
+  st.frame = (up, eye) => {
     const D = EYE, hw = st.W / 2, hh = st.H / 2, n = 2, ex = up.x / up.y * D * LEAN, ez = up.z / up.y * D * LEAN, y = BOX.wallH;
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
+    if (eye && eye.k > 0) { const k = Math.min(1, eye.k); eyeP.set(eye.pos[0], eye.pos[1], eye.pos[2]); eyeL.set(eye.look[0], eye.look[1], eye.look[2]);
+      camera.position.lerp(eyeP, k); eyeL.lerpVectors(eyeP.set(ex, 0, ez), eyeL, k); camera.up.copy(eyeU.set(0, 0, -1).lerp(eyeP.set(0, 1, 0), k).normalize()); camera.lookAt(eyeL); camera.updateMatrixWorld();
+      const t = Math.tan((eye.fov || 50) * Math.PI / 360) * 0.5, as = st.W / st.H; eyeM.makePerspective(-t * as, t * as, t, -t, 0.5, 4000);
+      const a = camera.projectionMatrix.elements, b = eyeM.elements; for (let i = 0; i < 16; i++) a[i] += (b[i] - a[i]) * k; }
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     // the sun keeps its place in the room: seen from the box it swings against the tilt
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(up.x, up.y, up.z).normalize());
