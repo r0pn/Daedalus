@@ -62,4 +62,11 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     const all = Math.ceil(L.NX / 8) * Math.ceil(L.NZ / 8); for (let i = 0; i < 240 * 30 && L.dirty; i++) tick(r, 0, 0);
     ok(awake / 2400 < all * 0.25 && L.dirty === 0, `cost: ${(awake / 2400).toFixed(0)} of ${all} tiles awake on average while the ball wanders on sand, the board goes fully quiet after play (here ${((Date.now() - t1) / 11).toFixed(0)} ms a second of play, pouring ${t1 - t0} ms)`); }
 }
+
+{ // 9 a record plays again exactly: same board + same tilt numbers = same result to the step, on bare wood and on sand
+  const { makeRecord, recordTick, stamp, replay, pace } = await import('../rules/record.js'); const { makeBot } = await import('../rules/bot.js');
+  for (const L of [BOARDS[2], BOARDS[22]]) { const run = makeRun(L), bot = makeBot(run.board, { speed: 70 }), rec = makeRecord(L, 'test', 'test'); start(run);
+    for (let i = 0; i < 240 * 20 && run.state === 'play'; i++) { const [tx, tz] = bot.tilt(run.ball); recordTick(run, rec, tx + 0.001 * Math.sin(i * 0.37), tz); if (i % 4 === 0) stamp(run, rec, i * 1000 / 240); }
+    const again = replay(L, JSON.parse(JSON.stringify(rec))), p = pace(rec);
+    ok(run.state === 'won' && again.state === 'won' && again.steps === Math.round(run.t / STEP) && Math.abs(p - 1) < 0.01, `record: ${L.id} replays to the same step (${again.steps} steps, ${again.t.toFixed(3)} s), real time matches game time (${p.toFixed(3)}), ${JSON.stringify(rec).length} bytes`); } }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -39,4 +39,5 @@ sand over walls, walls failing · 9 race, medals, editor, sound
 - High scores per map by world, country, region, city and platform (robert, Dec 27): a run is fixed-step and gives the same
   result from the same inputs, so a result can be sent as level id + level version + platform + the tilt inputs, replayed
   and checked on a server, and shown as a ghost. Nothing in rules/ may read the clock, the screen or random numbers.
+  `rules/record.js` is that record: tilt per step, real time per frame (slowed play shows), room for the raw sensor trace.
 - Hole edges start sharp and wear locally: each hole can carry `edge` (rounding per sector), already read by the rim contact.
