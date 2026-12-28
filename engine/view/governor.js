@@ -5,7 +5,7 @@
 //   - if it cannot hold even that, fewer pixels are drawn per screen point, one step at a time;
 //   - now and then it tries one step back up, and waits twice as long before the next try if that fails.
 // The page's loop asks skip(now) at each screen refresh and tells drawn(now) after each frame it drew. Nothing here knows what is drawn.
-const STEPS = [3, 2.5, 2, 1.6, 1.3, 1];
+const STEPS = [3, 2.5, 2, 1.6]; /* no lower: on covered boards only about a quarter of the cost is pixels (Mac split on 1507), and at 1 pixel a point the phone still could not hold 30 while the picture went soft (robert's bench 1510) */
 export function makeGovernor(stage, opt = {}) {
   const say = opt.say || (() => {}); let pace = 1, lastNow = 0, span = 16.7, bad = 0, good = 0, wait = 20000, tryAt = 0, trial = null, top = 9;
   const pxMax = () => Math.min(stage.pxFull(), top), step = (d) => { const cur = stage.px, i = STEPS.findIndex((s) => s <= cur + 1e-3), j = Math.max(0, Math.min(STEPS.length - 1, (i < 0 ? STEPS.length - 1 : i) + d)); let p = Math.min(STEPS[j], stage.pxFull()); if (p === cur) return false; stage.setPx(p); return true; };
