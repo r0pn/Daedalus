@@ -48,6 +48,7 @@ function makeSheet(W, H) {
       tx[q + 2] = Math.max(0, Math.min(255, 128 + vx)); tx[q + 3] = Math.max(0, Math.min(255, 128 + vz)); }
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; if (M[n] !== 1) continue; let m = 0; for (const k of [n - 1, n + 1, n - NX, n + NX]) if (M[k] !== 1) m = Math.max(m, tx[k * 4]); tx[n * 4] = m; } /* walls and holes: the depth of the water touching them, so the sheet meets a wall face, not a 1 mm stair */
     tex.needsUpdate = true; };
+  O.Wt = Wt;
   return O;
 }
 
@@ -61,7 +62,10 @@ export function makeWater(board, pool) {
   O.rebed = ((f) => () => f(bed))(O.rebed);
   O.depthAt = (x, z) => O.depth(x, z);
   let row = 0;
-  O.step = (dt, sx, sz, ball, t) => { O.gx = sx; O.gz = sz; if (L) for (let k = 0; k < 6; k++, row = (row + 1) % O.NZ) for (let i = 0; i < O.NX; i++) O.B[row * O.NX + i] = bed(O.X(i), O.Z(row)); /* the bed follows the layer: six rows a step, the whole board in 0.4 s, so no single step pays for it all */ O.rainK = rain ? Math.min(1, Math.max(0, (t - 3) / 40)) : 0; O.rain = rain * O.rainK; if (L && rain) L.rain = O.rainK; /* a few drops about 3 s into the run, heavier over about 40 s; it soaks the layer at the same pace */ if (ball && ball.contact && !ball.hole) O.push(ball.p.x, ball.p.z, ball.v.x, ball.v.z, ball.r * 1.3); /* the ball shoves the water ahead and aside */ if (O.spills.length > 36) O.spills.length = 0; /* the picture empties this list as it draws the drops; with no picture it is emptied here */ const n0 = O.spills.length; O.tick(dt); for (let i = n0 + 2; i < O.spills.length; i += 4) O.drained += O.spills[i]; };
+  O.step = (dt, sx, sz, ball, t) => { O.gx = sx; O.gz = sz; if (L) for (let k = 0; k < 6; k++, row = (row + 1) % O.NZ) for (let i = 0; i < O.NX; i++) O.B[row * O.NX + i] = bed(O.X(i), O.Z(row)); /* the bed follows the layer: six rows a step, the whole board in 0.4 s, so no single step pays for it all */ O.t = t; O.rainK = rain ? Math.min(1, Math.max(0, (t + O.age - 3) / 40)) : 0; O.rain = rain * O.rainK; if (L && rain) L.rain = O.rainK; /* a few drops about 3 s into the run, heavier over about 40 s; it soaks the layer at the same pace */ if (ball && ball.contact && !ball.hole) O.push(ball.p.x, ball.p.z, ball.v.x, ball.v.z, ball.r * 1.3); /* the ball shoves the water ahead and aside */ if (O.spills.length > 36) O.spills.length = 0; /* the picture empties this list as it draws the drops; with no picture it is emptied here */ const n0 = O.spills.length; O.tick(dt); for (let i = n0 + 2; i < O.spills.length; i += 4) O.drained += O.spills[i]; };
   O.volume = () => O.vol;
+  // a new try in the same weather: the board is as wet as it was and the rain goes on as it was (it did dry in an instant and the rain started over: the bright frame at each retry, benchmark thread Dec 28)
+  O.age = 0; O.t = 0; O.get = () => ({ D: O.D.slice(), W: O.Wt.slice(), age: O.age + O.t });
+  O.set = (m) => { if (!m || m.D.length !== O.N) return; O.D.set(m.D); O.Wt.set(m.W); O.age = m.age; O.tick(0); };
   return O;
 }

@@ -59,7 +59,7 @@ function frame(now) {
 await load(at);
 // for tests and the Mac check: step and draw by hand
 // A new try on the same board: the wood keeps its rub, marks and worn hole edges, the ground keeps the last try's ruts by its matter.
-function again() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(), ground = run.board.loose && run.board.loose.get(); reset(run); run.board.rims.set(rims); if (ground && run.board.loose) run.board.loose.set(ground); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); }
+function again() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(), ground = run.board.loose && run.board.loose.get(), wetness = run.board.water && run.board.water.get && run.board.water.get(); reset(run); if (wetness && run.board.water && run.board.water.set) run.board.water.set(wetness); run.board.rims.set(rims); if (ground && run.board.loose) run.board.loose.set(ground); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); }
 window.D = { again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
 if (Q.has('auto')) window.D.start();
 requestAnimationFrame(frame);
