@@ -79,7 +79,7 @@ export async function makeBoardView(scene, board) {
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n{ vec3 fnw = normalize(cross(dFdx(vBncP), dFdy(vBncP))); float sd = 1. - smoothstep(.3, .8, abs(fnw.y)); irradiance += uFlB * sd * mix(1., .6, clamp(vBncP.y / ${BOX.wallH.toFixed(1)}, 0., 1.)); }`); };
     wallMat.customProgramCacheKey = () => key + '|bounce'; wallMat.needsUpdate = true; }
   cloudy(floorMat); cloudy(wallMat);
-  const wallView = makeWallView(wallMat, await tex('walnutCol', true), await tex('walnutBump'), BOX.wallH), wallRain = !!(WEATHER[board.level.weather] && WEATHER[board.level.weather].rain); /* the walls' own wood, wet when it rains */ /* and where the ball has rubbed it */
+  const wallView = makeWallView(wallMat, await tex('walnutCol', true), await tex('walnutBump'), BOX.wallH), wallRain = !!(WEATHER[board.level.weather] && WEATHER[board.level.weather].rain); wallView.grey((WEATHER[board.level.weather] && WEATHER[board.level.weather].greyWood) || 0); /* the walls' own wood, wet when it rains */ /* and where the ball has rubbed it */
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();
   for (const h of board.holes) { const p = new THREE.Path(), n = 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + h.r * Math.cos(a), y = -h.z + h.r * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }

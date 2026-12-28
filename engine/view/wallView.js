@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { NOISE } from './patch.js';
 export function makeWallView(wallMat, walnut, relief, wallH) { wallMat.bumpMap = null; /* the walnut's own relief replaces the plain wood bump */
-  const U = { uWal: { value: walnut }, uWalB: { value: relief }, uWlRain: { value: new THREE.Vector2() } }, before = wallMat.onBeforeCompile, key = wallMat.customProgramCacheKey ? wallMat.customProgramCacheKey() : '';
+  const U = { uWal: { value: walnut }, uWalB: { value: relief }, uWlRain: { value: new THREE.Vector2() }, uWlGrey: { value: 0 } }, before = wallMat.onBeforeCompile, key = wallMat.customProgramCacheKey ? wallMat.customProgramCacheKey() : '';
   wallMat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aAx; varying float vAx; varying vec3 vWlP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWlP = (modelMatrix * vec4(transformed, 1.)).xyz; vAx = aAx;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAx; varying vec3 vWlP; uniform sampler2D uWal, uWalB; uniform vec2 uWlRain; float gWlW = 0., gWlH = 0.;\n' + (sh.fragmentShader.includes('float n2(vec2') ? '' : NOISE))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAx; varying vec3 vWlP; uniform sampler2D uWal, uWalB; uniform vec2 uWlRain; uniform float uWlGrey; float gWlW = 0., gWlH = 0.;\n' + (sh.fragmentShader.includes('float n2(vec2') ? '' : NOISE))
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 p = vWlP; float along = vAx > .5 ? p.x : p.z; vec3 fn = normalize(cross(dFdx(vWlP), dFdy(vWlP))); float topf = smoothstep(.5, .85, abs(fn.y));
         vec2 wu = vec2(along, abs(fn.y) > .7 ? (vAx > .5 ? p.z : p.x) : p.y) / 48.; /* one projection per face (top, sides) */
@@ -21,9 +21,10 @@ export function makeWallView(wallMat, walnut, relief, wallH) { wallMat.bumpMap =
           float col = n2(vec2(along * .9, 3.7)) * .55 + n2(vec2(along * 2.7, 9.1)) * .45, run = smoothstep(.42, .62, col) * (.55 + .45 * smoothstep(.3, .7, n2(vec2(along * 2.7, p.y * .35 + uWlRain.y * .9)))), dn = mix(1., clamp(p.y / ${wallH.toFixed(1)}, 0., 1.), .45);
           float film = smoothstep(.3, .65, n2(p.xz * .3 + 4.) * .6 + n2(p.xz * .9) * .4), wet = soak * mix((.68 + .32 * run) * dn + .12, .75 + .25 * film, topf);
           float lum = dot(c, vec3(.3, .55, .15)); c = mix(c, max(vec3(0.), mix(vec3(lum), c, 1.12)) * vec3(.5, .5, .53), wet * .9); gWlW = soak * mix(.25 + .75 * run, .5 + .5 * film, topf); hh *= 1. - .8 * gWlW; /* the film fills the grain: no bump under it */ } /* wet wood: water fills the pores, less light scatters back */
+        if (uWlGrey > 0.) { float gl = dot(c, vec3(.3, .55, .15)); c = mix(c, vec3(gl) * vec3(.82, .85, .88), uWlGrey * (.7 + .3 * n2(vec2(along * .4, p.y * .5 + 2.)))); } /* weathered wood: long rain has greyed it (a weather's greyWood; robert Dec 28: 'the wood in this level can look more greyish too, to add sadness') */
         gWlH = hh; diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumpN(normal, -vViewPosition, gWlH, .05);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .2, gWlW * .9);'); };
   wallMat.customProgramCacheKey = () => key + '|wall'; wallMat.needsUpdate = true;
-  return { rain(on, t) { U.uWlRain.value.set(on ? 1 : 0, t); } };
+  return { rain(on, t) { U.uWlRain.value.set(on ? 1 : 0, t); }, grey(k) { U.uWlGrey.value = k; } };
 }
