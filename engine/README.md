@@ -31,6 +31,6 @@ Feel checks against the frozen game: `node tests/compare-old.cjs <old build> <ne
 8. No file over 600 lines.
 
 ## Build order
-1 core (done: daedalus-1227-1624) · 2 boards from data (done with 1) · 3 light + weather recipes (light part done) ·
+1 core (done: daedalus-1227-1624) · 2 boards from data (done with 1) · 3 light + six weather light recipes, contact shade (done: daedalus-1227-1913) ·
 4 ground map + loose matter · 5 wear, damage, board memory · 6 the act slot · 7 live ball size · 8 several floors,
 sand over walls, walls failing · 9 race, medals, editor, sound

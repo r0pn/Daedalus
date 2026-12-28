@@ -33,7 +33,7 @@ export function makeStage(el) {
   st.setWeather = async (name, floorColor = [0.36, 0.31, 0.25]) => {
     const w = WEATHER[name]; if (!w) throw new Error('unknown weather: ' + name);
     sun.color.setRGB(w.sun[0], w.sun[1], w.sun[2]); sun.intensity = w.sunPower; sun.shadow.radius = w.soft * 0.35;
-    sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]).multiplyScalar(1 / Math.max(...w.skyCol)); sky.groundColor.setRGB(floorColor[0], floorColor[1], floorColor[2]); sky.intensity = w.skyPower;
+    sky.color.setRGB(w.skyCol[0], w.skyCol[1], w.skyCol[2]); renderer.toneMappingExposure = 0.82 * w.expo; sky.groundColor.setRGB(floorColor[0], floorColor[1], floorColor[2]); sky.intensity = w.skyPower;
     // the metal reflects the sky above and the board below
     const img = await loadImage(SKY[name]), c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d');
     g.drawImage(img, 0, 0, 1024, 256); g.fillStyle = `rgb(${floorColor.map((v) => Math.round(255 * Math.pow(v, 1 / 2.2))).join(',')})`; g.fillRect(0, 256, 1024, 256);

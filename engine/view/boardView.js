@@ -22,10 +22,27 @@ function boxGeo(w, h, d, s = 1 / 60) {
   return g;
 }
 
+// Contact shade: how much of the sky each spot of the floor loses to the walls beside it. Worked out from the board's
+// own walls, so every board gets it the same way. It dims sky light only; the sun's shadow is the sun's business.
+function contactShade(board) {
+  const { W, H, walls } = board, k = 2, w = Math.round(W * k), h = Math.round(H * k), c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'), im = g.createImageData(w, h);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = -W / 2 + (i + 0.5) / k, z = -H / 2 + (j + 0.5) / k; let a = 1;
+    for (const r of walls) { const d = Math.hypot(x - Math.max(r.x0, Math.min(r.x1, x)), z - Math.max(r.z0, Math.min(r.z1, z))); if (d < 12) a *= 1 - 0.45 * Math.exp(-d / 2.6); }
+    const v = Math.round(255 * a), o = (j * w + i) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.flipY = true; return t;
+}
+// the edge of the plywood seen inside a hole: thin layers, light and dark
+function plyEdge() {
+  const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'); const cols = ['#c9a878', '#8f6d47', '#c2a070', '#86633f', '#c6a575', '#8a6843', '#bf9c6c'];
+  cols.forEach((col, i) => { g.fillStyle = col; g.fillRect(0, Math.round(i * 64 / cols.length), 4, Math.ceil(64 / cols.length)); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 export async function makeBoardView(scene, board) {
   const group = new THREE.Group(); scene.add(group);
   const { W, H } = board, T = BOX.wallT, floorMat = await material(board.floorName), wallMat = await material(board.walls[0].mat), ballMat = await material(board.ball.mat);
-  ballMat.envMapIntensity = 1.6;
+  ballMat.envMapIntensity = 1.6; const shade = contactShade(board); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1;
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();
   for (const h of board.holes) { const p = new THREE.Path(), n = 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + h.r * Math.cos(a), y = -h.z + h.r * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
@@ -33,7 +50,7 @@ export async function makeBoardView(scene, board) {
   { const p = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, 0.5 - p.getZ(i) / H); }
   const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = true; floor.castShadow = true; floor.name = 'floor'; group.add(floor);
   // each hole: the plywood edge you see into, and a brass ring round the finish
-  const ply = new THREE.MeshStandardMaterial({ color: 0x8a6a48, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
+  const plyTex = plyEdge(), ply = new THREE.MeshStandardMaterial({ map: plyTex, roughness: 0.8, side: THREE.BackSide }), dark = new THREE.MeshBasicMaterial({ color: 0x050302 });
   for (const h of board.holes) {
     const sl = new THREE.Mesh(new THREE.CylinderGeometry(h.r, h.r, board.floorT, 64, 1, true), ply); sl.position.set(h.x, -board.floorT / 2, h.z); sl.receiveShadow = true; group.add(sl);
     if (h.end) { const ring = new THREE.Mesh(new THREE.RingGeometry(h.r, h.r + 1.1, 48), new THREE.MeshStandardMaterial({ color: 0xe0a83c, metalness: 1, roughness: 0.3, envMapIntensity: 2.2 })); ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.04, h.z); ring.receiveShadow = true; group.add(ring); }
@@ -45,5 +62,5 @@ export async function makeBoardView(scene, board) {
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 40), ballMat); ball.castShadow = true; ball.receiveShadow = true; group.add(ball);
   return { group,
     sync(run) { const b = run.ball; ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
-    clear() { scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, dark]) m.dispose(); } };
+    clear() { scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, dark, shade, plyTex]) m.dispose(); } };
 }
