@@ -1,0 +1,13 @@
+{
+  "appId": "org.daedalus.game",
+  "appName": "Daedalus",
+  "webDir": "www",
+  "backgroundColor": "#0d0906",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false,
+    "backgroundColor": "#0d0906",
+    "preferredContentMode": "mobile"
+  }
+}

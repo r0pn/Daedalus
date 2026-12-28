@@ -1,0 +1,91 @@
+# iPhone app shell (app/): build check on every push that touches it, and a TestFlight upload you start by hand.
+# The check needs nothing from anyone: it builds the engine, wraps it, compiles the app for the iPhone simulator,
+# opens it in a simulated iPhone and keeps a screenshot (Actions run page -> Artifacts).
+# The upload job stays off until the four APPLE_* secrets below exist (Settings -> Secrets and variables -> Actions).
+name: iPhone app
+
+on:
+  push:
+    paths: ['app/**', 'engine/**', '.github/workflows/ios-app.yml']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: 'Also sign and upload to TestFlight (needs the APPLE_* secrets)'
+        type: boolean
+        default: false
+
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Newest Xcode
+        run: |
+          X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); echo "using $X"; sudo xcode-select -s "$X"; xcodebuild -version
+      - name: Build the game and wrap it
+        run: |
+          bash engine/tools/build.sh
+          cd app && npm ci && node tools/wrap.mjs && npx cap sync ios
+      - name: Check the wrapped page (fake iPhone bridge)
+        continue-on-error: true   # also run in the cloud session; a browser quirk on the Mac runner must not hide the compile result
+        run: |
+          cd app && npm i --no-save playwright@1 && npx playwright install chromium && node tools/check.cjs
+      - name: Compile for the simulator
+        run: |
+          cd app/ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -40
+      - name: Open it in a simulated iPhone and take a screenshot
+        run: |
+          APP=$(find app/ios/App/build -name App.app -path '*iphonesimulator*' | head -1)
+          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; c=[x for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone') and 'Pro' in x['name']]; print(c[-1]['udid'])")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"; xcrun simctl launch "$DEV" org.daedalus.game
+          sleep 25; mkdir -p shots; xcrun simctl io "$DEV" screenshot shots/launch.png
+          xcrun simctl spawn "$DEV" log show --last 2m --predicate 'process == "App"' --style compact > shots/app-log.txt || true
+          grep -i "error\|fatal\|crash" shots/app-log.txt | head -20 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: simulator-shot, path: shots/ }
+
+  testflight:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && inputs.testflight
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      # App Store Connect API key (Users and Access -> Integrations -> Keys) and the developer team id
+      APPLE_KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+      APPLE_ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+      APPLE_KEY_P8: ${{ secrets.APPLE_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Secrets present?
+        run: |
+          for v in APPLE_KEY_ID APPLE_ISSUER_ID APPLE_KEY_P8 APPLE_TEAM_ID; do [ -n "${!v}" ] || { echo "missing secret $v"; exit 1; }; done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$X"
+      - name: Build, wrap, sync
+        run: |
+          bash engine/tools/build.sh
+          cd app && npm ci && node tools/wrap.mjs && npx cap sync ios
+      - name: Archive (Xcode signs with the API key, cloud-managed certificate)
+        run: |
+          mkdir -p ~/private_keys; echo "$APPLE_KEY_P8" > ~/private_keys/AuthKey_$APPLE_KEY_ID.p8
+          cd app/ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic \
+            -allowProvisioningUpdates -authenticationKeyPath ~/private_keys/AuthKey_$APPLE_KEY_ID.p8 \
+            -authenticationKeyID $APPLE_KEY_ID -authenticationKeyIssuerID $APPLE_ISSUER_ID archive | tail -40
+      - name: Upload to TestFlight
+        run: |
+          cd app/ios/App
+          xcodebuild -exportArchive -archivePath build/App.xcarchive -exportPath build/export \
+            -exportOptionsPlist ../../tools/ExportOptions.plist -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_$APPLE_KEY_ID.p8 \
+            -authenticationKeyID $APPLE_KEY_ID -authenticationKeyIssuerID $APPLE_ISSUER_ID | tail -40
