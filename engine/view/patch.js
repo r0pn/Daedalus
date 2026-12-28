@@ -16,6 +16,9 @@ vec3 bumpN(vec3 N, vec3 pos, float h, float k){ vec3 sx = dFdx(pos), sy = dFdy(p
   float det = dot(sx, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * k; vec3 r = abs(det) * N - g; /* grazing views give a zero vector: keep the plain normal (a NaN here blew the ball reflection) */ return dot(r, r) > 1e-14 && dot(r, N) > 0. ? normalize(r) : N; }
 `;
 import { CLOUD } from './cloudShade.js';
+// The mirror picture is taken from one place (the ball). A point elsewhere corrects its reflection by where its ray leaves the box
+// (box-projected cube map), so walls and rim sit where they are, for the ball that has rolled on and for wet ground anywhere on the board.
+export const BXFIX = 'uniform vec4 uBxC; uniform vec3 uBxH; vec3 bxFix(vec3 v, vec3 p) { if (uBxC.w < .5) return v; vec3 n = normalize(v); n += 1e-5 * (step(0., n) * 2. - 1.); vec3 hi = uBxH, lo = vec3(-uBxH.x, 0., -uBxH.z), m = max((hi - p) / n, (lo - p) / n); return normalize(p + n * min(min(m.x, m.y), m.z) - uBxC.xyz); }';
 export function patch(mat, key, uniforms, vtx, frag) { // MeshStandardMaterial + world position + custom colour/normal code
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms); sh.uniforms.uCloud = CLOUD; /* broken cloud over the sun, view/cloudShade.js */
