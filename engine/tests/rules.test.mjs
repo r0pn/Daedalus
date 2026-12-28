@@ -1,6 +1,6 @@
 // Checks every build must pass, run without a screen: node tests/rules.test.mjs
 import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
-import { makeRun, start, tick, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
+import { makeRun, reset, start, tick, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
 import { G, MAT } from '../core/materials.js';
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const open = { id: 't', name: 't', floor: 'birch', weather: 'dawn', start: [0, -60], end: [25, 62, 7], walls: [], holes: [] };
@@ -128,5 +128,10 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(ls > 1.15 && lm > 1.05 && ld > 1.02 && ls > lm && lm > ld, `ground memory: a second pass down the same lane goes further than the first in the same time: snow x${ls.toFixed(2)}, mud x${lm.toFixed(2)}, sand x${ld.toFixed(2)}`);
   ok(sn[0] > 0.3 && Math.abs(sn[1] - sn[0]) < 0.02 && sd[1] > sd[0] * 0.6 && sd[1] < sd[0] * 0.8 && md[1] > md[0] * 0.8 && md[1] < md[0] * 0.9 && sn[2] === 0,
     `ground memory: a rut ${sn[0].toFixed(2)} mm deep in snow is kept whole (${sn[1].toFixed(2)}), in mud most (${md[0].toFixed(2)} -> ${md[1].toFixed(2)}), in sand two thirds (${sd[0].toFixed(2)} -> ${sd[1].toFixed(2)}); a new run is fresh`);
+}
+{ // 17 a new try lays the first pour back instead of pouring again: the ground must be the very same, and the dice too
+  const lv = { ...open, cover: { mat: 'sand' }, start: [0, -40], end: [25, 62, 6.3], walls: [] }, a = makeRun(lv), S0 = a.board.loose.S.slice(), K0 = a.board.loose.K.slice(); start(a); for (let i = 0; i < 240; i++) tick(a, 0, 0.07); const z1 = a.ball.p.z, v1 = a.board.loose.volume();
+  reset(a); let same = !!a.board.pour; for (let q = 0; q < S0.length; q++) if (a.board.loose.S[q] !== S0[q] || a.board.loose.K[q] !== K0[q]) same = false; start(a); for (let i = 0; i < 240; i++) tick(a, 0, 0.07);
+  ok(same && a.ball.p.z === z1 && a.board.loose.volume() === v1, `retry: the first pour is laid back unchanged and the same roll ends at the same place (${z1.toFixed(3)} mm)`);
 }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

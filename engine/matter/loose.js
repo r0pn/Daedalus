@@ -51,6 +51,8 @@ function makeGrid(W, H, R, seed) {
   O.setup = (kind, zones, holes, walls, saved, hAt, opt = {}) => { PDc.fill(-1); pudH = (holes || []).slice();
     O.drop(); O.on = kind in KIND; if (!O.on) return; O.nh = holes.length;
     const k0 = KIND[kind]; O.cap = LOOSE_MATS[k0].depth * (k0 === 0 ? opt.depthK || 1 : 1) * 1.35;
+    const kept = opt.pour && opt.pour.M.length === NN && opt.pour; /* a new try on the same board: the first pour is laid back as it fell, not poured again (pouring took 50 to 70 ms, a hitch at every retry) */
+    if (kept) { S.set(kept.S); K.set(kept.K); M.set(kept.M); X.set(kept.X); MB.set(kept.MB); P.fill(0); D.fill(0); } else {
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i, x = (i + 0.5) * h - W / 2, z = (j + 0.5) * h - H / 2; let k = k0;
       for (const zn of zones) if (zn.k in KIND && (x - zn.x) ** 2 + (z - zn.z) ** 2 < (zn.r * (0.85 + 0.3 * vn(x * 0.15 + 3, z * 0.15, 5))) ** 2) k = KIND[zn.k];
       M[q] = k; let x0 = 0; for (const o of holes) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r - 0.3) ** 2) x0 = 1; /* the cut itself is per pixel */ for (const w of walls) if (x > w[0] - 0.5 && x < w[1] + 0.5 && z > w[2] - 0.5 && z < w[3] + 0.5) x0 = 1;
@@ -67,6 +69,7 @@ function makeGrid(W, H, R, seed) {
         for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let sum = 0, c = 0; for (let o = -r; o <= r; o += 2) { const ii = pass ? i : Math.max(0, Math.min(NX - 1, i + o)), jj = pass ? Math.max(0, Math.min(NZ - 1, j + o)) : j; sum += A[jj * NX + ii]; c++; } Bo[j * NX + i] = sum / c; } }
       for (let q = 0; q < NN; q++) K[q] = Math.min(S[q], Math.max(LOOSE_MATS[M[q]].film, K[q])); }
     { const r = 3; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let sum = 0, c = 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const ii = Math.max(0, Math.min(NX - 1, i + a)), jj = Math.max(0, Math.min(NZ - 1, j + b)); sum += M[jj * NX + ii]; c++; } MB[j * NX + i] = sum / c; } }
+    if (opt.keep) opt.keep({ S: S.slice(), K: K.slice(), M: M.slice(), X: X.slice(), MB: MB.slice() }); }
     if (saved) O.decode(saved);
     O.rims = holes.map((o, n) => { const L = [], r0 = o.r - 0.3, r1 = o.r + 0.9; if (o.end) return L; /* the end hole stays clean: the goal never swallows the board */
       for (let j = Math.floor(cj(o.z - r1)); j <= Math.ceil(cj(o.z + r1)); j++) for (let i = Math.floor(ci(o.x - r1)); i <= Math.ceil(ci(o.x + r1)); i++) { if (i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const q = j * NX + i; if (X[q]) continue;
@@ -159,7 +162,8 @@ function makeGrid(W, H, R, seed) {
 const NAMES = ['snow', 'mud', 'sand'], LANE = NAMES.map((n) => ({ ...MAT[n], dragQ: 0, ...MAT[MAT[n].packed] })), EASE = { snow: [0.7, 0.5], mud: [0.95, 0.9], sand: [1, 1] }, OLD_LANE = NAMES.map((n, i) => ({ ...LANE[i], roll: LANE[i].roll * EASE[n][0], drag: LANE[i].drag * EASE[n][1] })), /* an old lane: roll and drag eased by matter. Snow packs to a hard fast track (strongest memory), mud keeps a slick rut, sand barely firms up */ R0 = 5.6; /* LANE: a pressed trail is the same matter, rolling easier */ // the layer is tuned to the standard ball
 export function makeLoose(board, cover) {
   const O = makeGrid(board.W, board.H, R0, 20261227);
-  O.setup(cover.mat, [], board.holes, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), null, null, {});
+  const key = cover.mat + '/' + (cover.depth || ''), had = board.pour && board.pour.key === key ? board.pour : null; /* the board keeps its first pour for the next tries */
+  O.setup(cover.mat, [], board.holes, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), null, null, { pour: had, keep: had ? null : (p) => { p.key = key; board.pour = p; } });
   let n = 0;
   O.supportAt = (x, z) => O.support(x, z) - R0;       // the ground's height under a ball here (it rests on the packed floor)
   O.depthAt = O.topAt = (x, z) => O.top(x, z);         // the surface's height
