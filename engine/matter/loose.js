@@ -38,6 +38,10 @@ export function makeLoose(board, cover) {
     return n > 1e-6 ? s / n : 0; };
   L.depthAt = (x, z) => smooth(h, x, z);     // how deep the matter lies here, mm
   L.packAt = (x, z) => smooth(pack, x, z);   // how pressed it is here, 0..1
+  // top and pack at once for the picture (out[0], out[1]): one pass over the same 16 cells
+  L.sample = (x, z, out) => { const fi = ci(x), fj = cj(z), i0 = Math.floor(fi), j0 = Math.floor(fj), c = j0 * NX + i0;
+    if (i0 >= 0 && j0 >= 0 && i0 < NX && j0 < NZ && !nearWall[c]) { wts(fi - i0, wx); wts(fj - j0, wz); let s = 0, p = 0; for (let b = 0, q = c - NX - 1; b < 4; b++, q += NX) { s += wz[b] * (wx[0] * h[q] + wx[1] * h[q + 1] + wx[2] * h[q + 2] + wx[3] * h[q + 3]); p += wz[b] * (wx[0] * pack[q] + wx[1] * pack[q + 1] + wx[2] * pack[q + 2] + wx[3] * pack[q + 3]); } out[0] = s; out[1] = p; }
+    else { out[0] = L.topAt(x, z); out[1] = smooth(pack, x, z); } };
   // the top of the matter as the eye sees it: on the floor, or lying on top of a wall it has climbed
   L.topAt = (x, z) => { const q = Math.max(0, Math.min(NZ - 1, Math.round(cj(z)))) * NX + Math.max(0, Math.min(NX - 1, Math.round(ci(x)))); return kind[q] === 1 && h[q] > 0.01 ? base[q] + h[q] : smooth(h, x, z); };
   // what the ball rolls on here: fresh matter, its packed trail, or (null) the bare floor where the layer is gone
@@ -82,7 +86,7 @@ export function makeLoose(board, cover) {
         if (i + 1 < NX) moved += give(q, q + 1, 1, lx); if (j + 1 < NZ) moved += give(q, q + NX, 1, lz);
         if (i + 1 < NX && j + 1 < NZ) moved += give(q, q + NX + 1, D, lx + lz); if (i > 0 && j + 1 < NZ) moved += give(q, q + NX - 1, D, lz - lx); // diagonals too, so a heap is round and not a diamond
         if (k && !kind[q]) { if (i + 1 < NX && !kind[q + 1]) { const f = k * (h[q] - h[q + 1]) * 0.5; h[q] -= f; h[q + 1] += f; moved += Math.abs(f) * 0.2; } if (j + 1 < NZ && !kind[q + NX]) { const f = k * (h[q] - h[q + NX]) * 0.5; h[q] -= f; h[q + NX] += f; moved += Math.abs(f) * 0.2; } } } // mud creeps flat, never through walls or into holes
-      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, moved < 0.05 && ((count + t) & 7) !== 0); } /* a slow creep is redrawn every eighth step, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; }
+      if (moved > 1e-3) { all += moved; wake(i0 - 1, i1 + 1, j0 - 1, j1 + 1, true); if (moved >= 0.05 || ((count + t) & 7) === 0) { seen[t] = 1; L.tiles.any = true; } } /* neighbours are woken, only this tile is redrawn (the picture redraws a margin round it);  a slow creep is redrawn every eighth step, each tile on its own turn */ else if (--tile[t] === 0) L.dirty--; }
     return all; };
 
   // pour more matter at a spot (a hole pouring from above, a flood): mm3 spread over a small disc. It slides from there by the same rule.

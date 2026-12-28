@@ -10,6 +10,8 @@ import { G } from '../core/materials.js';
 export const WCELL = 1.5;        // mm per cell
 const FILM = 0.04;               // mm that clings to the floor
 const HOLD = 1.6;                // mm of water a hole's edge holds back by surface tension; deeper water goes over it
+const SPILL = 8;                 // mm/s: how fast water goes over a hole's edge once it stands deeper than that
+const CREEP = 0.25;              // mm/s: slower than this the water is pinned where it is (it does not creep for ever)
 const VMAX = 0.5 * WCELL * 120;  // no water crosses more than half a cell in one small step
 const DT = 1 / 120;              // its own small step, for a steady wave
 
@@ -23,27 +25,28 @@ export function makeWater(board, pool) {
   A.volume = () => { let s = 0; for (let q = 0; q < N; q++) s += w[q]; return s * WCELL * WCELL; }; A.poured = A.volume();
   // how deep the water stands here (smooth between cells); read by the ball and by the picture
   A.depthAt = (x, z) => { const fi = Math.max(0, Math.min(NX - 1.001, ci(x))), fj = Math.max(0, Math.min(NZ - 1.001, cj(z))), i = fi | 0, j = fj | 0, a = fi - i, b = fj - j, q = j * NX + i;
-    return (w[q] * (1 - a) + w[q + 1] * a) * (1 - b) + (w[q + NX] * (1 - a) + w[q + NX + 1] * a) * b; };
+    const k0 = kind[q] === 1 ? 0 : (1 - a) * (1 - b), k1 = kind[q + 1] === 1 ? 0 : a * (1 - b), k2 = kind[q + NX] === 1 ? 0 : (1 - a) * b, k3 = kind[q + NX + 1] === 1 ? 0 : a * b, n = k0 + k1 + k2 + k3; // a wall holds no water: it is left out, so the sheet stands full height against it
+    return n > 1e-6 ? (w[q] * k0 + w[q + 1] * k1 + w[q + NX] * k2 + w[q + NX + 1] * k3) / n : 0; };
   A.pour = (x, z, mm3) => { const q = Math.max(0, Math.min(NZ - 1, Math.round(cj(z)))) * NX + Math.max(0, Math.min(NX - 1, Math.round(ci(x)))); if (kind[q]) return; w[q] += mm3 / (WCELL * WCELL); A.poured += mm3; A.still = false; };
 
   // one small step. gx, gz: the pull along the board from its tilt (mm/s2); gy: the pull into the board
   const sub = (gx, gz, gy) => { let moving = 0;
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i; if (kind[q] === 1) { ux[q] = uz[q] = 0; continue; }
       if (i + 1 < NX && kind[q + 1] !== 1) { const a = kind[q] === 2 ? -1 : w[q], b = kind[q + 1] === 2 ? -1 : w[q + 1], d = Math.max(a, b); // a hole is lower than any water
-        if (d <= FILM || ((a < 0 || b < 0) && d < HOLD)) ux[q] = 0; else { ux[q] += DT * (gy * (a - b) / WCELL + gx); ux[q] /= 1 + DT * (4 + 6 / (d * d)); if (ux[q] > VMAX) ux[q] = VMAX; else if (ux[q] < -VMAX) ux[q] = -VMAX; } } else ux[q] = 0; // thin water drags on the floor
+        if (d <= FILM || ((a < 0 || b < 0) && d < HOLD)) ux[q] = 0; else if (a < 0 || b < 0) ux[q] = a < 0 ? -SPILL : SPILL; else { ux[q] += DT * (gy * (a - b) / WCELL + gx); ux[q] /= 1 + DT * (4 + 6 / (d * d) + (Math.abs(ux[q]) < 0.6 ? 20 : 0)); if (ux[q] > VMAX) ux[q] = VMAX; else if (ux[q] < -VMAX) ux[q] = -VMAX; else if (ux[q] < CREEP && ux[q] > -CREEP) ux[q] = 0; } } else ux[q] = 0; // thin water drags on the floor
       if (j + 1 < NZ && kind[q + NX] !== 1) { const a = kind[q] === 2 ? -1 : w[q], b = kind[q + NX] === 2 ? -1 : w[q + NX], d = Math.max(a, b);
-        if (d <= FILM || ((a < 0 || b < 0) && d < HOLD)) uz[q] = 0; else { uz[q] += DT * (gy * (a - b) / WCELL + gz); uz[q] /= 1 + DT * (4 + 6 / (d * d)); if (uz[q] > VMAX) uz[q] = VMAX; else if (uz[q] < -VMAX) uz[q] = -VMAX; } } else uz[q] = 0; }
+        if (d <= FILM || ((a < 0 || b < 0) && d < HOLD)) uz[q] = 0; else if (a < 0 || b < 0) uz[q] = a < 0 ? -SPILL : SPILL; else { uz[q] += DT * (gy * (a - b) / WCELL + gz); uz[q] /= 1 + DT * (4 + 6 / (d * d) + (Math.abs(uz[q]) < 0.6 ? 20 : 0)); if (uz[q] > VMAX) uz[q] = VMAX; else if (uz[q] < -VMAX) uz[q] = -VMAX; else if (uz[q] < CREEP && uz[q] > -CREEP) uz[q] = 0; } } else uz[q] = 0; }
     // what each cell wants to give away; never more than it holds above its film
     out.fill(0); for (let q = 0; q < N; q++) { if (ux[q] > 0) out[q] += ux[q]; else if (ux[q] < 0) out[q + 1] -= ux[q]; if (uz[q] > 0) out[q] += uz[q]; else if (uz[q] < 0) out[q + NX] -= uz[q]; }
     const k = DT / WCELL; for (let q = 0; q < N; q++) { const have = Math.max(0, w[q] - FILM), want = out[q] * k * Math.max(w[q], 0); out[q] = want > have && want > 0 ? have / want : 1; }
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i;
-      if (ux[q] > 0) { const m = ux[q] * k * w[q] * out[q]; w[q] -= m; w[q + 1] += m; moving += m; } else if (ux[q] < 0) { const m = -ux[q] * k * w[q + 1] * out[q + 1]; w[q + 1] -= m; w[q] += m; moving += m; }
-      if (uz[q] > 0) { const m = uz[q] * k * w[q] * out[q]; w[q] -= m; w[q + NX] += m; moving += m; } else if (uz[q] < 0) { const m = -uz[q] * k * w[q + NX] * out[q + NX]; w[q + NX] -= m; w[q] += m; moving += m; } }
+      if (ux[q] > 0) { const m = ux[q] * k * w[q] * out[q]; w[q] -= m; w[q + 1] += m; if (m > moving) moving = m; } else if (ux[q] < 0) { const m = -ux[q] * k * w[q + 1] * out[q + 1]; w[q + 1] -= m; w[q] += m; if (m > moving) moving = m; }
+      if (uz[q] > 0) { const m = uz[q] * k * w[q] * out[q]; w[q] -= m; w[q + NX] += m; if (m > moving) moving = m; } else if (uz[q] < 0) { const m = -uz[q] * k * w[q + NX] * out[q + NX]; w[q + NX] -= m; w[q] += m; if (m > moving) moving = m; } }
     for (let q = 0; q < N; q++) if (kind[q] === 2 && w[q] > 0) { A.drained += w[q] * WCELL * WCELL; w[q] = 0; }
     return moving; };
   let lx = 0, lz = 0;
   // dt seconds of flow under this pull. A sheet that has come to rest under an unchanged tilt costs nothing.
-  A.step = (dt, gx, gz, gy) => { if (A.still && Math.abs(gx - lx) + Math.abs(gz - lz) < 2) return; lx = gx; lz = gz; let m = 0; for (let n = Math.max(1, Math.round(dt / DT)); n > 0; n--) m += sub(gx, gz, gy); A.still = m < 0.02; };
+  A.step = (dt, gx, gz, gy) => { if (A.still && Math.abs(gx - lx) + Math.abs(gz - lz) < 2) return; lx = gx; lz = gz; let m = 0; for (let n = Math.max(1, Math.round(dt / DT)); n > 0; n--) m += sub(gx, gz, gy); A.still = m < 3e-4 * Math.max(1, Math.round(dt / DT)); };
   // the ball wades: it drags the water under it along (a wake), and tells how deep it stands in it
   A.wade = (ball) => { const d = A.depthAt(ball.p.x, ball.p.z); if (d <= FILM || ball.p.y - ball.r > d) return 0; const R = ball.r, i0 = Math.max(0, Math.floor(ci(ball.p.x - R))), i1 = Math.min(NX - 2, Math.ceil(ci(ball.p.x + R))), j0 = Math.max(0, Math.floor(cj(ball.p.z - R))), j1 = Math.min(NZ - 2, Math.ceil(cj(ball.p.z + R)));
     if (Math.hypot(ball.v.x, ball.v.z) > 5) { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if ((X(i) - ball.p.x) ** 2 + (Z(j) - ball.p.z) ** 2 > R * R) continue; ux[q] += (ball.v.x - ux[q]) * 0.08; uz[q] += (ball.v.z - uz[q]) * 0.08; } A.still = false; }
