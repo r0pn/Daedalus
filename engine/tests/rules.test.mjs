@@ -51,16 +51,18 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     ok(sum() === sum(), 'ground: the same run moves the same matter (its dice are its own, so records replay)'); }
 }
 
-{ // 8b water: it stays put on a level board, runs to the low side of a tilted one, is held by a hole's edge until it stands deep, and none is lost
-  const lv = { ...open, start: [0, -60], end: [25, 62, 6.3], holes: [[-15, -20, 6.3]], walls: [[-32.5, 0, 20, 23]], water: { depth: 1.2 } }, r = makeRun(lv), A = r.board.water; start(r); r.ball.v.z = 0;
-  const com = () => { let s = 0, m = 0; for (let j = 0; j < A.NZ; j++) for (let i = 0; i < A.NX; i++) { const v = A.w[j * A.NX + i]; s += v * A.Z(j); m += v; } return s / m; };
-  const z0 = com(); drive(r, 0, 0, 2); ok(A.drained === 0 && Math.abs(com() - z0) < 0.01 && A.still, 'water: on a level board it stands still and no hole swallows it (the edges hold 1.2 mm back)');
-  drive(r, 0, 1.5 * Math.PI / 180, 3); const z1 = com(), low = A.depthAt(0, 60), high = A.depthAt(0, -60); ok(z1 > z0 + 8 && low > high + 0.6, `water: tilted 1.5 deg it runs to the low side (${high.toFixed(2)} mm at the high end, ${low.toFixed(2)} mm at the low end)`);
-  drive(r, 0, 0, 0.5); r.ball.v.x = r.ball.v.z = 0; drive(r, 0, 0, 14); ok(A.still, 'water: level again and the ball stopped, it comes to rest within 15 s (a still sheet costs nothing)');
-  drive(r, 0, 5 * Math.PI / 180, 3); const err = A.volume() + A.drained - A.poured; ok(A.drained > 300 && A.drained < A.poured * 0.9 && Math.abs(err) < 1 && Math.max(...A.w) < 14, `water: tilted hard it stands deep at the low end and pours out through the hole there (${A.drained.toFixed(0)} of ${A.poured.toFixed(0)} mm3), all counted (off by ${err.toFixed(2)})`);
-  const dry = makeRun({ ...lv, water: undefined }), wet = makeRun({ ...lv, holes: [], walls: [], water: { depth: 2.5 } }), d2 = makeRun({ ...lv, holes: [], walls: [], water: undefined }); for (const q of [wet, d2]) { start(q); drive(q, 0, 4 * Math.PI / 180, 0.8); }
-  ok(wet.ball.p.z < d2.ball.p.z - 3 && wet.ball.p.z > d2.ball.p.z * 0.4 - 40, `water: wading 2.5 mm of water slows the ball (${(wet.ball.p.z + 60).toFixed(0)} mm rolled against ${(d2.ball.p.z + 60).toFixed(0)} mm dry)`); }
-
+{ // 8b water: the frozen game's rain water. It lies as a film, runs to the low side, a hole's edge holds it back, the ground under it is whatever the ball left, and a run repeats exactly
+  const lv = { ...open, weather: 'rain', start: [0, -60], end: [25, 62, 6.3], holes: [[-15, 20, 6.3]], walls: [[-32.5, 0, -20, -17]] }, k = Math.PI / 180;
+  const com = (A) => { let s = 0, m = 0; for (let j = 0; j < A.NZ; j++) for (let i = 0; i < A.NX; i++) { const v = A.D[j * A.NX + i]; s += v * A.Z(j); m += v; } return s / m; };
+  const hold = (r, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) { tick(r, tx, tz); r.ball.p.x = 20; r.ball.p.z = -60; r.ball.v.x = r.ball.v.z = 0; } }; /* the ball is kept out of the way */
+  let r = makeRun(lv), A = r.board.water; start(r); const z0 = com(A); hold(r, 0, 0, 3);
+  ok(Math.abs(com(A) - z0) < 1.5 && A.drained < 0.5 && A.depthAt(0, 40) > 0.15, `water: rain lays a film that stays put on a level board; the hole's edge holds it back (${A.depthAt(0, 40).toFixed(2)} mm deep, ${A.drained.toFixed(2)} mm lost)`);
+  hold(r, 0, 3 * k, 3); const z1 = com(A), low = A.depthAt(0, 66), high = A.depthAt(0, -66);
+  ok(z1 > z0 + 25 && low > high + 0.3, `water: tilted 3 deg it runs to the low side (centre moved ${(z1 - z0).toFixed(0)} mm; ${high.toFixed(2)} mm at the high end, ${low.toFixed(2)} at the low end)`);
+  ok(r.board.matAt(0, 66).roll === 0.003 && r.board.matAt(0, -66).roll !== 0.003, 'water: the ball feels it only where it stands deeper than 0.15 mm');
+  const v1 = A.vol, r2 = makeRun(lv); start(r2); hold(r2, 0, 0, 3); hold(r2, 0, 3 * k, 3); ok(r2.board.water.vol === v1, 'water: the same run moves the same water (records replay)');
+  const mud = makeRun({ ...lv, holes: [], walls: [], cover: { mat: 'mud' } }), M = mud.board.water; start(mud); const b0 = M.B[70 * M.NX + 32]; drive(mud, 0, 4 * k, 2.5); const zb = mud.ball.p.z; M.rebed();
+  const cell = (Math.round(zb + mud.board.H / 2 - 12)) * M.NX + 32; ok(M.B[cell] < b0 - 0.3, `water on mud: its bed is the mud as the ball left it, so the rut becomes the channel (bed ${(b0 - M.B[cell]).toFixed(2)} mm lower in the rut)`); }
 { // 9 a record plays again exactly: same board + same tilt numbers = same result to the step, on bare wood and on sand
   const { makeRecord, recordTick, stamp, replay, pace } = await import('../rules/record.js'); const { makeBot } = await import('../rules/bot.js');
   for (const L of [BOARDS[2], BOARDS[22]]) { const run = makeRun(L), bot = makeBot(run.board, { speed: 70 }), rec = makeRecord(L, 'test', 'test'); start(run);

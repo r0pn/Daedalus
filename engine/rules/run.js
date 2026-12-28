@@ -16,7 +16,7 @@ export function makeRun(level, aspect) {
   const run = { board, ball: null, state: 'ready', t: 0, acc: 0, tilt: { ax: 0, az: 0 }, up: { x: 0, y: 1, z: 0 }, events: [] };
   reset(run); return run;
 }
-export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; // every run starts on freshly poured ground
+export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; if (run.board.loose && pool && pool.rain) run.board.loose.rain = 1; /* rain soaks the layer: it darkens, and the wet sand stops blowing */ // every run starts on freshly poured ground
   run.ball = makeBall(run.board); run.n = 0; if (run.board.loose) run.ball.p.y = run.board.heightAt(run.ball.p.x, run.ball.p.z, run.ball) + run.ball.r; run.state = 'ready'; run.t = 0; run.acc = 0; run.tilt.ax = 0; run.tilt.az = 0; run.up = { x: 0, y: 1, z: 0 }; run.events.length = 0; }
 export function start(run) { if (run.state === 'ready') run.state = 'play'; }
 
@@ -37,7 +37,7 @@ export function tick(run, tx, tz) {
   if (run.state !== 'play' && run.state !== 'won' && run.state !== 'lost') return;
   const n0 = run.events.length;
   stepBall(run.ball, run.board, { x: G * sx, y: -G * cy, z: G * sz }, STEP, run.events);
-  const A = run.board.water; if (A && run.n % 4 === 3) { if (run.board.loose && run.n % 64 === 63) A.rebed(); A.step(4 * STEP, G * sx, G * sz, G * cy); } // water flows at 60 a second
+  const A = run.board.water; if (A && run.n % 4 === 3) { if (run.board.loose && run.n % 96 === 95) A.rebed(); A.step(4 * STEP, sx / cy, sz / cy, run.ball); } // water flows at 60 a second
   const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) L.press(run.ball); if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
   run.n++;
   if (run.state !== 'play') return; // after the fall the ball keeps dropping for the picture, nothing else counts

@@ -28,8 +28,8 @@ export const MAT = {
   mud: { density: 1.8e-6, roll: 0.018, rest: 0.0215, drag: 7.0, dragQ: 0.2, slide: 0.5, bounce: 0.02, hard: 0.3, wear: 0, packed: 'mudRut' },
   // a pressed trail rolls easier than fresh matter (a second pass in your own rut is faster); the frozen game's rows
   sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.008, rest: 0.0215, drag: 3.5 }, mudRut: { roll: 0.010, rest: 0.0215, drag: 5.0 },
-  // water standing on a floor (matter/water.js): wade = slowing that grows with the square of speed, for a ball standing 1 mm deep in it
-  water: { density: 1.0e-6, wade: 0.012 },
+  // a floor under more than 0.15 mm of water (matter/water.js): the frozen game's row. It rolls easy and drags a little
+  water: { density: 1.0e-6, roll: 0.003, drag: 0.9 },
   // walls
   birchWall: { density: 0.65e-6, bounce: 0.42, slide: 0.12, hard: 26, wear: 6e-4 }, // bronze 0.9 x 0.42 = 0.38 (old)
 };

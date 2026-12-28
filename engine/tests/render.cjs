@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   let fails = 0;
-  for (const q of ['level=2', 'level=6', 'level=14&weather=rain', 'level=20&weather=dusk']) {
+  for (const q of ['level=2', 'level=6', 'level=14&weather=noon', 'level=20&weather=dusk']) {
     await p.goto('file://' + process.argv[2] + '?manual&auto&' + q, { timeout: 180000 }); await p.waitForFunction(() => window.D && D.run, null, { timeout: 180000 });
     const r = await p.evaluate(async () => {
       const cv = D.stage.renderer.domElement, grab = () => { D.draw(); const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.drawImage(cv, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };

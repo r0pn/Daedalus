@@ -1,39 +1,87 @@
-// Draws the water as a clear sheet lying on the floor: its surface is read from the same grid the rules step.
-// Thin water is nearly invisible and only wets and mirrors; deeper water darkens and mirrors the sky more.
+// The water's picture: the frozen game's, line for line. A sheet lying on the ground that follows the depth grid of
+// matter/water.js: ripples carried along the flow, rings from raindrops and the ball's wake, a meniscus at the shore, a fat lens
+// lip where a hole's edge holds it, and the drops that edge lets go. It mirrors the same live picture of the box and the sky
+// that the ball mirrors (view/stage.js). wetFloor() gives bare wood its wet look under the water: dark and rich, a damp shore
+// that dries, the sun's caustics.
 import * as THREE from 'three';
-import { WCELL } from '../matter/water.js';
+import { NOISE } from './patch.js';
 
-export function makeWaterView(group, board, water) {
-  const { W, H } = board, VX = water.NX + 1, VZ = water.NZ + 1, n = VX * VZ, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), dep = new Float32Array(n), Y = new Float32Array(n), S = new Float32Array(n);
-  for (let b = 0; b < VZ; b++) for (let a = 0; a < VX; a++) { const v = b * VX + a; pos[v * 3] = -W / 2 + a * WCELL; pos[v * 3 + 2] = -H / 2 + b * WCELL; nor[v * 3 + 1] = 1; }
-  // points inside a hole are moved onto its rim, so the water ends on a true circle; triangles wholly inside are left out
-  const inHole = new Uint8Array(n); for (const o of board.holes) for (let v = 0; v < n; v++) { const dx = pos[v * 3] - o.x, dz = pos[v * 3 + 2] - o.z, m = Math.hypot(dx, dz); if (m >= o.r) continue; inHole[v] = 1; const k = m > 1e-6 ? o.r / m : 0; pos[v * 3] = o.x + (k ? dx * k : o.r); pos[v * 3 + 2] = o.z + dz * k; }
-  const idx = [], tri = (p, q, r) => { if (inHole[p] + inHole[q] + inHole[r] < 3) idx.push(p, q, r); }; for (let b = 0; b < VZ - 1; b++) for (let a = 0; a < VX - 1; a++) { const p = b * VX + a; tri(p, p + VX, p + 1); tri(p + 1, p + VX, p + VX + 1); }
-  const geo = new THREE.BufferGeometry(), A = (arr, k) => { const at = new THREE.BufferAttribute(arr, k); at.setUsage(THREE.DynamicDrawUsage); return at; };
-  geo.setAttribute('position', A(pos, 3)); geo.setAttribute('normal', A(nor, 3)); geo.setAttribute('aDepth', A(dep, 1)); geo.setIndex(idx); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(W, H));
-  // Two layers on the same sheet, both cut by the water's depth at each pixel, so the edge of the water is one crisp line.
-  // The body wets: it darkens the wood under it, more where the water is deep. The mirror adds what the surface reflects,
-  // and most of all along the edge, where real water bulges and catches the light (the bright rim).
-  const cut = (m, code) => { m.onBeforeCompile = (s) => { s.vertexShader = 'attribute float aDepth;\nvarying float vDepth;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvDepth = aDepth;');
-    s.fragmentShader = 'varying float vDepth;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat wet = smoothstep(0.04, 0.09, vDepth);\n' + code); }; return m; };
-  const body = cut(new THREE.MeshStandardMaterial({ color: 0x120d08, roughness: 1, metalness: 0, envMapIntensity: 0, transparent: true, depthWrite: false }), 'diffuseColor.a = wet * min(0.72, 0.22 + 0.13 * vDepth);');
-  // the mirror: at each pixel, the picture of what stands above the water (drawn by the stage), bent a little by ripples
-  const U = { uRefl: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uPower: { value: 0.1 } };
-  const mirror = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'attribute float aDepth;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() { vDepth = aDepth; vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform sampler2D uRefl;\nuniform vec2 uRes;\nuniform float uPower;\nvarying float vDepth;\nvarying vec3 vN;\nvoid main() {\n  vec2 uv = gl_FragCoord.xy / uRes; uv.x = 1.0 - uv.x; uv += vN.xz * 0.06;\n  float wet = smoothstep(0.04, 0.09, vDepth);\n  gl_FragColor = vec4(texture2D(uRefl, uv).rgb * uPower * (0.25 + 0.75 * smoothstep(0.1, 0.9, vDepth)), wet);\n  #include <tonemapping_fragment>\n  #include <colorspace_fragment>\n}' });
-  const mesh = new THREE.Mesh(geo, body); mesh.receiveShadow = true; mesh.renderOrder = 2; mesh.name = 'water'; group.add(mesh);
-  const shine = new THREE.Mesh(geo, mirror); shine.renderOrder = 3; group.add(shine);
-  const scene = group.parent; scene.userData.mirror = { y: water.level, hide: [mesh, shine], uniforms: U };
-  let quiet = false;
-  return { mesh,
-    sync() { if (water.still && quiet) return; quiet = water.still;
-      for (let v = 0; v < n; v++) { const d = water.depthAt(pos[v * 3], pos[v * 3 + 2]); dep[v] = d; Y[v] = d; }
-      // the sheet is drawn calmer than the grid steps it: surface tension irons out ripples of a few cells
-      for (let pass = 0; pass < 2; pass++) { for (let b = 0; b < VZ; b++) for (let a = 0; a < VX; a++) { const v = b * VX + a, l = a > 0 ? v - 1 : v, r = a < VX - 1 ? v + 1 : v; S[v] = (Y[l] + 2 * Y[v] + Y[r]) / 4; }
-        for (let b = 0; b < VZ; b++) for (let a = 0; a < VX; a++) { const v = b * VX + a, u = b > 0 ? v - VX : v, dn = b < VZ - 1 ? v + VX : v; Y[v] = (S[u] + 2 * S[v] + S[dn]) / 4; } }
-      for (let b = 0; b < VZ; b++) for (let a = 0; a < VX; a++) { const v = b * VX + a; pos[v * 3 + 1] = Math.max(0.03, Y[v]);
-        const nx = -(Y[a < VX - 1 ? v + 1 : v] - Y[a > 0 ? v - 1 : v]) / (2 * WCELL), nz = -(Y[b < VZ - 1 ? v + VX : v] - Y[b > 0 ? v - VX : v]) / (2 * WCELL), m = 1 / Math.hypot(nx, 1, nz); nor[v * 3] = nx * m; nor[v * 3 + 1] = m; nor[v * 3 + 2] = nz * m; }
-      geo.attributes.position.needsUpdate = geo.attributes.normal.needsUpdate = geo.attributes.aDepth.needsUpdate = true; },
-    clear() { if (scene.userData.mirror && scene.userData.mirror.uniforms === U) scene.userData.mirror = null; group.remove(mesh); group.remove(shine); geo.dispose(); body.dispose(); mirror.dispose(); } };
+const blank = new THREE.DataTexture(new Uint8Array([0, 0, 128, 128]), 1, 1); blank.needsUpdate = true;
+export const WET = { uWat: { value: blank }, uWatOn: { value: 0 }, uWo: { value: new THREE.Vector2() }, uWetT: { value: 0 } }; /* one board is shown at a time: the floor reads these */
+
+// Bare wood under water. Chained after whatever else extends the floor's material (the ray-traced light).
+export function wetFloor(mat, W, H) { const before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
+  mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, WET);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWetP = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWetP; uniform sampler2D uWat; uniform float uWatOn, uWetT; uniform vec2 uWo; float wetA, wetG;\n' + NOISE)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        wetA = 0.; wetG = 0.;
+        if (uWatOn > 0.) { vec2 buv = (vWetP.xz + vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)}); vec3 wc = diffuseColor.rgb;
+          vec2 wq = texture2D(uWat, buv).rg; float dw = wq.r * 2.318, a = smoothstep(.1, .28, dw), dp = smoothstep(.3, 1.4, dw);
+          float wk = 0.; { vec2 wo = vec2(0., ${(4 / 141.3).toFixed(4)}); wk = max(texture2D(uWat, buv + wo).g, texture2D(uWat, buv - wo).g) * smoothstep(.35, .75, n2(vec2(vWetP.x * 1.4, vWetP.z * .11))); } /* the damp wicks a few mm along the birch grain, in fingers */
+          wc *= 1. - .3 * max(wq.g, wk * .85) * (1. - a); /* the damp shore it leaves, and the ball's wake: a darker, drier channel */
+          float lw = dot(wc, vec3(.3, .55, .15)); vec3 ws = max(vec3(0.), mix(vec3(lw), wc, 1.3)) * vec3(1.03, .96, .88);
+          float cq = 0.; { vec2 c1 = vWetP.xz * 1.1 + uWo * .3 + vec2(uWetT * .35, uWetT * .21), c2 = vWetP.xz * 1.37 - uWo * .2 + vec2(-uWetT * .27, uWetT * .31) + 5.; float k1 = 1. - abs(n2(c1) - n2(c2)) * 2.; cq = pow(max(k1, 0.), 6.); } /* the sun through the moving surface throws caustics on the wood */
+          wc = mix(wc, ws * mix(.5, .36, dp), a) * (1. + .55 * cq * a * dp); /* under water the wood goes dark and rich, not grey */
+          diffuseColor.rgb = wc; wetA = a; wetG = wq.g; }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nif (uWatOn > 0.) roughnessFactor = mix(roughnessFactor - .2 * wetG, .38, wetA); /* a broad dim reflection: a glossy one lifted the dark pools to grey */'); };
+  mat.customProgramCacheKey = () => key + '-wet' + W + 'x' + H; }
+
+export function makeWaterView(group, board, WAT, feeds) { /* feeds: { cube: () => texture, sun: { value: Vector3 } } */
+  const { W, H } = board, L = board.loose, U = { uWat: { value: null }, uRain: { value: new THREE.Vector2() }, uSunR: feeds.sun }, cubeRT = { texture: null };
+  const tex = new THREE.DataTexture(WAT.tdata, WAT.NX, WAT.NZ, THREE.RGBAFormat, THREE.UnsignedByteType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; U.uWat.value = tex;
+  const WS = { mesh: null, ND: 32, dr: Array.from({ length: 32 }, () => new THREE.Vector4(0, 0, -9, 0)), k: 0, wakeT: 0 }, WSD = { N: 90, a: [], pts: null };
+  const wsU = { uWat: U.uWat, uT: U.uRain, uSun: U.uSunR, uCube: { value: null }, uDr: { value: WS.dr }, uWH: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) } };
+const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, uniforms: wsU, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  vertexShader: `uniform sampler2D uWat; varying vec3 vW; varying vec2 vUv; void main(){ vUv = (position.xz + vec2(${(W/2).toFixed(3)}, ${(H/2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)});
+    float d = texture2D(uWat, vUv).r * 2.318; vec3 p = position; p.y += d + .02; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform sampler2D uWat; uniform vec2 uT; uniform vec3 uSun; uniform samplerCube uCube; uniform vec4 uDr[32]; uniform vec4 uWH[24]; varying vec3 vW; varying vec2 vUv;` + NOISE + `
+    float dAt(vec2 uv){ return texture2D(uWat, uv).r * 2.318; }
+    float rip(vec2 p, vec2 v, float t){ /* flow-map ripples: two layers carried along the flow, crossfaded so they never stretch */
+      float T = 1.4, p0 = fract(t / T), p1 = fract(t / T + .5), w0 = 1. - abs(2. * p0 - 1.);
+      vec2 q0 = p - v * p0 * T, q1 = p - v * p1 * T + 7.3;
+      float h0 = n2(q0 * 1.2) * .7 + n2(q0 * 2.6 + 3.) * .3, h1 = n2(q1 * 1.2) * .7 + n2(q1 * 2.6 + 3.) * .3; return mix(h1, h0, w0); }
+    void main(){ vec4 tw = texture2D(uWat, vUv); float d = tw.r * 2.318, a = smoothstep(.1, .28, d); float lipK = 0.; vec2 lipD = vec2(0.); for (int i = 0; i < 24; i++) { vec4 o = uWH[i]; if (o.z <= 0.) continue; vec2 hd = vW.xz - o.xy; float hl = length(hd), sr = hl - o.z - .12; if (sr < 0.) a = 0.; else if (sr < 2.2) { float wv = .25 * (n2(vec2(atan(hd.y, hd.x) * 3., float(i) * 5.)) - .5); a *= smoothstep(0., .22 + wv * .3, sr); float k = 1. - clamp((sr - wv * .4) / 1.5, 0., 1.); if (k * k > lipK) { lipK = k * k; lipD = hd / max(hl, .01); } } } if (a < .005) discard; /* never over a hole: the 1 mm grid gave the rim teeth */ /* robert Dec 27: surface tension: the water stops at the hole's edge and rounds up there, a fat lens lip (never the same width twice) */
+      vec2 v = (tw.ba * 255. - 128.) / 1.5, p = vW.xz; float t = mod(uT.y, 200.), sp = length(v);
+      float amp = .012 + .04 * smoothstep(2., 40., sp); /* standing water is nearly a mirror; running water ruffles */
+      float e = .15, h = rip(p, v, t); vec2 g = vec2(rip(p + vec2(e, 0.), v, t) - h, rip(p + vec2(0., e), v, t) - h) / e * amp;
+      g += vec2(sin(p.x * 2.3 + t * 3.1 + sin(p.y * .7)), sin(p.y * 1.9 - t * 2.7 + sin(p.x * .9))) * .006; /* a slow shiver so the mirror is alive */
+      for (int i = 0; i < 32; i++) { vec4 dr = uDr[i]; float ag = t - dr.z; if (ag < 0. || ag > .9) continue; vec2 dq = p - dr.xy; float r = length(dq); float fr = .3 + 14. * ag, s = r - fr; if (abs(s) > 2.5) continue;
+        float en = dr.w * exp(-ag * 3.2) * exp(-s * s / (.25 + .9 * ag)); g += dq / max(r, .05) * en * cos(s * 6.) * 6. * .05; } /* rings: raindrops and the ball's wake */
+      float ex = 1. / ${(Math.ceil(W)).toFixed(1)}, ez = 1. / ${(Math.ceil(H)).toFixed(1)}; vec2 dg = vec2(dAt(vUv + vec2(ex, 0.)) - dAt(vUv - vec2(ex, 0.)), dAt(vUv + vec2(0., ez)) - dAt(vUv - vec2(0., ez))) * .5;
+      float men = (1. - a) * a * 4.; men *= men; g += dg * 2.2 * men; g -= lipD * lipK * 1.5; /* the lip leans into the hole: its round shoulder mirrors the sky and catches the sun */ /* the shore curls up: a meniscus that catches the light */
+      vec3 N = normalize(vec3(-g.x, 1., -g.y)), V = normalize(cameraPosition - vW); float nv = max(dot(N, V), 0.), F = .022 + .97 * pow(1. - nv, 5.); /* Mac 0159: .055 read as a pale film in stills */ /* a touch above water's .02: from straight above a real film shows almost nothing, and the phone has no room light to catch */
+      vec3 Rv = reflect(-V, N); vec3 rc = textureLod(uCube, normalize(vec3(Rv.x * 3., Rv.y, Rv.z * 3.)), .15).rgb; /* seen from straight above, a flat mirror only shows the zenith: the reflection is widened (like a slightly curved film) so the walls, the clouds and the horizon glow slide through it as you tilt */ float sg = pow(max(dot(Rv, normalize(uSun)), 0.), 700.) * 60.;
+      float body = .26 + .24 * smoothstep(.3, 1.6, d); rc = max(rc - .3, 0.) * 2.2; F = min(F, .3); /* darker wet body, and only the bright parts of the room reflect (contrast, not haze) */ /* a little murk as it deepens */
+      body += .3 * lipK * (1. - lipK) * 4.; float A = clamp((F + body) * a + men * .05 + lipK * a * .12, 0., 1.); /* the lens edge of the lip: a dark refracting line just behind the bright shoulder */ vec3 col = (rc * F + vec3(.05, .045, .035) * body) * a + vec3(1., .95, .85) * sg * a + rc * men * .05;
+      gl_FragColor = vec4(col, A);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` });
+  /* the bed under the sheet: flat wood, or the layer's own surface (3x3 smoothed) */
+  const wsBed = (x, z) => { if (!L) return 0; const e = .4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; };
+  { const nx = Math.ceil(W) * 2, nz = Math.ceil(H) * 2, g = new THREE.PlaneGeometry(W, H, nx, nz); g.rotateX(-Math.PI / 2); const P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) P.setY(i, wsBed(P.getX(i), P.getZ(i))); g.computeBoundingSphere();
+    wsU.uWH.value.forEach((v, i) => { const h = board.holes[i]; if (h) v.set(h.x, h.z, h.r, 0); else v.set(0, 0, 0, 0); }); WS.mesh = new THREE.Mesh(g, wsMat); WS.mesh.renderOrder = 3; WS.mesh.frustumCulled = false; group.add(WS.mesh); }
+  const wsDrop = (x, z, amp) => { if (WAT.depth(x, z) < .08) return; const d = WS.dr[WS.k++ % WS.ND]; d.set(x, z, U.uRain.value.y % 200, amp); };
+  /* what the rim lets go leaves the lip as a few fat drops that stretch as they fall down the shaft, slowly (a light fall, not a pour) */
+  { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WSD.N * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aA', new THREE.BufferAttribute(new Float32Array(WSD.N * 2), 2).setUsage(THREE.DynamicDrawUsage));
+  WSD.pts = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uPx: { value: Math.min(3, globalThis.devicePixelRatio || 1) } }, vertexShader: 'attribute vec2 aA; uniform float uPx; varying vec2 vA; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = aA.y * 300. * uPx / -mv.z * projectionMatrix[1][1]; vA = aA; }',
+    fragmentShader: 'varying vec2 vA; void main(){ vec2 q = gl_PointCoord * 2. - 1.; float d = length(q); if (d > 1.) discard; float rim = smoothstep(.35, .95, d), hl = smoothstep(.45, .0, length(q - vec2(-.3, -.35))); vec3 c = mix(vec3(.10, .09, .08), vec3(.62, .68, .74), rim * .7) + vec3(.9, .95, 1.) * hl * .8; gl_FragColor = vec4(c, vA.x * (.35 + .5 * rim + .5 * hl) * smoothstep(1., .8, d)); }' })); /* a drop is a lens: dark through the middle, the sky on its edge, one small highlight */
+  WSD.pts.frustumCulled = false; WSD.pts.renderOrder = 4; group.add(WSD.pts); }
+  function wsdStep(dt) { const sp = WAT.spills;
+  for (let i = 0; i + 3 < sp.length; i += 4) { const h = board.holes[sp[i + 3]]; if (!h || WSD.a.length >= WSD.N || Math.random() > Math.min(1, sp[i + 2] * 160)) continue; const dx = sp[i] - h.x, dz = sp[i + 1] - h.z, l = Math.hypot(dx, dz) || 1, an = Math.atan2(dz, dx) + (Math.random() - .5) * .12, r = h.r - .05;
+    WSD.a.push({ x: h.x + Math.cos(an) * r, y: -.1, z: h.z + Math.sin(an) * r, vx: -dx / l * (1 + 2 * Math.random()), vz: -dz / l * (1 + 2 * Math.random()), vy: 0, hang: .12 + .3 * Math.random(), s: .28 + .3 * Math.random() * Math.min(1, .4 + sp[i + 2] * 60), a: 0 }); }
+  sp.length = 0; const P = WSD.pts.geometry.attributes.position, A = WSD.pts.geometry.attributes.aA; let n = 0;
+  for (let i = WSD.a.length - 1; i >= 0; i--) { const q = WSD.a[i]; if (q.hang > 0) { q.hang -= dt; q.a = Math.min(1, q.a + dt * 8); q.y = -.1 - .25 * (1 - q.hang / .42); } /* it swells on the lip first, then lets go */ else { q.vy -= 420 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.z += q.vz * dt; if (q.y < -6) q.a -= dt * 3; }
+    if (q.a <= 0 && q.hang <= 0 || q.y < -26) { WSD.a.splice(i, 1); continue; } P.setXYZ(n, q.x, q.y, q.z); A.setXY(n, q.a, q.s); n++; }
+  WSD.pts.geometry.setDrawRange(0, n); P.needsUpdate = A.needsUpdate = true; }
+  let last = performance.now(), bedT = 0, rainT = 0; if (!L) { WET.uWat.value = tex; WET.uWatOn.value = 1; }
+  return {
+    sync(ball) { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; U.uRain.value.y += dt; if (WAT.tex.needsUpdate) { tex.needsUpdate = true; WAT.tex.needsUpdate = false; }
+      wsU.uCube.value = feeds.cube(); wsMat.visible = !!wsU.uCube.value; WET.uWetT.value = U.uRain.value.y; WET.uWo.value.x += WAT.gx * dt * 130; WET.uWo.value.y += WAT.gz * dt * 130; /* caustics drift downhill while it runs */
+      if (L) { bedT += dt; if (bedT > .4) { bedT = 0; const P = WS.mesh.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, wsBed(P.getX(i), P.getZ(i))); P.needsUpdate = true; } } /* the carvings change: the water follows them */
+      wsdStep(dt); const sp = Math.hypot(ball.v.x, ball.v.z); WS.wakeT -= dt; if (ball.contact && sp > 15 && WS.wakeT <= 0 && WAT.depth(ball.p.x, ball.p.z) > .1) { WS.wakeT = .05; wsDrop(ball.p.x - ball.v.x * .01, ball.p.z - ball.v.z * .01, Math.min(1.6, .5 + sp / 120)); }
+      if (WAT.rain > 0) { rainT += dt * 60 * WAT.rain; while (rainT > 1) { rainT -= 1; wsDrop((Math.random() - .5) * W, (Math.random() - .5) * H, .5 + .6 * Math.random()); } } /* rain rings on standing water */ },
+    clear() { if (WET.uWat.value === tex) { WET.uWat.value = blank; WET.uWatOn.value = 0; } group.remove(WS.mesh); WS.mesh.geometry.dispose(); group.remove(WSD.pts); WSD.pts.geometry.dispose(); WSD.pts.material.dispose(); wsMat.dispose(); tex.dispose(); } };
 }

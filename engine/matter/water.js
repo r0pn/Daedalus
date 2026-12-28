@@ -1,64 +1,66 @@
-// Water on the board: a thin sheet that obeys the tilt of the box like the ball does. Pure rules, no drawing.
-//   - one grid holds how deep the water stands in each cell, and how fast it moves to its two next cells
-//   - it runs downhill: toward lower water, and toward the low side of the tilted box
-//   - walls stop it; a hole's edge holds a thin sheet back (surface tension) and swallows it once it stands deeper
-//     than that; a last thin film clings and does not run (so a puddle comes to rest)
-//   - it lies on whatever the board is there: on sand, snow or mud it runs into the ruts and stands in them
-//   - rain feeds it a little at a time, up to a thin sheet; where water has been, the ground stays damp for a while
-//   - the ball wades: deep water slows it, and it drags the water along as a wake
-// Volume is counted: what stands + what fell through the holes always equals what was poured (rain counts as poured).
-import { G } from '../core/materials.js';
+// Water on the board: the frozen game's rain water, moved over whole (its comments are kept). A shallow sheet on a 1 mm grid:
+// level board, it gathers in the low spots; tilt and it runs downhill, piles against the low wall and leaves a damp shore that
+// dries in about 25 s. Walls block it, a hole's rim holds half a millimetre back and lets the rest go as drops, rain refills it.
+// The bed is whatever the ground is now: the ball's ruts in sand, snow or mud become the puddles. No drawing here: the view
+// reads tdata (depth, damp, flow x, flow z per cell).
+function makeSheet(W, H) {
+  const NX = Math.ceil(W), NZ = Math.ceil(H), N = NX * NZ, cx = W / NX, cz = H / NZ;
+  const B = new Float32Array(N), D = new Float32Array(N), E = new Float32Array(N), M = new Uint8Array(N), Wt = new Float32Array(N);
+  const FL = new Float32Array(N), FR = new Float32Array(N), FU = new Float32Array(N), FD = new Float32Array(N);
+  const tx = new Uint8Array(N * 4), tex = { needsUpdate: false }; /* the picture's small texture is made by the view from tx */ /* r depth, g damp, b/a flow speed x/z (Dec 25: the surface shader moves its ripples with the water) */
+  tex.needsUpdate = true;
+  const O = { on: false, NX, NZ, N, D, B, tex, tdata: tx, X: (i) => X(i), Z: (j) => Z(j), gx: 0, gz: 0, rain: 0, vol: 0, spills: [], hold: .5 }; const HI = new Int16Array(N);
+  const X = (i) => (i + .5) * cx - W / 2, Z = (j) => (j + .5) * cz - H / 2;
+  // M: 0 water, 1 wall or hole (blocked), 3 a hole's rim (spills slowly)
+  O.setup = (on, hAt, walls, holes, zones, opt = {}) => { O.on = on; D.fill(0); Wt.fill(0); FL.fill(0); FR.fill(0); FU.fill(0); FD.fill(0); tx.fill(0); for (let n = 0; n < N; n++) { tx[n * 4 + 2] = tx[n * 4 + 3] = 128; } tex.needsUpdate = true; if (!on) return;
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i, x = X(i), z = Z(j); B[n] = hAt(x, z); let m = 0;
+      if (i === 0 || j === 0 || i === NX - 1 || j === NZ - 1) m = 1;
+      for (const w of walls) if (x > w[0] - .3 && x < w[1] + .3 && z > w[2] - .3 && z < w[3] + .3) m = 1;
+      for (const h of holes) { const q = Math.hypot(x - h.x, z - h.z) - h.r; if (q < -.3) m = 1; else if (q < .8 && !m) { m = 3; HI[n] = holes.indexOf(h); } } /* holes block the flow; the cells at a rim spill into it slowly (Dec 24: draining it outright emptied the board in 6 s) */
+      M[n] = m; if (m === 1) continue; if (!zones.some(zn => zn.k === 'water') && !opt.dry) D[n] = .22; /* a rain level starts with a film that gathers in the dips */
+      for (const zn of zones) if (zn.k === 'water') { const d = Math.hypot(x - zn.x, z - zn.z) / zn.r; if (d < 1) D[n] += .9 * (1 - d * d); } } /* a level with puddles starts with their water, then it finds its own level */
+    O.vol = 0; for (let n = 0; n < N; n++) O.vol += D[n]; };
+  // the bed can change under the water (robert Dec 25: on mud the ball's carvings become the puddles): re-read it now and then
+  O.rebed = (hAt) => { if (!O.on) return; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const n = j * NX + i; if (M[n] !== 1) B[n] = hAt(X(i), Z(j)); } };
+  O.depth = (x, z) => { if (!O.on) return 0; const i = Math.floor((x + W / 2) / cx), j = Math.floor((z + H / 2) / cz); if (i < 0 || j < 0 || i >= NX || j >= NZ) return 0; return D[j * NX + i]; };
+  // the ball parts the water: a little is pushed out of the cells under it, ahead along its motion
+  O.push = (x, z, vx, vz, r) => { if (!O.on) return; const i0 = Math.floor((x + W / 2) / cx), j0 = Math.floor((z + H / 2) / cz), rr = Math.ceil(r * .5), sp = Math.hypot(vx, vz); if (sp < 5) return; const ux = vx / sp, uz = vz / sp, ia = i0 + Math.round(ux * (rr + 1)), ja = j0 + Math.round(uz * (rr + 1));
+    if (ia < 1 || ja < 1 || ia >= NX - 1 || ja >= NZ - 1 || M[ja * NX + ia] === 1) return;
+    for (let b = -rr; b <= rr; b++) for (let a = -rr; a <= rr; a++) { const i = i0 + a, j = j0 + b; if (i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const n = j * NX + i; if (M[n] === 1 || a * a + b * b > rr * rr) continue; const t = D[n] * Math.min(.5, sp * .002); D[n] -= t; D[ja * NX + ia] += t; } };
+  let acc = 0;
+  O.tick = (dt) => { if (!O.on) return; acc = Math.min(acc + dt, 0.05); const h = 1 / 180; const gx = O.gx, gz = O.gz;
+    for (let n = 0, j = 0; j < NZ; j++) { const sz = gz * Z(j); for (let i = 0; i < NX; i++, n++) E[n] = B[n] + D[n] - gx * X(i) - sz; } /* the water's level in the tilted box: bed + depth, lowered downhill */
+    const rainAdd = O.vol < N * (O.capK || .26) ? O.rain * dt * 0.02 : 0; /* ~0.7 mm a minute over the board */
+    while (acc >= h) { acc -= h; const K = 0.22, damp = 0.985;
+      for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; if (M[n] === 1) { FL[n] = FR[n] = FU[n] = FD[n] = 0; continue; } const e = E[n];
+        let l = M[n - 1] === 1 ? 0 : Math.max(0, FL[n] * damp + K * (e - E[n - 1])), r = M[n + 1] === 1 ? 0 : Math.max(0, FR[n] * damp + K * (e - E[n + 1])), u = M[n - NX] === 1 ? 0 : Math.max(0, FU[n] * damp + K * (e - E[n - NX])), d = M[n + NX] === 1 ? 0 : Math.max(0, FD[n] * damp + K * (e - E[n + NX]));
+        const s = l + r + u + d; if (s > D[n] * .25) { const k = D[n] * .25 / s; l *= k; r *= k; u *= k; d *= k; } FL[n] = l; FR[n] = r; FU[n] = u; FD[n] = d; }
+      for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; if (M[n] === 1) continue;
+        const inn = FR[n - 1] + FL[n + 1] + FD[n - NX] + FU[n + NX]; let dd = D[n] + inn - (FL[n] + FR[n] + FU[n] + FD[n]);
+        if (M[n] === 3) { if (O.hold <= 0) dd *= .998; else if (dd > O.hold) { const t = (dd - O.hold) * .04; dd -= t; if (t > .0006 && O.spills.length < 40) O.spills.push(X(i), Z(j), t, HI[n]); } } /* robert Dec 27: "water should do its stuff with surface tension at the edge of the hole, rounding up, and if pushed, should fall in hole lightly": a rim cell holds its water as a bulging lip (capillary length of water ~2.7 mm, so a film under ~half a mm never tips over a sharp edge); only what is pushed above that spills, a little at a time, and each spill is reported so the picture can drop it. hold = 0: the old slow leak */ D[n] = dd; }
+      for (let j = 1, sz; j < NZ - 1; j++) { sz = gz * Z(j); for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; E[n] = B[n] + D[n] - gx * X(i) - sz; } } }
+    let v = 0; for (let n = 0; n < N; n++) { if (M[n] === 1) continue; if (rainAdd) D[n] += rainAdd; D[n] = Math.max(0, D[n] - dt * 0.0006); /* a thin film evaporates */ v += D[n];
+      const wet = Math.min(1, D[n] / 0.25); Wt[n] = Math.max(wet, Wt[n] - dt / 25); }
+    O.vol = v;
+    const vk = cx / h * 1.5; /* flux per substep -> mm/s, then x1.5 per byte step (about +-85 mm/s) */
+    for (let n = 0; n < N; n++) { const q = n * 4; tx[q] = Math.min(255, D[n] * 110); tx[q + 1] = Wt[n] * 255; let vx = 0, vz = 0;
+      if (M[n] !== 1 && D[n] > .02) { const dd = Math.max(D[n], .08); vx = ((FR[n] - FL[n]) + (n > 0 ? FR[n - 1] : 0) - (n + 1 < N ? FL[n + 1] : 0)) * .5 / dd * vk; vz = ((FD[n] - FU[n]) + (n >= NX ? FD[n - NX] : 0) - (n + NX < N ? FU[n + NX] : 0)) * .5 / dd * vk; }
+      tx[q + 2] = Math.max(0, Math.min(255, 128 + vx)); tx[q + 3] = Math.max(0, Math.min(255, 128 + vz)); }
+    for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; if (M[n] !== 1) continue; let m = 0; for (const k of [n - 1, n + 1, n - NX, n + NX]) if (M[k] !== 1) m = Math.max(m, tx[k * 4]); tx[n * 4] = m; } /* walls and holes: the depth of the water touching them, so the sheet meets a wall face, not a 1 mm stair */
+    tex.needsUpdate = true; };
+  return O;
+}
 
-export const WCELL = 1.5;        // mm per cell
-const FILM = 0.04;               // mm that clings to the floor
-const HOLD = 0.5;                // mm of water a hole's edge holds back by surface tension; deeper water goes over it
-const SPILL = 8;                 // mm/s: how fast water goes over a hole's edge once it stands deeper than that
-const CREEP = 1;                 // mm/s: slower than this the water is pinned where it is (it does not creep for ever)
-const VMAX = 0.5 * WCELL * 120;  // no water crosses more than half a cell in one small step
-const DT = 1 / 120;              // its own small step, for a steady wave
-const RAIN_CAP = 0.26;           // mm: rain stops adding once this much stands on the board on average
-const DRY = 25;                  // s for a damp shore to dry
-
+// The engine's side. pool = { depth, rain? } from the level or the weather.
 export function makeWater(board, pool) {
-  const { W, H } = board, NX = Math.round(W / WCELL), NZ = Math.round(H / WCELL), N = NX * NZ;
-  const w = new Float32Array(N), ux = new Float32Array(N), uz = new Float32Array(N), kind = new Uint8Array(N), out = new Float32Array(N), bed = new Float32Array(N), damp = new Float32Array(N); // ux[q]: flow from q to q+1; kind: 0 floor, 1 wall, 2 hole
-  const X = (i) => -W / 2 + (i + 0.5) * WCELL, Z = (j) => -H / 2 + (j + 0.5) * WCELL, ci = (x) => (x + W / 2) / WCELL - 0.5, cj = (z) => (z + H / 2) / WCELL - 0.5;
-  const A = { NX, NZ, w, kind, X, Z, ux, uz, bed, damp, poured: 0, drained: 0, still: true, level: pool.depth, soak: 0 }; let floorCells = 0, stand = 0;
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i, x = X(i), z = Z(j);
-    if (board.walls.some((r) => !r.outer && x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1)) kind[q] = 1; else if (board.holeAt(x, z)) kind[q] = 2; else { w[q] = pool.depth; floorCells++; } }
-  A.volume = () => { let s = 0; for (let q = 0; q < N; q++) s += w[q]; return s * WCELL * WCELL; }; A.poured = A.volume(); stand = A.poured;
-  /* the ground under the water can change (a rut pressed in sand): read it again from the board */
-  A.rebed = () => { let moved = false; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i; if (kind[q]) continue; const b = board.heightAt(X(i), Z(j)); if (Math.abs(b - bed[q]) > 0.01) moved = true; bed[q] = b; } if (moved) A.still = false; }; A.rebed(); A.still = true;
-  // how deep the water stands here (smooth between cells); read by the ball and by the picture
-  A.depthAt = (x, z) => { const fi = Math.max(0, Math.min(NX - 1.001, ci(x))), fj = Math.max(0, Math.min(NZ - 1.001, cj(z))), i = fi | 0, j = fj | 0, a = fi - i, b = fj - j, q = j * NX + i;
-    const k0 = kind[q] === 1 ? 0 : (1 - a) * (1 - b), k1 = kind[q + 1] === 1 ? 0 : a * (1 - b), k2 = kind[q + NX] === 1 ? 0 : (1 - a) * b, k3 = kind[q + NX + 1] === 1 ? 0 : a * b, n = k0 + k1 + k2 + k3; // a wall holds no water: it is left out, so the sheet stands full height against it
-    return n > 1e-6 ? (w[q] * k0 + w[q + 1] * k1 + w[q + NX] * k2 + w[q + NX + 1] * k3) / n : 0; };
-  A.pour = (x, z, mm3) => { const q = Math.max(0, Math.min(NZ - 1, Math.round(cj(z)))) * NX + Math.max(0, Math.min(NX - 1, Math.round(ci(x)))); if (kind[q]) return; w[q] += mm3 / (WCELL * WCELL); A.poured += mm3; stand += mm3; A.still = false; };
-
-  // one small step. gx, gz: the pull along the board from its tilt (mm/s2); gy: the pull into the board
-  const sub = (gx, gz, gy) => { let moving = 0;
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i; if (kind[q] === 1) { ux[q] = uz[q] = 0; continue; }
-      if (i + 1 < NX && kind[q + 1] !== 1) { const a = kind[q] === 2 ? -1 : w[q], b = kind[q + 1] === 2 ? -1 : w[q + 1], d = Math.max(a, b); // a hole is lower than any water
-        if (d <= FILM || ((a < 0 || b < 0) && d < HOLD)) ux[q] = 0; else if (a < 0 || b < 0) ux[q] = a < 0 ? -SPILL : SPILL; else { ux[q] += DT * (gy * (a + bed[q] - b - bed[q + 1]) / WCELL + gx); ux[q] /= 1 + DT * (4 + 1 / (d * d) + (Math.abs(ux[q]) < 0.6 ? 20 : 0)); if (ux[q] > VMAX) ux[q] = VMAX; else if (ux[q] < -VMAX) ux[q] = -VMAX; else if (ux[q] < CREEP && ux[q] > -CREEP) ux[q] = 0; } } else ux[q] = 0; // thin water drags on the floor
-      if (j + 1 < NZ && kind[q + NX] !== 1) { const a = kind[q] === 2 ? -1 : w[q], b = kind[q + NX] === 2 ? -1 : w[q + NX], d = Math.max(a, b);
-        if (d <= FILM || ((a < 0 || b < 0) && d < HOLD)) uz[q] = 0; else if (a < 0 || b < 0) uz[q] = a < 0 ? -SPILL : SPILL; else { uz[q] += DT * (gy * (a + bed[q] - b - bed[q + NX]) / WCELL + gz); uz[q] /= 1 + DT * (4 + 1 / (d * d) + (Math.abs(uz[q]) < 0.6 ? 20 : 0)); if (uz[q] > VMAX) uz[q] = VMAX; else if (uz[q] < -VMAX) uz[q] = -VMAX; else if (uz[q] < CREEP && uz[q] > -CREEP) uz[q] = 0; } } else uz[q] = 0; }
-    // what each cell wants to give away; never more than it holds above its film
-    out.fill(0); for (let q = 0; q < N; q++) { if (ux[q] > 0) out[q] += ux[q]; else if (ux[q] < 0) out[q + 1] -= ux[q]; if (uz[q] > 0) out[q] += uz[q]; else if (uz[q] < 0) out[q + NX] -= uz[q]; }
-    const k = DT / WCELL; for (let q = 0; q < N; q++) { const have = Math.max(0, w[q] - FILM), want = out[q] * k * Math.max(w[q], 0); out[q] = want > have && want > 0 ? have / want : 1; }
-    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i;
-      if (ux[q] > 0) { const m = ux[q] * k * w[q] * out[q]; w[q] -= m; w[q + 1] += m; if (m > moving) moving = m; } else if (ux[q] < 0) { const m = -ux[q] * k * w[q + 1] * out[q + 1]; w[q + 1] -= m; w[q] += m; if (m > moving) moving = m; }
-      if (uz[q] > 0) { const m = uz[q] * k * w[q] * out[q]; w[q] -= m; w[q + NX] += m; if (m > moving) moving = m; } else if (uz[q] < 0) { const m = -uz[q] * k * w[q + NX] * out[q + NX]; w[q + NX] -= m; w[q] += m; if (m > moving) moving = m; } }
-    for (let q = 0; q < N; q++) if (kind[q] === 2 && w[q] > 0) { A.drained += w[q] * WCELL * WCELL; stand -= w[q] * WCELL * WCELL; w[q] = 0; }
-    return moving; };
-  let lx = 0, lz = 0;
-  // dt seconds of flow under this pull. A sheet that has come to rest under an unchanged tilt costs nothing.
-  A.step = (dt, gx, gz, gy) => { const rain = pool.rain || 0;
-    if (rain) { A.soak = Math.min(1, A.soak + dt / DRY); if (stand < RAIN_CAP * floorCells * WCELL * WCELL) { const add = rain / 60 * dt; for (let q = 0; q < N; q++) if (!kind[q]) w[q] += add; const v = add * floorCells * WCELL * WCELL; A.poured += v; stand += v; A.still = false; } }
-    for (let q = 0; q < N; q++) { const now = w[q] > 0.25 ? 1 : w[q] * 4; damp[q] = Math.max(now, A.soak, damp[q] - dt / DRY); }
-    if (A.still && Math.abs(gx - lx) + Math.abs(gz - lz) < 2) return; lx = gx; lz = gz; let m = 0; for (let n = Math.max(1, Math.round(dt / DT)); n > 0; n--) m += sub(gx, gz, gy); A.still = m < 3e-4 * Math.max(1, Math.round(dt / DT)); };
-  // the ball wades: it drags the water under it along (a wake), and tells how deep it stands in it
-  A.wade = (ball) => { const d = A.depthAt(ball.p.x, ball.p.z); if (d <= FILM || ball.p.y - ball.r > d) return 0; const R = ball.r, i0 = Math.max(0, Math.floor(ci(ball.p.x - R))), i1 = Math.min(NX - 2, Math.ceil(ci(ball.p.x + R))), j0 = Math.max(0, Math.floor(cj(ball.p.z - R))), j1 = Math.min(NZ - 2, Math.ceil(cj(ball.p.z + R)));
-    if (Math.hypot(ball.v.x, ball.v.z) > 5) { for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if ((X(i) - ball.p.x) ** 2 + (Z(j) - ball.p.z) ** 2 > R * R) continue; ux[q] += (ball.v.x - ux[q]) * 0.08; uz[q] += (ball.v.z - uz[q]) * 0.08; } A.still = false; }
-    return d; };
-  return A;
+  const O = makeSheet(board.W, board.H), L = board.loose;
+  const bed = L ? (x, z) => { const e = 0.4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; } /* the layer's own surface, smoothed 3x3 */ : () => 0;
+  O.setup(true, bed, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), board.holes, pool.depth > 0.5 ? [{ k: 'water', x: 0, z: 0, r: Math.hypot(board.W, board.H) }] : [], { dry: !!L && !(pool.depth > 0.5) });
+  if (pool.depth > 0.5) { for (let n = 0; n < O.N; n++) if (O.D[n] > 0) O.D[n] = pool.depth; } /* a poured sheet stands this deep everywhere to begin with */
+  O.capK = L ? 0.09 : 0.26; O.rain = pool.rain ? (L ? 2.2 : 1) * pool.rain / 1.2 : 0; O.drained = 0; /* on a layer the rain mostly soaks in: less stands, fed faster */
+  O.rebed = ((f) => () => f(bed))(O.rebed);
+  O.depthAt = (x, z) => O.depth(x, z);
+  O.step = (dt, sx, sz, ball) => { O.gx = sx; O.gz = sz; if (ball && ball.contact && !ball.hole) O.push(ball.p.x, ball.p.z, ball.v.x, ball.v.z, ball.r * 1.3); /* the ball shoves the water ahead and aside */ if (O.spills.length > 36) O.spills.length = 0; /* the picture empties this list as it draws the drops; with no picture it is emptied here */ const n0 = O.spills.length; O.tick(dt); for (let i = n0 + 2; i < O.spills.length; i += 4) O.drained += O.spills[i]; };
+  O.volume = () => O.vol;
+  return O;
 }

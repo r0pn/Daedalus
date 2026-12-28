@@ -6,7 +6,7 @@ import { LOOK } from './look.js';
 import { PIC, loadImage } from './assets.js';
 import { makeLooseView } from './looseView.js';
 import { makePourView } from './pourView.js';
-import { makeWaterView } from './waterView.js';
+import { makeWaterView, wetFloor } from './waterView.js';
 
 const texCache = new Map();
 async function tex(name, color) {
@@ -57,7 +57,7 @@ export async function makeBoardView(scene, board) {
   const group = new THREE.Group(); scene.add(group);
   const { W, H } = board, T = BOX.wallT, floorMat = await material(board.floorName), wallMat = await material(board.walls[0].mat), ballMat = await material(board.ball.mat);
   ballMat.envMapIntensity = 1; const shade = contactShade(board), light = scene.userData.light, ray = light && !board.level.cover; /* bare ground takes the ray-traced light; a covered board keeps the shadow map until its layer moves over */
-  if (ray) { light.level(board, BOX.wallH, T); light.patch(floorMat, 'floor'); } else { if (light) light.off(); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1; }
+  if (ray) { light.level(board, BOX.wallH, T); light.patch(floorMat, 'floor'); } else { if (light) light.off(); floorMat.aoMap = shade; floorMat.aoMapIntensity = 1; } if (!board.level.cover) wetFloor(floorMat, board.W, board.H); /* bare wood shows the water lying on it */
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();
   for (const h of board.holes) { const p = new THREE.Path(), n = 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + h.r * Math.cos(a), y = -h.z + h.r * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
@@ -87,6 +87,6 @@ export async function makeBoardView(scene, board) {
     uSdC: { value: await rep('sandCol') }, uSdM: { value: new THREE.Vector3(0.6910, 0.5525, 0.3768) }, uSdOn: { value: 1 }, uSnC: { value: await rep('snowCol') }, uSnM: { value: new THREE.Vector3(0.7155, 0.7470, 0.7877) }, uSnOn: { value: 1 },
     uMdC: { value: await rep('mudCol') }, uMdM: { value: new THREE.Vector3(0.1078, 0.0683, 0.0427) }, uMdOn: { value: 1 } } : null; /* the three mean colours are those of his pictures, as measured in the frozen game */
   return { group,
-    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, { U: lzU }) : null; if (pourView) pourView.clear(); pourView = shown && light && board.level.cover.mat === 'sand' ? makePourView(group, board, shown, { sun: light.U.uSunB, sunC: light.U.uSunC, sky: light.U.uSky, height: scene.userData.pixels }) : null; /* sand pours through the holes */ } if (looseView) looseView.sync(); if (pourView) { const now = performance.now(); pourView.sync(Math.min(0.05, (now - pourT) / 1000), run.up, scene.userData.eye); pourT = now; } if (board.water !== wet) { if (waterView) waterView.clear(); wet = board.water; waterView = wet ? makeWaterView(group, board, wet) : null; } if (waterView) waterView.sync(); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); if (ray) light.U.uBall.value.set(b.p.x, b.p.y, b.p.z, b.r); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
+    sync(run) { const b = run.ball; if (board.loose !== shown) { if (looseView) looseView.clear(); shown = board.loose; looseView = shown ? makeLooseView(group, board, shown, { U: lzU }) : null; if (pourView) pourView.clear(); pourView = shown && light && board.level.cover.mat === 'sand' ? makePourView(group, board, shown, { sun: light.U.uSunB, sunC: light.U.uSunC, sky: light.U.uSky, height: scene.userData.pixels }) : null; /* sand pours through the holes */ } if (looseView) looseView.sync(); if (pourView) { const now = performance.now(); pourView.sync(Math.min(0.05, (now - pourT) / 1000), run.up, scene.userData.eye); pourT = now; } if (board.water !== wet) { if (waterView) waterView.clear(); wet = board.water; waterView = wet ? makeWaterView(group, board, wet, { cube: () => scene.userData.cubeTex, sun: light ? light.U.uSunB : { value: new THREE.Vector3(0, 1, 0) } }) : null; } if (waterView) waterView.sync(b); ball.scale.setScalar(b.r); ball.position.set(b.p.x, b.p.y, b.p.z); if (ray) light.U.uBall.value.set(b.p.x, b.p.y, b.p.z, b.r); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); },
     clear() { if (scene.userData.shiny && scene.userData.shiny.mesh === ball) scene.userData.shiny = null; if (looseView) looseView.clear(); if (pourView) pourView.clear(); if (waterView) waterView.clear(); scene.remove(group); group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); for (const m of [floorMat, wallMat, ballMat, ply, brass, dark, shade, plyTex]) m.dispose(); } };
 }
