@@ -10,7 +10,8 @@ step.js      steps a run with its acts (until rules/run.js calls the act slot it
 check.js     format check for `acts`
 boards.js    seven test boards, one verb each, plus one with everything
 actView.js   the picture: dowel plugs, gates in slots, tokens, the knock's jolt
-eye.js       the low camera behind a tiny ball (needs the stage hook below)
+eye.js       the low camera behind a tiny ball
+stage.js     LAB COPY of view/stage.js with st.frame(up, eye) (hook 1 below); merge back and delete when accepted
 fixed.js     ?fixed: zone acts fire at fixed times instead (fixed vs reactive, by hand)
 prove.mjs    fairness: node act/prove.mjs  (aware / racing / naive bot per board)
 acts.test.mjs  checks, run by act/build.sh before every build
@@ -25,7 +26,7 @@ Page: ?board=N, ?level=N (built-in boards, size chips only), ?bot, ?naive, ?fixe
 
 ## Hooks asked of the engine owner (Dec 28)
 1. view/stage.js: st.frame(up, eye) with eye = { k, pos, look, fov }: blend the window camera to the low camera behind
-   a tiny ball (eye.js computes it; the page already passes it, the stage ignores it today).
+   a tiny ball. Done in the lab copy act/stage.js (diff against view/stage.js = the patch); sky behind the tiny view.
 2. levels/check.js: accept `acts` and call act/check.js.
 3. rules/run.js: call the act slot each tick (`if (run.acts) run.acts.step(STEP)`, lean added to the tilt), so step.js goes.
 4. core/ball.js or rules/run.js: rolling resistance and the rest limit scale with the pull (ball.r / 5.6) like gravity

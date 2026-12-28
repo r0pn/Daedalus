@@ -15,7 +15,7 @@ import { fixedTimes } from './fixed.js';
 import { makeRun, reset, start, STEP } from '../rules/run.js';
 import { makeLife } from '../rules/life.js';
 import { makeBot } from '../rules/bot.js';
-import { makeStage } from '../view/stage.js';
+import { makeStage } from './stage.js'; // lab copy with the eye hook (view/stage.js + st.frame(up, eye))
 import { makeBoardView } from '../view/boardView.js';
 import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
