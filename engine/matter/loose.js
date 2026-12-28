@@ -36,7 +36,7 @@ function makeGrid(W, H, R, seed) {
   const tdata = new Float32Array(NN * 4);
   const DU = new Float32Array(NN); /* the dunes alone, mm: the slow swells of the pour, kept apart so the ball can feel their slope without feeling its own rut or a hole's lip */
   const WX2 = NX * 2, WZ2 = NZ * 2, WT = new Uint8Array(WX2 * WZ2); /* the wet map: every raindrop darkens the sand where it lands (robert's old rain, demo2) */
-  const O = { gx: 0, gz: 0, drained: [], on: false, NX, NZ, h, S, P, D, K, M, X, MB, WT, tdata, W, H, R, NN, WX2, WZ2, wDirty: false, upload() {}, build() {}, clear() {}, dirty: [NZ, -1], mesh: null, flakes: null, drift: null, fallJ: 0, oozeJ: 0, moved: 0, rims: [], flow: [], holeI: 0, rain: 0, wet: 0, wind: 0, windJ: 0, hits: 0 };
+  const O = { gx: 0, gz: 0, drained: [], on: false, NX, NZ, h, S, P, D, K, M, X, MB, WT, tdata, W, H, R, NN, WX2, WZ2, wDirty: false, upload() {}, build() {}, clear() {}, dirty: [NZ, -1], mesh: null, flakes: null, drift: null, fallJ: 0, oozeJ: 0, moved: 0, rims: [], flow: [], holeI: 0, rain: 0, wet: 0, wind: 0, windJ: 0, hits: 0, hot: [NX, -1, NZ, -1] /* the cells the ball's own press changed since the picture last looked (i0, i1, j0, j1): the picture redoes that patch at once and the rest at leisure (view/looseView.js) */ };
   const ci = (x) => (x + W / 2) / h - 0.5, cj = (z) => (z + H / 2) / h - 0.5;
   const mark = (j0, j1) => { O.dirty[0] = Math.min(O.dirty[0], j0); O.dirty[1] = Math.max(O.dirty[1], j1); };
   const mat = (q) => LOOSE_MATS[M[q]];
@@ -123,7 +123,7 @@ function makeGrid(W, H, R, seed) {
       const rim = mat((c1 | 0) * NX + (c0 | 0)).crumble; if (rim > 0) { const e0 = RB - 1.2, e1 = RB + 3, w = i1 - i0 + 1, T = O.rimT && O.rimT.length >= w * (j1 - j0 + 1) ? O.rimT : (O.rimT = new Float32Array(w * (j1 - j0 + 1)));
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i, d = Math.hypot((i - c0) * h, (j - c1) * h); let v = S[q]; if (d > e0 && d < e1 && !X[q]) { let m = 0, c = 0; for (let b2 = -1; b2 <= 1; b2++) for (let a2 = -1; a2 <= 1; a2++) { const q2 = q + b2 * NX + a2; if (!X[q2]) { m += S[q2]; c++; } } const u = (d - e0) / (e1 - e0), k = Math.min(1, rim * 4 * u * (1 - u)); v += (m / c - v) * k; } T[(j - j0) * w + i - i0] = v; }
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (!X[q]) S[q] = Math.max(Math.min(S[q], K[q]), T[(j - j0) * w + i - i0]); } } }
-    O.moved += vol; relax(i0 - 6, i1 + 6, j0 - 6, j1 + 6, 2); mark(j0 - 6, j1 + 6); return vol; };
+    O.moved += vol; relax(i0 - 6, i1 + 6, j0 - 6, j1 + 6, 2); mark(j0 - 6, j1 + 6); { const t = O.hot; if (i0 - 6 < t[0]) t[0] = i0 - 6; if (i1 + 6 > t[1]) t[1] = i1 + 6; if (j0 - 6 < t[2]) t[2] = j0 - 6; if (j1 + 6 > t[3]) t[3] = j1 + 6; } return vol; };
 
   // over time: snow falls (more into hollows: snowfall lab, a uniform fall never fills a trough), mud oozes flat. A band of rows per frame
   O.clumps = [];
