@@ -8,6 +8,7 @@ import { LOOSE_MATS, MUDNEW } from '../matter/loose.js';
 
 // feeds: { U } the uniforms the layer reads from the rest of the picture: uHole (x, z, r, wear per hole), uSunB (sun seen
 // from the board), uWood + uWoodS (the floor's picture, seen through thin cover), and his sand, snow and mud pictures.
+const SHEETS = new Map(); /* the last board's sheet grid, kept between tries */
 export function makeLooseView(group, board, O, feeds) {
   const { S, P, D, K, M, MB, X, WT, tdata, NX, NZ, NN, h, W, H, R, WX2, WZ2 } = O, U = feeds.U, location = { search: '' }; /* the old address switches all stay at their live setting */
   const ci = (x) => (x + W / 2) / h - 0.5, cj = (z) => (z + H / 2) / h - 0.5, mark = (j0, j1) => { O.dirty[0] = Math.min(O.dirty[0], j0); O.dirty[1] = Math.max(O.dirty[1], j1); };
@@ -131,7 +132,7 @@ ${LIPF(NHX)}    float lzHb(vec2 p){ vec4 q = lzLip(p); ivec2 c = lzC(vec3(q.x, 0
         vec3 col = mk == 0 ? lzA[0] : mk == 1 ? lzA[1] : mk == 2 ? lzA[2] : texture2D(uWood, .5 + ((w + vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)}) - .5) * uWoodS.xy).rgb;
         float au = atan(d.y, d.x) * uR; float gr = vn(vec2(au * 1.2, y * 2.5)) * .6 + vn(vec2(au * 2.7, y * 5.) + 9.) * .4; /* clumps about 1 mm, no per-cell hash (Mac QA 0834: zebra) */ float lit = .38 + .5 * smoothstep(0., t.r, y) + .12 * gr; /* the cut face is in the hole's shade, lit near the lip */
         gl_FragColor = vec4(col * lit * (mk == 1 ? .85 : 1.), ca); }` });
-  O.build = () => { if (O.mesh) return; if (O.nh !== lzNH) { lzNH = O.nh; lzPatch(lzNH); lzMat.needsUpdate = true; } const g = new THREE.PlaneGeometry(W - h, H - h, NX - 1, NZ - 1); g.rotateX(-Math.PI / 2);
+  O.build = () => { if (O.mesh) return; if (O.nh !== lzNH) { lzNH = O.nh; lzPatch(lzNH); lzMat.needsUpdate = true; } const gk = [W, H, NX, NZ].join(); let g = SHEETS.get(gk); if (!g) { g = new THREE.PlaneGeometry(W - h, H - h, NX - 1, NZ - 1); g.rotateX(-Math.PI / 2); for (const o of SHEETS.values()) o.dispose(); SHEETS.clear(); SHEETS.set(gk, g); } /* the sheet's grid is the same at every try on a board: it is made once and kept (making and sending 100 000 points again was part of the slow frame at each restart) */
     lzMat.alphaToCoverage = true; O.mesh = new THREE.Mesh(g, lzMat); O.mesh.receiveShadow = true; O.mesh.castShadow = true; O.mesh.frustumCulled = false; O.mesh.name = 'loose';
     if (LOOSE_MATS.some((m, k) => m.fall > 0 && M.includes(k))) O.flakes = makeFlakes(W, H);
     // the cut face of the layer at each hole: a short collar inside the rim, as tall as the matter at the lip, so the hole shows the thickness
@@ -154,7 +155,7 @@ ${LIPF(NHX)}    float lzHb(vec2 p){ vec4 q = lzLip(p); ivec2 c = lzC(vec3(q.x, 0
     if (j1 >= j0) mark(j0, j1); };
   O.attach = (g) => { if (O.lips) O.lips.forEach(c => g.add(c)); if (O.collars) O.collars.forEach(c => g.add(c)); if (O.mesh) g.add(O.mesh); if (O.flakes) g.add(O.flakes); if (O.drift) g.add(O.drift); };
   
-  O.clear = () => { if (O.mesh) { O.mesh.parent && O.mesh.parent.remove(O.mesh); O.mesh.geometry.dispose(); O.mesh = null; } if (O.flakes) { O.flakes.parent && O.flakes.parent.remove(O.flakes); O.flakes = null; } if (O.drift) { O.drift.parent && O.drift.parent.remove(O.drift); O.drift = null; } if (O.collars) { O.collars.forEach(c => c.parent && c.parent.remove(c)); O.collars = null; } if (O.lips) { O.lips.forEach(c => { c.parent && c.parent.remove(c); c.geometry.dispose(); }); O.lips = null; } };
+  O.clear = () => { if (O.mesh) { O.mesh.parent && O.mesh.parent.remove(O.mesh); O.mesh = null; } if (O.flakes) { O.flakes.parent && O.flakes.parent.remove(O.flakes); O.flakes = null; } if (O.drift) { O.drift.parent && O.drift.parent.remove(O.drift); O.drift = null; } if (O.collars) { O.collars.forEach(c => c.parent && c.parent.remove(c)); O.collars = null; } if (O.lips) { O.lips.forEach(c => { c.parent && c.parent.remove(c); c.geometry.dispose(); }); O.lips = null; } };
   O.full = true; O.gpu = false; O.dirty = [0, NZ - 1]; O.upload(); O.build(); O.attach(group);
   let last = performance.now();
   return { mesh: O.mesh,
