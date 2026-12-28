@@ -119,4 +119,11 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const k = Math.PI / 180, go = (r) => { const run = makeRun({ ...open, start: [0, -60], end: [25, 62, 6.3], ball: { r } }); start(run); for (let i = 0; i < 240 * 0.5; i++) tick(run, 0, 3 * k); return run.ball.v.z; };
   const big = go(5.6), half = go(2.8); ok(half > big * 0.4 && half < big * 0.6, `pull: at the same tilt a ball half the size gathers about half the speed (${big.toFixed(0)} and ${half.toFixed(0)} mm/s after half a second at 3 deg)`);
 }
+{ // 16 ground memory: the next try rolls on what the last one left, each matter keeping its own share; a new run alone starts fresh
+  const k = Math.PI / 180, cut = (mat) => { const lv = { ...open, cover: { mat }, start: [0, -40], end: [25, 62, 6.3], walls: [] }, a = makeRun(lv); start(a); for (let i = 0; i < 240 * 1.5; i++) tick(a, 0, 4 * k);
+    const L = a.board.loose, f0 = makeRun(lv).board.loose, x = 0, z = -30, dug = f0.topAt(x, z) - L.topAt(x, z), b = makeRun(lv); b.board.loose.set(L.get()); return [dug, f0.topAt(x, z) - b.board.loose.topAt(x, z), f0.topAt(x, z) - makeRun(lv).board.loose.topAt(x, z)]; };
+  const sn = cut('snow'), sd = cut('sand'), md = cut('mud');
+  ok(sn[0] > 0.3 && Math.abs(sn[1] - sn[0]) < 0.02 && sd[1] > sd[0] * 0.6 && sd[1] < sd[0] * 0.8 && md[1] > md[0] * 0.8 && md[1] < md[0] * 0.9 && sn[2] === 0,
+    `ground memory: a rut ${sn[0].toFixed(2)} mm deep in snow is kept whole (${sn[1].toFixed(2)}), in mud most (${md[0].toFixed(2)} -> ${md[1].toFixed(2)}), in sand two thirds (${sd[0].toFixed(2)} -> ${sd[1].toFixed(2)}); a new run is fresh`);
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

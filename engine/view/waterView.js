@@ -73,7 +73,7 @@ const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, p
         float fa = fo * (.5 + fn), lace = (1. - smoothstep(.03, .14, w1.y - w1.x)) * smoothstep(.12, .45, fa) + (1. - smoothstep(.04, .2, w2.y - w2.x)) * smoothstep(.3, .7, fa) * .6, bub = (1. - smoothstep(.1, .24, w2.x)) * smoothstep(.04, .3, fa) * .8, hl = (1. - smoothstep(.0, .09, length(vec2(w2.x - .1, .0)))) * step(.04, fa);
         float fm = clamp(max(lace, bub) + smoothstep(.75, 1.1, fa) * .3, 0., 1.) * a; vec3 fc = vec3(.5, .52, .5) * (.3 + .5 * max(dot(N, normalize(uSun)), 0.)) + rc * .2; /* Mac 0205: the lace was stark white against water and wood: greyer, thinner, more see-through */
         col = mix(col, fc * a, fm * .4); A = clamp(A + fm * .22, 0., 1.); } }
-      col += vec3(.42, .44, .42) * max(wkS, 0.) * a * .5; col *= 1. - .45 * max(-wkS, 0.); A = clamp(A + abs(wkS) * .25 * a, 0., 1.);
+      col += vec3(.42, .44, .42) * max(wkS, 0.) * a * .34; col *= 1. - .3 * max(-wkS, 0.); A = clamp(A + abs(wkS) * .18 * a, 0., 1.); /* Mac 0255: crests a bit zebra-like, toned down */
       gl_FragColor = vec4(col, A);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

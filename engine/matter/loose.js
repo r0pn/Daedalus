@@ -169,5 +169,13 @@ export function makeLoose(board, cover) {
   O.press = (ball) => { O.vol = n++ % 4 === 0 ? O.scrapeTo(ball.p.x, ball.p.z, ball.p.y - (ball.r - R0), ball.v.x, ball.v.z) || 0 : 0; }; // 60 times a second, as it was tuned
   O.step = (dt, tx, tz) => { O.gx = tx; O.gz = tz; O.tick(dt); }; // the tilt paces the pour: sand runs over the part of a hole's rim the tilt drives it to
   O.volume = () => { let s = 0; for (let q = 0; q < O.NN; q++) s += O.S[q]; return s * O.h * O.h; };
+  // Ground memory (robert Dec 27: what the ball displaced "will influence the ball's roll on next try, more or less depending on sand mud or snow").
+  // get() is the ground as the last try left it; set() lays it under a new try, each matter keeping its own share:
+  // snow packs hard and keeps everything; mud keeps its ruts, a little oozed; sand slumps and the wind works on it, so a third is gone.
+  const fresh = { S: O.S.slice(), P: O.P.slice(), D: O.D.slice(), K: O.K.slice() }, KEEP = { snow: 1, mud: 0.85, sand: 0.7 };
+  O.get = () => ({ S: O.S.slice(), P: O.P.slice(), D: O.D.slice(), K: O.K.slice() });
+  O.set = (m) => { if (!m || m.S.length !== O.NN) return; const k = KEEP[cover.mat] == null ? 0.5 : KEEP[cover.mat];
+    for (const f of ['S', 'P', 'D', 'K']) { const a = O[f], b = m[f], c = fresh[f]; for (let q = 0; q < O.NN; q++) a[q] = c[q] + (b[q] - c[q]) * k; }
+    O.full = true; O.dirty = [0, O.NZ - 1]; };
   return O;
 }
