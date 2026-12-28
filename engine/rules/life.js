@@ -1,12 +1,13 @@
 // The ball's life: what marks it and what sticks to it. The frozen game's rules. Hard wall knocks scrape it and, rarely,
-// flatten it; a drop into a hole dents and scuffs it. In snow it frosts over, then snow builds on the frost; mud and sand
+// flatten it; a drop into a hole dents and scuffs it. In snow it frosts over slowly (rime in patches), the frost then grabs a
+// thin dusting of snow, and the snow keeps building as it rolls, clumps breaking off now and then; mud and sand
 // stick where it rolls through them; water washes it and leaves it wet; everything wears off in its own time (snow melts,
 // sand falls away, mud stays longest). Marks stay for the session and are kept by whoever owns the ball (the page), not by
 // a run. Picture only so far: the roll is not changed by dents (as in the frozen game). Its dice are its own.
 const NDN = 16, r3 = (a) => a.map((v) => +v.toFixed(3));
 
 export function makeLife(seed = 7) {
-  return { dents: [], sc: [], coat: [0, 0, 0, 0] /* snow, mud, sand, wet */, frost: 0, age: [0, 0, 0] /* tarnish, verdigris, water marks */, stamps: [], sheds: [], rev: 0, redo: false, seed };
+  return { dents: [], sc: [], coat: [0, 0, 0, 0] /* snow, mud, sand, wet */, frost: 0, age: [0, 0, 0] /* tarnish, verdigris, water marks */, stamps: [], sheds: [], acc: [0, 0, 0], accN: 0, rev: 0, redo: false, seed };
 }
 const rnd = (life) => (life.seed = (life.seed * 16807) % 2147483647) / 2147483647;
 // a direction in the room, as the ball's own skin sees it
@@ -36,12 +37,16 @@ export function lifeStep(life, run, events, from, dt, vol) { const b = run.ball,
       scratchAdd(life, q, [(rnd(life) - 0.5) * 0.5, -1, (rnd(life) - 0.5) * 0.5], [rnd(life) - 0.5, 0, rnd(life) - 0.5], 0.3 + 0.3 * rnd(life), 0.12, 4, 0.35); } } // scuffed in the return chute
   // picking up and losing the stains
   const on = L && b.contact && !b.hole, kind = on ? L.kindAt(b.p.x, b.p.z) : null, ki = kind === 'snow' ? 0 : kind === 'mud' ? 1 : kind === 'sand' ? 2 : -1;
-  const cold = board.level.cover && board.level.cover.mat === 'snow' ? 0.4 : 0; /* in snow levels the cold air frosts the ball lightly within ~4 s even off the snow; contact frosts it fully in ~3 s; off the snow the frost melts in ~14 s */
-  life.frost = ki === 0 ? Math.min(1, life.frost + dt / (cold ? 3 : 5)) : life.frost < cold ? Math.min(cold, life.frost + dt / 10) : Math.max(cold, life.frost - dt / 14);
-  if (vol > 0 && ki >= 0) { const fg = ki === 0 ? Math.min(1, Math.max(0, (life.frost - 0.45) / 0.5)) : 1; /* on snow the ball freezes over first, then the snow builds up on the frost */ if (fg > 0) { C[ki] = Math.min(0.85, C[ki] + vol * 0.0004 * fg); life.stamps.push([ki, Math.min(0.35, vol * 0.02) * fg]); } }
+  const cold = board.level.cover && board.level.cover.mat === 'snow' ? 0.3 : 0; /* robert Dec 28: the bronze went grey "too fast". In snow levels the cold air rimes the ball lightly over ~40 s even off the snow; rolling in the snow rimes it fully in ~16 s; off the snow the frost melts in ~14 s */
+  life.frost = ki === 0 ? Math.min(1, life.frost + dt / 16) : life.frost < cold ? Math.min(cold, life.frost + dt / 40) : Math.max(cold, life.frost - dt / 14);
+  if (vol > 0 && ki >= 0) { const fg = ki === 0 ? Math.min(1, Math.max(0, (life.frost - 0.3) / 0.4)) : 1; /* on snow the ball rimes first; the rime grabs a thin layer of snow, and snow sticks to snow ever more easily */
+    if (fg > 0) { if (ki === 0) C[0] = Math.min(0.85, C[0] + vol * 0.000009 * fg * (0.55 + 1.4 * C[0])); /* slow: a dusting after ~10 s of rolling, clumps after ~30 s, a snowball after a minute and more */ else C[ki] = Math.min(0.85, C[ki] + vol * 0.0004);
+      life.acc[ki] += Math.min(0.35, vol * 0.02) * fg; } }
+  if (++life.accN >= 8) { life.accN = 0; for (let k = 0; k < 3; k++) if (life.acc[k] > 0) { life.stamps.push([k, Math.min(0.35, life.acc[k]), +C[k].toFixed(3)]); life.acc[k] = 0; } } /* one press on the skin map per 8 steps (30 a second), not one per step: the picture repaints the map for each */
+  if (ki === 0 && C[0] > 0.3 && sp > 15 && rnd(life) < dt * 1.3 * (C[0] - 0.15)) { life.stamps.push([0, -(0.65 + 0.3 * rnd(life)), +C[0].toFixed(3)]); C[0] *= 0.97; } /* a thick clump breaks off under the ball now and then and leaves thin snow there: thick here, thin there */
   const inWater = b.contact && !b.hole && ((L && L.puddle(b.p.x, b.p.z) > 0.5) || (A && A.depth(b.p.x, b.p.z) > 0.15));
   if (inWater) { const w = Math.exp(-1.5 * dt); C[0] *= w; C[1] *= w; C[2] *= w; C[3] = 1; } /* water washes the rest and leaves it wet */
-  C[0] = Math.max(0, C[0] - dt * 0.03); C[2] = Math.max(0, C[2] - dt * (0.01 + sp * 0.0004)); C[1] = Math.max(0, C[1] - dt * 0.004);
+  C[0] = Math.max(0, C[0] - dt * (cold ? (ki === 0 ? 0 : 0.004) : 0.03)); /* in the cold the snow stays on; in the warm it melts in half a minute */ C[2] = Math.max(0, C[2] - dt * (0.01 + sp * 0.0004)); C[1] = Math.max(0, C[1] - dt * 0.004);
   if (A && A.rainK > 0.05) C[3] = Math.max(C[3], 0.85 * A.rainK); /* the rain keeps the ball wet */
   const w0 = C[3]; C[3] = Math.max(0, C[3] - dt * (1 + 1.5 * Math.min(1, sp / 100)) / 16); /* dries in ~16 s at rest, ~6 s rolling fast */
   life.age[2] = Math.max(0, Math.min(1, life.age[2] + (w0 - C[3]) * 0.6 - (b.contact ? sp * dt / 500 : 0))); /* drying leaves water marks; rolling rubs them off */

@@ -77,7 +77,13 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(JSON.stringify(knock(6)) === JSON.stringify(hard), 'ball life: the same run marks the ball the same (its dice are its own)');
   const roll = (extra, secs = 5) => { const r = makeRun({ ...lv, start: [0, -55], ...extra }); r.life = makeLife(); start(r); for (let i = 0; i < 240 * 4; i++) { tick(r, 0, 0); } for (let i = 0; i < 240 * secs; i++) tick(r, 0, 4 * k); return r.life; };
   const snow = roll({ cover: { mat: 'snow' } }), mud = roll({ cover: { mat: 'mud' } }), wet = roll({ weather: 'rain' }, 12), dry = roll({});
-  ok(snow.frost > 0.95 && snow.coat[0] > 0.15 && snow.coat[1] === 0, `ball life: in snow the ball frosts over, then snow builds on the frost (frost ${snow.frost.toFixed(2)}, snow ${snow.coat[0].toFixed(2)})`);
+  { // robert Dec 28: the bronze must not go grey in 3 s; the frost comes slowly, grabs a thin layer of snow, then the snow keeps building as it rolls, thick here and thin there
+    const r = makeRun({ ...lv, start: [0, -55], cover: { mat: 'snow' } }); r.life = makeLife(); start(r); const b = r.ball, at = {}; let presses = 0, broke = 0;
+    for (let i = 0; i < 240 * 45; i++) { const d = i / 240 * 40, dx = Math.cos(d / 22 + d / 300), dz = Math.sin(d / 22 * .77), l = Math.hypot(dx, dz) || 1; b.v.x = dx / l * 40 * ((b.p.x > 28 && dx > 0) || (b.p.x < -28 && dx < 0) ? -1 : 1); b.v.z = dz / l * 40 * ((b.p.z > 38 && dz > 0) || (b.p.z < -62 && dz < 0) ? -1 : 1);
+      tick(r, 0, 0); presses += r.life.stamps.length; broke += r.life.stamps.filter((x) => x[1] < 0).length; r.life.stamps.length = 0; if ((i + 1) % 240 === 0) at[(i + 1) / 240] = [r.life.frost, r.life.coat[0]]; }
+    ok(at[3][0] < 0.25 && at[3][1] === 0 && at[12][0] > 0.6 && at[12][1] > 0.01 && at[12][1] < 0.15 && at[25][1] > at[12][1] * 2 && at[45][1] > 0.4 && at[45][1] > at[25][1], `ball life: in snow the frost comes slowly (${at[3][0].toFixed(2)} after 3 s, ${at[12][0].toFixed(2)} after 12 s), grabs a thin layer of snow (${at[12][1].toFixed(2)}), and the snow keeps building as it rolls (${at[25][1].toFixed(2)} after 25 s, ${at[45][1].toFixed(2)} after 45 s)`);
+    ok(presses <= 45 * 31 && broke >= 1, `ball life: the skin map is pressed at most 30 times a second (${(presses / 45).toFixed(0)}), and clumps break off (${broke})`); }
+  ok(snow.coat[1] === 0 && snow.frost > 0.3, `ball life: snow never muddies the ball (frost ${snow.frost.toFixed(2)})`);
   ok(mud.coat[1] > 0.3 && mud.frost === 0, `ball life: mud sticks where it rolls through it (${mud.coat[1].toFixed(2)})`);
   ok(wet.coat[3] > 0.1 && dry.coat.every((v) => v === 0) && dry.frost === 0, `ball life: rain wets the ball (${wet.coat[3].toFixed(2)}); on dry wood nothing sticks`);
 }
