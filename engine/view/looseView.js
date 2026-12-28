@@ -11,7 +11,7 @@ import { LOOSE_MATS, MUDNEW } from '../matter/loose.js';
 export function makeLooseView(group, board, O, feeds) {
   const { S, P, D, K, M, MB, X, WT, tdata, NX, NZ, NN, h, W, H, R, WX2, WZ2 } = O, U = feeds.U, location = { search: '' }; /* the old address switches all stay at their live setting */
   const ci = (x) => (x + W / 2) / h - 0.5, cj = (z) => (z + H / 2) / h - 0.5, mark = (j0, j1) => { O.dirty[0] = Math.min(O.dirty[0], j0); O.dirty[1] = Math.max(O.dirty[1], j1); };
-  const tex = new THREE.DataTexture(tdata, NX, NZ, THREE.RGBAFormat, THREE.FloatType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  const tex = new THREE.DataTexture(tdata, NX, NZ, THREE.RGBAFormat, THREE.FloatType); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true; O.gpu = true; O.full = true; tex.onUpdate = () => { O.sent = true; }; /* only the rows that changed go to the graphics card (the frozen game meant to, but never switched it on: it sent the whole grid every frame) */
   const wtex = new THREE.DataTexture(WT, WX2, WZ2, THREE.RedFormat, THREE.UnsignedByteType); wtex.magFilter = wtex.minFilter = THREE.LinearFilter; wtex.generateMipmaps = false; wtex.needsUpdate = true; let wDirty = false; /* the wet map: every raindrop darkens the sand where it lands */
   tex.onUpdate = () => { O.gpu = true; O.sent = true; }; /* until the GPU holds the whole texture, every upload is whole */
   // rows that changed go to the GPU (R depth, G packed, B churned, A material); one update range per row (three r187)

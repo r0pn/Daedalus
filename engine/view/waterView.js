@@ -76,12 +76,13 @@ const wsMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, p
   for (let i = WSD.a.length - 1; i >= 0; i--) { const q = WSD.a[i]; if (q.hang > 0) { q.hang -= dt; q.a = Math.min(1, q.a + dt * 8); q.y = -.1 - .25 * (1 - q.hang / .42); } /* it swells on the lip first, then lets go */ else { q.vy -= 420 * dt; q.y += q.vy * dt; q.x += q.vx * dt; q.z += q.vz * dt; if (q.y < -6) q.a -= dt * 3; }
     if (q.a <= 0 && q.hang <= 0 || q.y < -26) { WSD.a.splice(i, 1); continue; } P.setXYZ(n, q.x, q.y, q.z); A.setXY(n, q.a, q.s); n++; }
   WSD.pts.geometry.setDrawRange(0, n); P.needsUpdate = A.needsUpdate = true; }
-  let last = performance.now(), bedT = 0, rainT = 0; if (!L) { WET.uWat.value = tex; WET.uWatOn.value = 1; }
+  let last = performance.now(), bedI = 0; if (!L) { WET.uWat.value = tex; WET.uWatOn.value = 1; }
   return {
     sync(ball) { const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; U.uRain.value.y += dt; if (WAT.tex.needsUpdate) { tex.needsUpdate = true; WAT.tex.needsUpdate = false; }
       wsU.uCube.value = feeds.cube(); wsMat.visible = !!wsU.uCube.value; WET.uWetT.value = U.uRain.value.y; WET.uWo.value.x += WAT.gx * dt * 130; WET.uWo.value.y += WAT.gz * dt * 130; /* caustics drift downhill while it runs */
-      if (L) { bedT += dt; if (bedT > .4) { bedT = 0; const P = WS.mesh.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, wsBed(P.getX(i), P.getZ(i))); P.needsUpdate = true; } } /* the carvings change: the water follows them */
+      if (L) { const P = WS.mesh.geometry.attributes.position, n = Math.ceil(P.count / 24); for (let k = 0; k < n; k++) { P.setY(bedI, wsBed(P.getX(bedI), P.getZ(bedI))); if (++bedI >= P.count) { bedI = 0; P.needsUpdate = true; } } } /* the carvings change: the water follows them, a band of the sheet each frame */
       wsdStep(dt); const sp = Math.hypot(ball.v.x, ball.v.z); WS.wakeT -= dt; if (ball.contact && sp > 15 && WS.wakeT <= 0 && WAT.depth(ball.p.x, ball.p.z) > .1) { WS.wakeT = .05; wsDrop(ball.p.x - ball.v.x * .01, ball.p.z - ball.v.z * .01, Math.min(1.6, .5 + sp / 120)); }
-      if (WAT.rain > 0) { rainT += dt * 60 * WAT.rain; while (rainT > 1) { rainT -= 1; wsDrop((Math.random() - .5) * W, (Math.random() - .5) * H, .5 + .6 * Math.random()); } } /* rain rings on standing water */ },
+    },
+    ring: wsDrop, /* a raindrop landed here (view/rainView.js) */
     clear() { if (WET.uWat.value === tex) { WET.uWat.value = blank; WET.uWatOn.value = 0; } group.remove(WS.mesh); WS.mesh.geometry.dispose(); group.remove(WSD.pts); WSD.pts.geometry.dispose(); WSD.pts.material.dispose(); wsMat.dispose(); tex.dispose(); } };
 }
