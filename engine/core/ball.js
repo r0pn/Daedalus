@@ -68,7 +68,7 @@ export function stepBall(b, board, g, dt, out) {
     const s0 = Math.hypot(v.x, v.z); v.x -= (1 + e) * vn * dx; v.z -= (1 + e) * vn * dz;
     const s1 = Math.hypot(v.x, v.z); if (s1 > s0 * 0.98) { v.x *= s0 * 0.98 / s1; v.z *= s0 * 0.98 / s1; } // nothing leaves a wall faster than it came
     const tf = 1 - wm.slide * Math.min(1, hit / 300); v.x *= tf; v.z *= tf;
-    out.push({ kind: 'hit', wall: i, x: cx, y: p.y, z: cz, nx: dx, nz: dz, speed: hit, energy: 0.5 * b.mass * hit * hit, slide: Math.hypot(v.x, v.z) });
+    if (hit > 8) out.push({ kind: 'hit', wall: i, x: cx, y: p.y, z: cz, nx: dx, nz: dz, speed: hit, energy: 0.5 * b.mass * hit * hit, slide: Math.hypot(v.x, v.z) }); /* a ball leaning on a wall under tilt touches it at 2 mm/s four times a frame: that is resting, not a hit (Mac check of build 1036: 2000 events in 7 s) */
   }
 
   // spin for the picture: the ball turns about the axis across its travel

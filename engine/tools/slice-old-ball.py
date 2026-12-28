@@ -52,7 +52,9 @@ export function makeBallView(renderer, ballMat, board, feeds) { /* feeds: { cube
 # Values tuned after the move (robert Dec 28: scratches "stronger than the old game but not vulgar"). Each must be found, or the script stops.
 TUNED = [("gS = smoothstep(.28 - skw, .28 + skw, sk) * .8;", "gS = smoothstep(.28 - skw, .28 + skw, sk) * 1.;"),
          ("vec3(.86, .52, .2), gS * (.25 + .3 * smoothstep(.45, .9, sk)));", "vec3(.86, .52, .2), gS * (.36 + .34 * smoothstep(.45, .9, sk))); /* robert Dec 28: scratches 'stronger than the old game but not vulgar': still a cut through the skin to brighter bronze with soft edges, about a third stronger */"),
-         (".34, gS * .7)", ".34, gS * .85)")]
+         (".34, gS * .7)", ".34, gS * .85)"),
+         ("float dk = smoothstep(-.5, -10., dot(vWp - uBoardO, uBoardN));", "float dk = smoothstep(-25., -190., dot(vWp - uBoardO, uBoardN));"),
+         ("/* robert Dec 24: a ball down a hole goes into the dark, from the bottom up as it sinks below the board */", "/* robert Dec 24: a ball down a hole goes into the dark as it sinks below the board. Dec 28: 'the ball tends to disappear too fast, let them fall deeper and their reflection will show the hole above them becoming smaller': the dark now takes it over the whole 200 mm fall, and meanwhile it mirrors the opening above */")]
 for a_, b_ in TUNED:
     assert a_ in out, a_
     out = out.replace(a_, b_)

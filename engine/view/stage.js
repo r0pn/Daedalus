@@ -13,7 +13,7 @@ const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans mor
 export function makeStage(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // plain depth compare with a soft radius: every solid thing casts and receives, holes included
+  renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; /* the shadow picture is drawn once a frame (st.frame asks for it); left to itself it was drawn again for the ball's mirror picture */ renderer.shadowMap.type = THREE.PCFShadowMap; // plain depth compare with a soft radius: every solid thing casts and receives, holes included
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d0906);
   const camera = new THREE.PerspectiveCamera(); camera.matrixAutoUpdate = true;
@@ -26,8 +26,11 @@ export function makeStage(el) {
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1 };
 
   // The box rim is the screen edge: the box follows the real screen, the camera looks straight down through it.
-  st.resize = () => {
-    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = Math.min(devicePixelRatio || 1, 3);
+  // heavy: the board is under sand, snow, mud or water. Their sheet's shading costs several times bare wood per pixel, so those boards are
+  // drawn as the frozen game drew everything: 2 screen pixels per point at most and a 1024 shadow picture (robert's phone, Dec 28: snow at
+  // about 12 frames a second at 3 pixels per point). Bare wood keeps 3.
+  st.resize = (heavy = st.heavy) => { st.heavy = !!heavy;
+    const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = Math.min(devicePixelRatio || 1, heavy ? 2 : 3); { const ms = heavy ? 1024 : 2048; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
     renderer.setPixelRatio(st.px); renderer.setSize(w, h, false); st.aspect = h / w; st.H = st.W * Math.max(1.6, st.aspect);
     const s = sun.shadow.camera, r = Math.hypot(st.W, st.H) / 2 + 12; s.left = -r; s.right = r; s.top = r; s.bottom = -r; s.near = 10; s.far = 900; s.updateProjectionMatrix();
     return st.aspect;
@@ -48,7 +51,7 @@ export function makeStage(el) {
   const eyeP = new THREE.Vector3(), eyeL = new THREE.Vector3(), eyeM = new THREE.Matrix4(), eyeU = new THREE.Vector3();
   // up: the board's up as the player holds it. eye (optional, for acts such as the shrunk ball): { k: 0..1, pos: [x,y,z], look: [x,y,z], fov: degrees }.
   // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
-  st.frame = (up, eye) => {
+  st.frame = (up, eye) => { renderer.shadowMap.needsUpdate = true;
     const D = EYE, hw = st.W / 2, hh = st.H / 2, n = 2, ex = up.x / up.y * D * LEAN, ez = up.z / up.y * D * LEAN, y = BOX.wallH;
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
@@ -63,8 +66,9 @@ export function makeStage(el) {
     sunD.copy(sun.position).normalize(); sunC.set(sun.color.r, sun.color.g, sun.color.b).multiplyScalar(sun.intensity); light.frame(sunD, sunC); light.U.uSky.value.set(sky.color.r, sky.color.g, sky.color.b).multiplyScalar(sky.intensity); { const fa = scene.userData.floorBounce || [.36, .31, .25], kS = sun.intensity * Math.max(.25, SUN.y) * .55, kH = sky.intensity * .5, wb = 1.8 * (st.weather === 'rain' ? .7 : 1); bounce.value.set(fa[0] * (sun.color.r * kS + sky.color.r * kH), fa[1] * (sun.color.g * kS + sky.color.g * kH), fa[2] * (sun.color.b * kS + sky.color.b * kH)).multiplyScalar(wb); } /* the light the floor throws back up onto the wall faces, in the floor's own colour (the frozen game's wall bounce) */
     const sh = scene.userData.shiny; /* { mesh, material }: the ball. It is hidden while its own mirror picture is drawn */
     if (sh && skyTex) { /* one side of the mirror picture each frame, the whole of it every six: all six sides in one frame gave a slow frame in that beat on mud in the rain (Mac check of build 2321) */
-      const bg = scene.background, face = frameN % 6, first = !scene.userData.cubeTex || sh.mesh.getWorldPosition(jump).distanceToSquared(cubeCam.position) > 6400; /* 80 mm: more than the fastest roll covers in the six frames between two pictures (a lower mark redrew all six sides every sixth frame of a fast roll: the slow-frame beat of build 1228-0007 on the Mac) */ /* a ball that was put somewhere else (new try, new board) gets a whole new picture at once, not six frames of the old place */ sh.mesh.visible = false; scene.background = skyTex; scene.backgroundIntensity = st.skyGain;
+      const bg = scene.background, face = frameN % 6, first = !scene.userData.cubeTex || sh.fresh || sh.mesh.getWorldPosition(jump).distanceToSquared(cubeCam.position) > 6400; sh.fresh = false; /* fresh: a new ball was put on the board (a new try): the picture drawn down in the hole was black, and the ball stayed black for the six frames it took to replace it (Mac check of build 1036) */ /* 80 mm: more than the fastest roll covers in the six frames between two pictures (a lower mark redrew all six sides every sixth frame of a fast roll: the slow-frame beat of build 1228-0007 on the Mac) */ /* a ball that was put somewhere else (new try, new board) gets a whole new picture at once, not six frames of the old place */ sh.mesh.visible = false; scene.background = skyTex; scene.backgroundIntensity = st.skyGain;
       if (first) { sh.mesh.getWorldPosition(cubeCam.position); cubeCam.update(renderer, scene); } /* the first picture is drawn whole */
+      else if (sh.falling) { sh.mesh.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld(); for (const f of [2, 3]) { cubeRT.texture.generateMipmaps = f === 3; renderer.setRenderTarget(cubeRT, f); renderer.render(scene, cubeCam.children[f]); } renderer.setRenderTarget(null); cubeRT.texture.generateMipmaps = true; } /* down a hole: the views up and down are redrawn every frame, so the ball mirrors the opening above it shrinking as it falls (robert Dec 28) */
       else { if (face === 0) sh.mesh.getWorldPosition(cubeCam.position); cubeCam.updateMatrixWorld(); const mip = cubeRT.texture.generateMipmaps; cubeRT.texture.generateMipmaps = mip && face === 5; renderer.setRenderTarget(cubeRT, face); renderer.render(scene, cubeCam.children[face]); renderer.setRenderTarget(null); cubeRT.texture.generateMipmaps = mip; }
       frameN++; scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; }
       if (first || face === 5) cubeRT.texture.needsPMREMUpdate = true; scene.userData.cubeTex = cubeRT.texture; /* water mirrors the same picture */ }

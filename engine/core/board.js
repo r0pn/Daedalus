@@ -2,7 +2,7 @@
 // Frame: mm, x to the right of the screen, z toward the bottom, y up, the board's centre at 0, the floor top at y = 0.
 import { mat } from './materials.js';
 
-export const BOX = { w: 65, h: 141.3, wallH: 12, wallT: 6.4, floorT: 6, depth: 34 }; // the design box (iPhone 17 Pro screen)
+export const BOX = { w: 65, h: 141.3, wallH: 12, wallT: 6.4, floorT: 6, depth: 200 }; /* depth: how far a ball falls down a hole before the dark takes it. 34 until Dec 28 (robert: 'the ball tends to disappear too fast, let them fall deeper'): 200 mm is a fifth of a second of real fall */ // the design box (iPhone 17 Pro screen)
 
 // level: see levels/check.js for the format. aspect = screen height / width; the box follows the real screen,
 // positions stretch along z with it and holes stay round.

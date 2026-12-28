@@ -14,6 +14,8 @@ export function makeTilt(onStatus = () => {}) {
   };
   const curve = (px) => Math.sign(px) * DRAG_MAX * Math.pow(Math.min(1, Math.abs(px) / DRAG_PX), 1.7);
   addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; });
+  // A held finger made iPhone show its magnifying glass over the board (robert's recording, Dec 28: a glass bubble near a hole): a touch on the board is ours alone. Buttons keep their taps.
+  addEventListener('touchstart', (e) => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('selectstart', (e) => e.preventDefault());
   addEventListener('pointermove', (e) => { if (!drag || t.src === 'phone') return; t.src = 'drag'; t.x = curve(e.clientX - drag.x); t.z = curve(e.clientY - drag.y); });
   addEventListener('pointerup', () => { drag = null; if (t.src === 'drag') { t.x = 0; t.z = 0; } });
   addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; });

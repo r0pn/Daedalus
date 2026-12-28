@@ -104,7 +104,7 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(right.s[mid] < h0 * 0.5 && right.s[2] > 1 && C.clods.length === 0 && L.volume() > v0, `caps: a hard knock shakes the snow off the stretch of wall it struck (${h0.toFixed(2)} mm to ${right.s[mid].toFixed(2)}), the rest stays, and the snow lands on the layer`);
   const r2 = makeRun(lv), C2 = r2.board.caps; start(r2); const hold = (run, deg, secs) => { for (let i = 0; i < 240 * secs; i++) { tick(run, deg * k, 0); run.ball.p.x = 0; run.ball.p.z = 0; run.ball.v.x = run.ball.v.z = 0; } };
   hold(r2, 2, 3); const calm = sum(C2); hold(r2, 4.5, 3); const shed = sum(C2); hold(r2, 0, 20); const back = sum(C2);
-  ok(calm >= s0 - 0.01 && shed < calm * 0.8 && back > shed + 1, `caps: a gentle tilt keeps the snow on the walls, a hard held one sheds it (${calm.toFixed(0)} to ${shed.toFixed(0)}), and it builds back while it snows (${back.toFixed(0)} after 20 s)`);
+  ok(calm >= s0 - 0.01 && shed >= calm - 0.01 && C2.clods.length === 0 && back >= shed, `caps: tilt alone never sheds the snow, gentle or hard and held (${calm.toFixed(0)}, then ${shed.toFixed(0)}): only the ball's knocks bring it down (robert Dec 28)`);
   const r3 = makeRun(lv); start(r3); hold(r3, 2, 3); hold(r3, 4.5, 3); ok(sum(r3.board.caps) === shed && makeRun({ ...lv, cover: { mat: 'sand' } }).board.caps === null, 'caps: the same run sheds the same snow; only snow boards have caps');
 }
 { // 14 hole edges: sharp when new; the side the ball leans on rounds off most; never past 0.8 mm; a new run starts sharp
