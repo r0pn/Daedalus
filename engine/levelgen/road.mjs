@@ -51,7 +51,11 @@ export function levelFrom(road, N, o = {}) { const G = road.grid, { nx, nz, t, r
   for (let k = 0; k < N - safeNew; k++) { const ci = road.tAt[k], [pi, pj] = cells[ci - 1], [i, j] = cells[ci], [mi, mj] = cells[ci + 1], d1 = [i - pi, j - pj], d2 = [mi - i, mj - j];
     const a = [i + d1[0], j + d1[1]], ak = key(a[0], a[1]);
     if (o.pockets !== false && pockets.size < (o.pocketMax ?? 1e9) && a[0] >= 0 && a[1] >= 0 && a[0] < nx && a[1] < nz && !ever.has(ak) && !pockets.has(ak)) { pockets.set(ak, ci); holes.push([r2(cx(a[0]) + d1[0] * 1.5 * (G.s ?? 1)), r2(cz(a[1]) + d1[1] * 1.5 * (G.s ?? 1)), r2(G.hole)]); marks.push({ turn: k + 1, kind: 'pocket' }); }
-    else if (o.cornerHoles && o.cornerHoles.includes(k + 1)) { const g = o.gap ?? 2.2; holes.push([r2(cx(i) + (d1[0] - d2[0]) * (wx / 2 - G.hole - g)), r2(cz(j) + (d1[1] - d2[1]) * (wz / 2 - G.hole - g)), G.hole]); marks.push({ turn: k + 1, kind: 'corner' }); } }
+    else { const ch = o.cornerHoles && o.cornerHoles.find((c) => (c[0] ?? c) === k + 1); if (ch) { const g = o.gap ?? 2.2, kind = ch[1] ?? 'outer';
+      // a hole in the turn cell: 'outer' in the far corner (cheap: only a very wide turn finds it), 'wide' on the wall facing the exit
+      // (a turn begun late swings into it), 'over' on the wall straight ahead (arrive too fast and you roll in)
+      const v = kind === 'over' ? d1 : kind === 'wide' ? [-d2[0], -d2[1]] : [d1[0] - d2[0], d1[1] - d2[1]];
+      holes.push([r2(cx(i) + v[0] * (wx / 2 - G.hole - g)), r2(cz(j) + v[1] * (wz / 2 - G.hole - g)), G.hole]); marks.push({ turn: k + 1, kind: kind === 'outer' ? 'corner' : kind }); } } }
   // Fill (robert Dec 28: any generated level takes the entire area): every cell the road and its pockets leave free becomes a side
   // branch hung on the road, so the maze covers the box and there is still one way through. Branch tips two cells or more from
   // the road get a dead-end hole (the cheapest kind: it only punishes a wrong turn), up to o.deadMax of them.
