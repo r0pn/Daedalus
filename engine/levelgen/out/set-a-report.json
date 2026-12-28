@@ -1,0 +1,382 @@
+{
+ "made": "2026-12-28T03:18:34.301Z",
+ "seeds": 400,
+ "kept": 216,
+ "tried": [
+  {
+   "seed": 216,
+   "score": 23.4,
+   "speed": 82.84,
+   "holes": 7,
+   "wallPays": 4
+  },
+  {
+   "seed": 88,
+   "score": 23.29,
+   "speed": 78.46,
+   "holes": 7,
+   "wallPays": 3
+  },
+  {
+   "seed": 154,
+   "score": 23.29,
+   "speed": 78.46,
+   "holes": 7,
+   "wallPays": 3
+  },
+  {
+   "seed": 175,
+   "score": 23.29,
+   "speed": 78.46,
+   "holes": 7,
+   "wallPays": 3
+  },
+  {
+   "seed": 4,
+   "score": 21.16,
+   "speed": 79.85,
+   "holes": 7,
+   "wallPays": 5
+  },
+  {
+   "seed": 14,
+   "score": 22.07,
+   "speed": 76.07,
+   "holes": 7,
+   "wallPays": 3
+  },
+  {
+   "seed": 40,
+   "score": 21.17,
+   "speed": 80.05,
+   "holes": 7,
+   "wallPays": 5
+  },
+  {
+   "seed": 55,
+   "score": 21.09,
+   "speed": 77.13,
+   "holes": 7,
+   "wallPays": 5
+  }
+ ],
+ "shape": {
+  "pockets": 4,
+  "hair": 2,
+  "chic": 4,
+  "longS": 1,
+  "cover": 0.9444444444444444,
+  "score": 16.333333333333332
+ },
+ "levels": [
+  {
+   "id": "gen-216-1",
+   "turns": 1,
+   "holes": 0,
+   "dress": [],
+   "lineMm": 61,
+   "author": 0.73,
+   "meanSpeed": 84,
+   "topSpeed": 196,
+   "closestWall": 2.17,
+   "closestRim": null,
+   "medals": {
+    "gold": 0.82,
+    "silver": 0.98,
+    "bronze": 1.27,
+    "author": 0.73
+   },
+   "expertClean": 0.82,
+   "regularFinish": 0.8,
+   "casualFinish": 0.85,
+   "wallLeaner": {
+    "t": 0.62,
+    "touches": 1
+   },
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 0.78,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 61
+   }
+  },
+  {
+   "id": "gen-216-2",
+   "turns": 2,
+   "holes": 1,
+   "dress": [
+    "corner at turn 1"
+   ],
+   "lineMm": 75,
+   "author": 0.95,
+   "meanSpeed": 79,
+   "topSpeed": 164,
+   "closestWall": 1.08,
+   "closestRim": 3.13,
+   "medals": {
+    "gold": 1.1,
+    "silver": 1.32,
+    "bronze": 1.72,
+    "author": 0.95
+   },
+   "expertClean": 1.1,
+   "regularFinish": 1.1,
+   "casualFinish": 1.3,
+   "wallLeaner": {
+    "t": 0.84,
+    "touches": 1
+   },
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 1.07,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 75
+   }
+  },
+  {
+   "id": "gen-216-3",
+   "turns": 3,
+   "holes": 2,
+   "dress": [
+    "corner at turn 1",
+    "pocket at turn 2"
+   ],
+   "lineMm": 92,
+   "author": 1.13,
+   "meanSpeed": 82,
+   "topSpeed": 186,
+   "closestWall": 0.41,
+   "closestRim": 3.19,
+   "medals": {
+    "gold": 1.3,
+    "silver": 1.56,
+    "bronze": 2.03,
+    "author": 1.13
+   },
+   "expertClean": 1.3,
+   "regularFinish": 1.35,
+   "casualFinish": 1.65,
+   "wallLeaner": {
+    "t": 0.98,
+    "touches": 3
+   },
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 1.22,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 92
+   }
+  },
+  {
+   "id": "gen-216-4",
+   "turns": 4,
+   "holes": 3,
+   "dress": [
+    "corner at turn 1",
+    "pocket at turn 2",
+    "pocket at turn 3"
+   ],
+   "lineMm": 109,
+   "author": 1.35,
+   "meanSpeed": 81,
+   "topSpeed": 184,
+   "closestWall": 0.26,
+   "closestRim": 2.87,
+   "medals": {
+    "gold": 1.53,
+    "silver": 1.84,
+    "bronze": 2.84,
+    "author": 1.35
+   },
+   "expertClean": 1.53,
+   "regularFinish": 1.62,
+   "casualFinish": 2.47,
+   "wallLeaner": {
+    "t": 1.46,
+    "touches": 5
+   },
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 1.37,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 110
+   }
+  },
+  {
+   "id": "gen-216-5",
+   "turns": 5,
+   "holes": 4,
+   "dress": [
+    "corner at turn 1",
+    "pocket at turn 2",
+    "pocket at turn 3",
+    "pocket at turn 4"
+   ],
+   "lineMm": 150,
+   "author": 1.61,
+   "meanSpeed": 93,
+   "topSpeed": 201,
+   "closestWall": 0.21,
+   "closestRim": 2.99,
+   "medals": {
+    "gold": 1.84,
+    "silver": 2.22,
+    "bronze": 3.44,
+    "author": 1.61
+   },
+   "expertClean": 1.84,
+   "regularFinish": 2.22,
+   "casualFinish": 2.99,
+   "wallLeaner": null,
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 1.69,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 150
+   }
+  },
+  {
+   "id": "gen-216-6",
+   "turns": 6,
+   "holes": 5,
+   "dress": [
+    "corner at turn 1",
+    "pocket at turn 2",
+    "pocket at turn 3",
+    "pocket at turn 4",
+    "corner at turn 5"
+   ],
+   "lineMm": 188,
+   "author": 2.34,
+   "meanSpeed": 79,
+   "topSpeed": 144,
+   "closestWall": 0.14,
+   "closestRim": 2.43,
+   "medals": {
+    "gold": 2.48,
+    "silver": 2.98,
+    "bronze": 3.87,
+    "author": 2.34
+   },
+   "expertClean": 2.33,
+   "regularFinish": 2.5,
+   "casualFinish": 3.18,
+   "wallLeaner": {
+    "t": 2.21,
+    "touches": 6
+   },
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 2.15,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 188
+   }
+  },
+  {
+   "id": "gen-216-7",
+   "turns": 7,
+   "holes": 6,
+   "dress": [
+    "corner at turn 1",
+    "pocket at turn 2",
+    "pocket at turn 3",
+    "pocket at turn 4",
+    "corner at turn 5",
+    "corner at turn 6"
+   ],
+   "lineMm": 203,
+   "author": 2.41,
+   "meanSpeed": 85,
+   "topSpeed": 150,
+   "closestWall": 0.09,
+   "closestRim": 2.81,
+   "medals": {
+    "gold": 4.93,
+    "silver": 5.91,
+    "bronze": 9.46,
+    "author": 2.41
+   },
+   "expertClean": 4.93,
+   "regularFinish": 4.03,
+   "casualFinish": null,
+   "wallLeaner": {
+    "t": 2.45,
+    "touches": 19
+   },
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 2.51,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0.071,
+    "length": 203
+   }
+  },
+  {
+   "id": "gen-216-8",
+   "turns": 8,
+   "holes": 7,
+   "dress": [
+    "corner at turn 1",
+    "pocket at turn 2",
+    "pocket at turn 3",
+    "pocket at turn 4",
+    "corner at turn 5",
+    "corner at turn 6",
+    "pocket at turn 7"
+   ],
+   "lineMm": 219,
+   "author": 2.79,
+   "meanSpeed": 79,
+   "topSpeed": 147,
+   "closestWall": 0.31,
+   "closestRim": 3.11,
+   "medals": {
+    "gold": 5.3,
+    "silver": 6.36,
+    "bronze": 8.26,
+    "author": 2.79
+   },
+   "expertClean": 5.3,
+   "regularFinish": 3.93,
+   "casualFinish": 6,
+   "wallLeaner": null,
+   "formatCheck": "ok",
+   "engineBot": {
+    "state": "won",
+    "t": 2.6,
+    "hits": 0,
+    "hardest": 0,
+    "touches": 0,
+    "rim": 0,
+    "length": 219
+   }
+  }
+ ]
+}
