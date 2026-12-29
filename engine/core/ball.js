@@ -59,10 +59,18 @@ export function stepBall(b, board, g, dt, out) {
   }
 
   // walls: a circle against rectangles (the box sides are walls like any other)
+  const wasBag = b.bag === undefined ? -1 : b.bag; b.bag = -1;
   if (p.y <= board.wallH + R) for (let i = 0; i < board.walls.length; i++) {
     const w = board.walls[i], cx = Math.max(w.x0, Math.min(w.x1, p.x)), cz = Math.max(w.z0, Math.min(w.z1, p.z));
     let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz); if (d >= R || d < 1e-6) continue;
-    dx /= d; dz /= d; p.x = cx + dx * R; p.z = cz + dz * R;
+    dx /= d; dz /= d;
+    if (w.soft) { // an impact bag (robert Dec 29: 'the impact bag avoids the dent'): the ball sinks into the leather and is pushed back by it, no hard stop, so nothing marks it
+      const wm = mat(w.mat), vn = v.x * dx + v.z * dz, a = wm.spring * (R - d) - wm.damp * vn; if (a > 0) { v.x += a * dx * dt; v.z += a * dz * dt; } // the stuffing only pushes, it never pulls the ball back in
+      if (R - d > wm.give) { p.x += dx * (R - d - wm.give); p.z += dz * (R - d - wm.give); const vm = v.x * dx + v.z * dz; if (vm < 0) { v.x -= vm * dx; v.z -= vm * dz; } } // as far as it goes
+      { const tx = -dz, tz = dx, vt = v.x * tx + v.z * tz, f = Math.exp(-4 * dt) - 1; v.x += vt * tx * f; v.z += vt * tz * f; } // leather grips a little along its face
+      if (wasBag !== i && vn < -8) out.push({ kind: 'hit', wall: i, soft: true, x: cx, y: p.y, z: cz, nx: dx, nz: dz, speed: -vn, energy: 0.5 * b.mass * vn * vn, slide: Math.hypot(v.x, v.z) });
+      b.bag = i; continue; }
+    p.x = cx + dx * R; p.z = cz + dz * R;
     const vn = v.x * dx + v.z * dz; if (vn >= 0) continue; const hit = -vn, wm = mat(w.mat);
     // a gentle touch settles against the wall, a hard hit loses a little more (old feel curve)
     const e = bm.bounce * wm.bounce * Math.sqrt(Math.min(1, Math.max(0, (hit - 5) / 25))) * (1 - 0.22 * Math.min(1, hit / 500));

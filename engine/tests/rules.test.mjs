@@ -172,4 +172,16 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const sandRain = makeRun({ ...base, cover: { mat: 'sand' }, weather: 'rain' }); ok(!sandRain.board.water && sandRain.board.level.weather === 'sand', 'a sand board asked to rain stays dry sand');
   ok(!!mudRain.board.water && !!bareRain.board.water && mudRain.board.level.weather === 'rain', 'mud and bare wood still get their rain water');
 }
+{ // 22. the impact bag and the damage a level asks for (robert Dec 29: 'the impact bag avoids the dent. if the player decides to avoid the bag, then the ball gets damaged'; 'the ball only lightly scratch on run 1')
+  const { makeLife } = await import('../rules/life.js'); const base = { id: 't22', name: 't', floor: 'birch', weather: 'dawn', start: [0, 0], end: [0, 60, 6.3], walls: [], holes: [] };
+  const bagLv = { ...base, bags: [[-12, 12, -70.65, -64.15]] }; ok(checkLevel(bagLv).length === 0, 'a bag flush against the box side passes the level check: ' + checkLevel(bagLv).join('; '));
+  ok(checkLevel({ ...base, bags: [[-12, 12, -40, -33.5]] }).length > 0 && checkLevel({ ...base, damage: 'some' }).length > 0, 'a bag standing free and an unknown damage word are refused');
+  // the same throw, up the board at 260 mm/s: at a bag, at bare wood, and at bare wood on a light and on a no-damage level
+  const throwAt = (lv) => { const a = makeRun(lv); a.life = makeLife(); start(a); a.ball.v.z = -260; let deep = -1e9, soft = 0, hard = 0, back = 0; for (let n = 0; n < 240 * 2; n++) { tick(a, 0, 0); for (const e of a.events) if (e.kind === 'hit') { if (e.soft) soft++; else hard++; } a.events.length = 0; deep = Math.max(deep, -a.board.H / 2 - (a.ball.p.z - a.ball.r)); back = Math.max(back, a.ball.v.z); } return { deep, soft, hard, back, dents: a.life.dents.length, sc: a.life.sc.length, k: a.life.sc.reduce((m, s) => Math.max(m, s.k), 0), marks: a.board.marks.list.length }; };
+  const bag = throwAt(bagLv), wood = throwAt(base), light = throwAt({ ...base, damage: 'light' }), none = throwAt({ ...base, damage: 'none' });
+  ok(bag.soft >= 1 && bag.hard === 0 && bag.dents === 0 && bag.sc === 0 && bag.marks === 0, `a bag takes the knock: ${bag.soft} soft hit, no dent, no scratch, no bruise in the wood`);
+  { const sunk = bag.deep + 6.5; ok(sunk > 1.5 && sunk <= 5.05 && bag.back > 30 && bag.back < 0.45 * 260, `the ball sinks ${sunk.toFixed(1)} mm into the leather and comes back at ${bag.back.toFixed(0)} of 260 mm/s`); }
+  ok(wood.dents >= 1 && wood.sc >= 1 && wood.back > bag.back, `the same throw at bare wood dents and scratches the ball (${wood.dents} dent, ${wood.sc} scratch) and comes back livelier (${wood.back.toFixed(0)} mm/s)`);
+  ok(light.dents === 0 && light.sc >= 1 && light.k < wood.k && none.dents === 0 && none.sc === 0, `a light level only scratches, and finer (${light.k} against ${wood.k}); a level with no damage leaves the ball as it was`);
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

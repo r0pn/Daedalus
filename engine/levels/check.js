@@ -4,6 +4,9 @@
 //   weather  a recipe name from matter/weather.js        ball     optional { r, mat } (default 5.6 mm bronze)
 //   start    [x, z]                                      end      [x, z, r] the finish hole
 //   walls    [[x0, x1, z0, z1]]                           holes    [[x, z, r]]
+//   damage   optional 'none' | 'light' | 'full' (default full): what the board does to the ball. light = fine scratches only, never a dent
+//   bags     optional [[x0, x1, z0, z1]] impact bags: leather padding, 4 to 9 mm thick and 10 to 40 mm long, one long side flush
+//            against a wall or the box side. The ball sinks in, is handed back gently and takes no mark from it
 //   medals   optional { gold, silver, bronze, author } seconds; author = the bot run that touches nothing
 // Written by the level generator, never typed by hand (all optional):
 //   seed     integer the board was generated from, so it can be rebuilt
@@ -16,7 +19,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -32,6 +35,18 @@ export function checkLevel(L) {
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
   if (L.cover && L.cover.mat === 'sand' && (L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain))) bad.push('sand and water never share a board (robert Dec 28: sand cannot pour down a hole that holds water)');
+  if (L.damage !== undefined && !['none', 'light', 'full'].includes(L.damage)) bad.push("damage must be 'none', 'light' or 'full'");
+  if (L.bags !== undefined) { if (!Array.isArray(L.bags)) bad.push('bags must be a list of [x0, x1, z0, z1]'); else for (const b of L.bags) {
+    if (!num(b, 4) || b[0] >= b[1] || b[2] >= b[3]) { bad.push('bag must be [x0, x1, z0, z1] with x0 < x1, z0 < z1'); continue; }
+    const lx = b[1] - b[0], lz = b[3] - b[2], thin = Math.min(lx, lz), long = Math.max(lx, lz), alongX = lx >= lz, e = 0.1, hw = BOX.w / 2, hh = BOX.h / 2;
+    if (thin < 4 || thin > 9 || long < 10 || long > 40) bad.push('bag must be 4 to 9 mm thick and 10 to 40 mm long: ' + b);
+    if (b[0] < -hw - e || b[1] > hw + e || b[2] < -hh - e || b[3] > hh + e) bad.push('bag outside the box: ' + b);
+    const lap = (a0, a1, c0, c1) => Math.min(a1, c1) - Math.max(a0, c0), sides = [...(L.walls || []).filter((w) => num(w, 4)), [-hw - 9, -hw, -hh, hh], [hw, hw + 9, -hh, hh], [-hw, hw, -hh - 9, -hh], [-hw, hw, hh, hh + 9]];
+    let flush = false; for (const w of sides) { if (lap(b[0], b[1], w[0], w[1]) > e && lap(b[2], b[3], w[2], w[3]) > e) bad.push('bag overlaps a wall: ' + b);
+      if (alongX ? (lap(b[0], b[1], w[0], w[1]) >= long - e && (Math.abs(b[2] - w[3]) < e || Math.abs(b[3] - w[2]) < e)) : (lap(b[2], b[3], w[2], w[3]) >= long - e && (Math.abs(b[0] - w[1]) < e || Math.abs(b[1] - w[0]) < e))) flush = true; }
+    if (!flush) bad.push('bag must lie with one long side flush against a wall or the box side: ' + b);
+    for (const h of [...(L.holes || []), L.end]) if (num(h, 3) && Math.hypot(h[0] - Math.max(b[0], Math.min(b[1], h[0])), h[1] - Math.max(b[2], Math.min(b[3], h[1]))) < h[2]) bad.push('bag over a hole: ' + b);
+    if (num(L.start, 2) && Math.hypot(L.start[0] - Math.max(b[0], Math.min(b[1], L.start[0])), L.start[1] - Math.max(b[2], Math.min(b[3], L.start[1]))) < ((L.ball && L.ball.r) || 5.6) + 1) bad.push('bag on the start: ' + b); } }
   if (L.seed !== undefined && !Number.isInteger(L.seed)) bad.push('seed must be an integer');
   if (L.rim !== undefined && !(L.rim >= 6 && L.rim <= 40)) bad.push('rim must be a height from 6 to 40 mm');
   if (L.acts !== undefined && !(Array.isArray(L.acts) && L.acts.every((a) => a && typeof a === 'object' && typeof a.kind === 'string'))) bad.push('acts must be a list of { kind, ... } (each act is checked by engine/act)');
