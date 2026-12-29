@@ -4,39 +4,79 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Daedalus road</title>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#b9bdc3;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
+:root{--ink:#1d120a;--cream:#f1e4c6;--gold:#f0c14b;--orange:#e2571c;--green:#1f5a3c;--race:italic 900 16px/1 "Avenir Next Condensed","HelveticaNeue-CondensedBlack","Arial Narrow",system-ui,sans-serif;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#d8c9bd;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
 #view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-#build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.85;letter-spacing:.04em;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-#status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:11px;opacity:.9;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:62%;z-index:5}
-#clock{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 26px);text-align:center;font:600 13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#build{position:fixed;right:10px;top:calc(var(--top) + 6px);font-size:10px;opacity:.85;letter-spacing:.04em;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#status{position:fixed;left:64px;top:calc(var(--top) + 6px);font-size:11px;opacity:.9;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:40%;z-index:5}
+#clock{position:fixed;left:0;right:0;top:calc(var(--top) + 26px);text-align:center;font:600 13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:36%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;font:600 15px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:pre-line}
 #msg.on{opacity:1}
-#bar{position:fixed;left:22%;right:22%;top:calc(env(safe-area-inset-top,0px) + 52px);height:3px;border-radius:2px;background:rgba(20,22,26,.3);pointer-events:none}#flow{height:100%;width:0;border-radius:2px;background:#fff}
-#tag{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);text-align:center;font:700 14px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}#tag.on{opacity:1}#tag.gold{color:#ffd98a}
-#hud{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:6}
-.row{display:flex;gap:6px;align-items:center}.row b{font-size:10px;opacity:.8;font-weight:600;width:52px;text-align:right;text-shadow:0 1px 2px rgba(0,0,0,.7)}
-.row span{padding:6px 10px;border-radius:999px;background:rgba(20,22,26,.42);font-size:11px}.row span.on{background:rgba(255,255,255,.94);color:#222}
+#bar{position:fixed;left:22%;right:22%;top:calc(var(--top) + 52px);height:3px;border-radius:2px;background:rgba(20,22,26,.3);pointer-events:none}#flow{height:100%;width:0;border-radius:2px;background:#fff}
+#tag{position:fixed;left:0;right:0;top:calc(var(--top) + 64px);text-align:center;font:700 14px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}#tag.on{opacity:1}#tag.gold{color:#ffd98a}
+/* one-tap restart: always the same corner, always live */
+#retry{position:fixed;left:10px;top:calc(var(--top) + 8px);width:46px;height:46px;border-radius:12px;background:rgba(29,18,10,.82);box-shadow:0 0 0 2px var(--cream) inset,0 4px 14px rgba(0,0,0,.3);z-index:9;display:flex;align-items:center;justify-content:center;transform:skewX(-8deg)}#retry svg{width:26px;height:26px}#retry:active{background:var(--orange)}
+#gear{position:fixed;right:10px;top:calc(var(--top) + 24px);padding:5px 10px;border-radius:999px;background:rgba(29,18,10,.6);font-size:10px;letter-spacing:.06em;z-index:9}
+#hud{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 10px);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:6}
+#sets{display:none;flex-direction:column;align-items:center;gap:7px;padding:10px 12px;border-radius:14px;background:rgba(29,18,10,.72)}body.set #sets{display:flex}
+.row{display:flex;gap:6px;align-items:center}.row b{font-size:10px;opacity:.8;font-weight:600;width:52px;text-align:right}
+.row span{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.14);font-size:11px}.row span.on{background:var(--cream);color:#222}
 #hs{width:150px}
-body.rally .tilt{display:none}
-#btn{display:none;width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.9);color:#222;font:700 13px/92px -apple-system,system-ui,sans-serif;text-align:center;letter-spacing:.08em;box-shadow:0 6px 24px rgba(0,0,0,.3);touch-action:none}
-body.rally #btn{display:block}#btn.down{background:#ffd98a;transform:scale(.95)}#btn.s1{background:#8fd0ff}#btn.s2{background:#ffa04d}
-#lights{position:fixed;left:0;right:0;top:30%;display:none;justify-content:center;gap:14px;pointer-events:none}body.rally #lights.on{display:flex}
-#lights i{width:26px;height:26px;border-radius:50%;background:rgba(20,22,26,.45);box-shadow:0 2px 8px rgba(0,0,0,.3)}#lights i.r{background:#ff4b3a}#lights i.g{background:#39e06a}
-#split{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 86px);text-align:center;font:700 15px/1 ui-monospace,Menlo,monospace;letter-spacing:.08em;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}#split.on{opacity:1}#split.up{color:#7dffa0}#split.dn{color:#ff8a7a}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,22,26,.4);z-index:7}
-#start button{all:unset;padding:14px 26px;border-radius:999px;background:rgba(255,255,255,.94);color:#222;font:600 15px/1 -apple-system,system-ui,sans-serif}
-#start p{margin:0;font-size:12px;max-width:290px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+body.rally #status{left:10px;right:10px;top:auto;bottom:calc(var(--bot) + 120px);max-width:none;text-align:center}
+body.rally .tilt,body.rally #clock,body.rally #bar,body.rally #msg{display:none}
+/* the rally's own face: a slanted dark slab, bronze-gold figures, enamel colours */
+.rl{display:none}body.rally .rl{display:block}
+#slab{position:fixed;left:50%;top:calc(var(--top) + 8px);transform:translateX(-50%) skewX(-8deg);min-width:178px;padding:6px 16px 9px;background:rgba(29,18,10,.88);border-radius:6px;box-shadow:0 0 0 2px rgba(241,228,198,.9) inset,0 6px 18px rgba(0,0,0,.35);text-align:center;pointer-events:none;overflow:hidden}
+#time{font:var(--race);font-size:46px;letter-spacing:.01em;font-variant-numeric:tabular-nums;background:linear-gradient(#ffe9b0,#e9a94a 60%,#b9743a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;padding:0 6px}
+#target{font:var(--race);font-size:13px;letter-spacing:.12em;color:var(--cream);margin-top:1px}#target i{font-style:normal;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+#rflow{position:absolute;left:0;bottom:0;height:4px;width:0;background:linear-gradient(90deg,var(--orange),var(--gold))}
+#delta{position:fixed;left:0;right:0;top:calc(var(--top) + 96px);text-align:center;font:var(--race);font-size:40px;font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;color:var(--cream)}
+#delta.on{animation:slam 1.5s cubic-bezier(.2,1.4,.4,1) both}#delta.up{color:#57e389}#delta.dn{color:#ff6a55}
+@keyframes slam{0%{opacity:0;transform:scale(2.6) skewX(-8deg)}12%{opacity:1;transform:scale(1) skewX(-8deg)}80%{opacity:1;transform:scale(1) skewX(-8deg)}100%{opacity:0;transform:scale(.9) skewX(-8deg)}}
+#call{position:fixed;left:0;right:0;top:27%;text-align:center;font:var(--race);font-size:38px;letter-spacing:.02em;opacity:0;pointer-events:none;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;color:var(--cream)}
+#call.on{animation:pop .9s cubic-bezier(.2,1.5,.4,1) both}#call.gold{color:var(--gold)}#call.hot{color:#ff8a3a}#call.bad{color:#ff6a55}
+@keyframes pop{0%{opacity:0;transform:scale(.4) skewX(-8deg)}14%{opacity:1;transform:scale(1.12) skewX(-8deg)}24%{transform:scale(1) skewX(-8deg)}75%{opacity:1;transform:scale(1) skewX(-8deg)}100%{opacity:0;transform:scale(1.25) skewX(-8deg)}}
+#speed{position:fixed;left:14px;bottom:calc(var(--bot) + 26px);font:var(--race);font-size:34px;font-variant-numeric:tabular-nums;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;color:var(--cream);pointer-events:none;transform:skewX(-8deg)}#speed small{font-size:12px;letter-spacing:.1em;margin-left:4px;-webkit-text-stroke:3px var(--ink)}
+#edge{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:0 0 0 6px var(--gold) inset,0 0 60px 18px rgba(240,193,75,.75) inset;z-index:4}#edge.on{animation:edge .5s ease-out both}#edge.red{box-shadow:0 0 0 5px #ff6a55 inset,0 0 50px 12px rgba(255,90,70,.6) inset}
+@keyframes edge{0%{opacity:1}100%{opacity:0}}
+#btn{display:none;width:96px;height:96px;border-radius:50%;background:var(--cream);color:var(--ink);font:var(--race);font-size:19px;line-height:96px;text-align:center;letter-spacing:.06em;box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--cream),0 8px 26px rgba(0,0,0,.35);touch-action:none}
+body.rally #btn{display:block}#btn.down{background:var(--gold);transform:scale(.94)}#btn.s1{background:#ff8a3a}#btn.s2{background:#fff3c4;box-shadow:0 0 0 4px var(--ink),0 0 0 7px var(--gold),0 0 30px 8px rgba(255,220,120,.8)}
+#lights{position:fixed;left:50%;top:21%;transform:translateX(-50%) skewX(-8deg);display:none;gap:12px;padding:10px 14px;border-radius:10px;background:rgba(29,18,10,.88);box-shadow:0 0 0 2px rgba(241,228,198,.9) inset;pointer-events:none}body.rally #lights.on{display:flex}
+#lights i{width:30px;height:30px;border-radius:50%;background:#3a2a1e;box-shadow:0 0 0 2px #0d0805 inset}#lights i.r{background:#ff4b3a;box-shadow:0 0 18px 4px rgba(255,75,58,.7)}#lights i.g{background:#39e06a;box-shadow:0 0 22px 6px rgba(57,224,106,.8)}
+/* the finish card: the time huge, the medal stamped, again on any tap */
+#card{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:8;background:rgba(29,18,10,.35)}#card.on{display:flex}
+#card .big{font:var(--race);font-size:92px;font-variant-numeric:tabular-nums;color:var(--cream);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill;transform:skewX(-8deg);animation:pop2 .35s cubic-bezier(.2,1.5,.4,1) both}
+#card .dl{font:var(--race);font-size:30px;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;transform:skewX(-8deg);color:var(--cream)}#card .dl.up{color:#57e389}#card .dl.dn{color:#ff6a55}
+#stamp{width:118px;height:118px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font:var(--race);font-size:17px;letter-spacing:.08em;color:var(--ink);box-shadow:0 0 0 4px var(--ink),0 0 0 8px currentColor,0 10px 30px rgba(0,0,0,.4);transform:rotate(-12deg);animation:stamp .45s .25s cubic-bezier(.3,1.6,.5,1) both}#stamp b{font-size:11px;letter-spacing:.14em;opacity:.75;font-weight:900}
+#stamp.none{background:rgba(29,18,10,.6);color:var(--cream);box-shadow:0 0 0 2px var(--cream) inset}
+@keyframes stamp{0%{opacity:0;transform:scale(2.4) rotate(8deg)}100%{opacity:1;transform:scale(1) rotate(-12deg)}}@keyframes pop2{0%{opacity:0;transform:scale(.5) skewX(-8deg)}100%{opacity:1;transform:scale(1) skewX(-8deg)}}
+.medals{display:flex;flex-wrap:wrap;justify-content:center;max-width:94vw;gap:5px;font:var(--race);font-size:12px;letter-spacing:.06em}.medals span{padding:5px 7px;border-radius:5px;background:rgba(29,18,10,.85);color:var(--cream);transform:skewX(-8deg);opacity:.55}.medals span.got{opacity:1;box-shadow:0 0 0 2px currentColor inset}.medals i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+#stats{font:600 11px/1.5 -apple-system,system-ui,sans-serif;letter-spacing:.06em;color:var(--cream);text-shadow:0 1px 3px rgba(0,0,0,.8);text-align:center}
+#againb{margin-top:6px;padding:14px 34px;border-radius:8px;background:var(--orange);color:#fff;font:var(--race);font-size:24px;letter-spacing:.08em;box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--cream),0 8px 24px rgba(0,0,0,.4);transform:skewX(-8deg);animation:beat 1s ease-in-out infinite}@keyframes beat{50%{transform:skewX(-8deg) scale(1.06)}}
+#card small{font-size:11px;letter-spacing:.08em;color:var(--cream);text-shadow:0 1px 3px rgba(0,0,0,.8)}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(29,18,10,.5);z-index:10}
+#start h1{display:none;margin:0;font:var(--race);font-size:64px;color:var(--cream);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;transform:skewX(-8deg)}body.rally #start h1{display:block}
+#start button{all:unset;padding:15px 30px;border-radius:8px;background:var(--orange);color:#fff;font:var(--race);font-size:22px;letter-spacing:.08em;box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--cream);transform:skewX(-8deg)}
+#start p{margin:0;font-size:12px;line-height:1.45;max-width:300px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7)}
 </style></head><body>
 <div id="view"></div>
 <div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="bar"><div id="flow"></div></div><div id="tag"></div><div id="msg"></div>
-<div id="lights"><i></i><i></i><i></i></div><div id="split"></div>
+<div id="edge"></div>
+<div id="retry"><svg viewBox="0 0 24 24" fill="none" stroke="#f1e4c6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></div>
+<div id="gear">settings</div>
+<div id="slab" class="rl"><div id="time">0.00</div><div id="target"></div><div id="rflow"></div></div>
+<div id="delta" class="rl"></div><div id="call" class="rl"></div><div id="speed" class="rl"></div>
+<div id="lights"><i></i><i></i><i></i></div>
+<div id="card"><div class="big" id="ctime"></div><div class="dl" id="cdelta"></div><div id="stamp"></div><div id="medals" class="medals"></div><div id="stats"></div><div id="againb">AGAIN</div><small>tap anywhere</small></div>
 <div id="hud">
  <div id="btn">HOLD</div>
+ <div id="sets">
  <div class="row tilt"><b>height</b><span data-h="auto">auto</span><span data-h="0">low</span><span data-h="0.5">mid</span><span data-h="1">high</span></div>
  <div class="row tilt"><b></b><input id="hs" type="range" min="0" max="1" step="0.01" value="0"></div>
  <div class="row tilt"><b>turns to</b><span data-m="road">road</span><span data-m="ball">ball</span></div>
- <div class="row"><b>road</b><span data-r="4">4 rally</span><span data-r="3">3</span><span data-r="2">2</span><span data-r="1">1</span><span id="again">restart</span></div>
+ <div class="row"><b>road</b><span data-r="4">4 rally</span><span data-r="3">3</span><span data-r="2">2</span><span data-r="1">1</span></div>
+ </div>
 </div>
-<div id="start"><button id="go">Tap to start</button><p id="how">Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. Road 3, the ride: a wide lane of long bends. Every bend driven without touching a wall builds the music. Sound on (ring switch not on silent). No tilt? Drag a finger.</p></div>
+<div id="start"><h1>RALLY</h1><div id="medals0" class="medals"></div><button id="go">TAP TO START</button><p id="how">Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. Every bend driven without touching a wall builds the music. Sound on (ring switch not on silent). No tilt? Drag a finger.</p></div>
 <script>/*BUNDLE*/</script>
 </body></html>

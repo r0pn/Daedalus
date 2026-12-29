@@ -1,8 +1,11 @@
 // The picture: plain grey. A floor that shows where the road is, grey walls, a ball whose turning shows, one soft sun.
 import * as THREE from 'three';
+import { addFx } from './fx.js';
+import { makeWoodView } from './woodView.js';
 
 
 export function makeView(el, road) {
+  if (road.smooth && !new URLSearchParams(location.search).has('grey')) return makeWoodView(el, road); // the rides and the rally stand in the game's own world; the corridor and hole roads stay the grey lab (?grey shows the old plain picture)
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); el.appendChild(renderer.domElement);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), SKY = 0xb9bdc3; scene.background = new THREE.Color(SKY); scene.fog = new THREE.Fog(SKY, road.c > 2 ? 2500 : 900, road.c > 2 ? 9000 : 4200);
@@ -36,14 +39,8 @@ export function makeView(el, road) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; { const g = cv.getContext('2d'); g.fillStyle = '#b98a45'; g.fillRect(0, 0, 256, 128); g.fillStyle = '#7d5a28'; g.fillRect(0, 56, 256, 9); for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(14 + i * 29, i % 2 ? 30 : 98, 8, 0, 7); g.fill(); } }
   const btex = new THREE.CanvasTexture(cv); btex.colorSpace = THREE.SRGBColorSpace;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshStandardMaterial({ map: btex, metalness: 0.35, roughness: 0.42 })); ball.castShadow = true; scene.add(ball);
-  // puffs: smoke at the start line, sparks in a drift (soft round sprites that rise and fade)
-  const pc = document.createElement('canvas'); pc.width = pc.height = 64; { const g = pc.getContext('2d'), gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); }
-  const ptex = new THREE.CanvasTexture(pc), puffs = []; for (let i = 0; i < 72; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ptex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; scene.add(sp); puffs.push({ sp, life: 0, max: 1, vx: 0, vy: 0, vz: 0, size: 1, grow: 0 }); } let pn = 0;
-  const ghost = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false })); ghost.visible = false; scene.add(ghost);
   const v = { renderer, scene, camera, ball, px: 1 };
-  v.puff = (x, y, z, col, size, life, vx = 0, vy = 0, vz = 0, grow = 1) => { const p = puffs[pn++ % puffs.length]; p.sp.position.set(x, y, z); p.sp.material.color.setHex(col); p.life = p.max = life; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.grow = grow; p.sp.visible = true; };
-  v.ghost = (x, z, r) => { ghost.visible = x != null; if (x != null) { ghost.position.set(x, r, z); ghost.scale.setScalar(r); } };
-  v.tick = (dt) => { for (const p of puffs) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.sp.visible = false; continue; } const k = p.life / p.max; p.sp.position.x += p.vx * dt; p.sp.position.y += p.vy * dt; p.sp.position.z += p.vz * dt; p.sp.material.opacity = 0.4 * k; p.sp.scale.setScalar(p.size * (1 + p.grow * (1 - k))); } };
+  addFx(scene, v); v.line = () => {}; v.ready = Promise.resolve();
   v.resize = () => { const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; v.px = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(v.px); renderer.setSize(w, h, false); camera.aspect = w / h; };
   v.frame = (run, eye) => { const b = run.ball; ball.position.set(b.p.x, b.p.y, b.p.z); ball.scale.setScalar(b.r); ball.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]);
     camera.fov = eye.fov; camera.near = eye.pos[1] > 80 ? 20 : 2; camera.updateProjectionMatrix(); camera.position.set(eye.pos[0], eye.pos[1], eye.pos[2]); camera.up.set(eye.up[0], eye.up[1], eye.up[2]).normalize(); camera.lookAt(eye.look[0], eye.look[1], eye.look[2]);
