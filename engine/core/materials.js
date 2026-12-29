@@ -32,6 +32,9 @@ export const MAT = {
   water: { density: 1.0e-6, roll: 0.003, drag: 0.9 },
   // walls
   birchWall: { density: 0.65e-6, bounce: 0.5, /* robert Dec 28 evening on 1635: the bounce is too lively, most on bare wood (.62 since the morning; the frozen game had .42) */ slide: 0.04, hard: 26, wear: 6e-4 }, // bronze 0.9 x 0.62 = 0.56. The frozen game had 0.42 (0.38 as a pair) and slide 0.12: robert Dec 28 'i don't like the friction from the wall, that feels too much and makes the game easier. touching a wall should be a malus ... the bounce might be it': a wall now throws the ball back livelier and brakes it less
+  // an impact bag (core/ball.js): stuffed leather padding a wall. The ball sinks into it against a spring and is handed back gently;
+  // give: how far in it can go (mm), spring and damp: the push back per mm sunk and per mm/s of sinking (about 0.3 of the speed returns)
+  leatherBag: { density: 0.9e-6, bounce: 0.3, slide: 0.15, hard: 2, wear: 0, give: 5, spring: 1300, damp: 36 },
 };
 export const G = 9810; // mm/s2
 export function mat(name) { const m = MAT[name]; if (!m) throw new Error('unknown material: ' + name); return m; }

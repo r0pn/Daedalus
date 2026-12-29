@@ -15,6 +15,7 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
   const rimH = level.rim || BOX.wallH; /* the box rim's height: a level may ask for a taller rim (its shadow then covers the whole ball, not just its foot) */
   const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: outer ? rimH : innerH });
   const walls = (level.walls || []).map(([x0, x1, z0, z1]) => rect(x0, x1, z0 * zs, z1 * zs, false));
+  for (const [x0, x1, z0, z1] of level.bags || []) walls.push({ x0, x1, z0: z0 * zs, z1: z1 * zs, outer: false, mat: 'leatherBag', h: 9.5, soft: true }); /* impact bags: soft walls (their length along z stretches with the screen like everything else; put them along x on a tall screen if their size matters) */
   walls.push(rect(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, true), rect(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, true),
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
   const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */

@@ -38,7 +38,8 @@ export function makeSound() {
     bedF.frequency.setTargetAtTime(G[1] * (0.8 + 0.4 * k), t, 0.08); bedF.Q.setTargetAtTime(G[2], t, 0.08); bedG.gain.setTargetAtTime(G[3] * Math.pow(k, 0.9), t, 0.06);
     let rim = false;
     for (const e of events) {
-      if (e.kind === 'hit' && e.speed > 25) knock(e.speed / 500);
+      if (e.kind === 'hit' && e.soft) { if (ok('bag', 0.1)) { const k = Math.min(1, e.speed / 260); tone(95, 0.4 * k, 0.2); tone(142, 0.18 * k, 0.12); click(320, 0.7, 0.3 * k, 0.09); } } // leather on stuffing: a soft low thud, no ring
+      else if (e.kind === 'hit' && e.speed > 25) knock(e.speed / 500);
       else if (e.kind === 'land') knock(Math.min(1, e.speed / 600) * 0.6);
       else if (e.kind === 'rim') rim = true;
       else if (e.kind === 'fell') { if (e.hole.end) { tone(196, 0.4, 0.4); tone(392, 0.12, 0.3); click(900, 1.2, 0.3, 0.06); tone(262, 0.3, 0.5, 0.18); click(1100, 1.2, 0.22, 0.05, 0.18); } // the finish: a deep wooden clunk, two beats

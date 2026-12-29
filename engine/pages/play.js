@@ -5,7 +5,7 @@ import { GEN as SET_A } from '../levelgen/out/set-a.js';
 import { GEN as SET_B } from '../levelgen/out/set-b.js'; // boards made by the level generator (its thread owns levelgen/)
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
-import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
+import { makeRun, reset, start, advance, tick, STEP, fairWeather } from '../rules/run.js';
 import { makeLife } from '../rules/life.js';
 import { makeBot } from '../rules/bot.js';
 import { makeStage } from '../view/stage.js';
@@ -20,12 +20,15 @@ const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textCon
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
 if (+Q.get('bounce')) MAT.birchWall.bounce = +Q.get('bounce') / 0.9; /* ?bounce=0.38 (the frozen game) ... 0.56 (now) ... 0.75: how much speed a square hit on a wall keeps, to try */
-let weather = Q.get('weather'), cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
+let weather = Q.get('weather'), picked = false, cover = Q.get('cover'), run = null, view = null, bot = null, started = false, endT = 0, busy = false;
 const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('on', !!s); };
 
 async function load(i) {
+  if (i !== at && picked) { weather = Q.get('weather'); picked = false; } /* a weather tapped in the menu is for the board in front of you only: it used to stay on for every level after it, which put rain on the snow board (robert on live 1508) */
   busy = true; at = i; localStorage.setItem(setKey, i + 1);
   let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
+  if (Q.get('bag')) L = { ...L, bags: Q.get('bag').split(';').map((b) => b.split(',').map(Number)) }; if (Q.get('damage')) L = { ...L, damage: Q.get('damage') }; /* for trying: ?bag=x0,x1,z0,z1 pads a wall with an impact bag, ?damage=none|light|full */
+  L = fairWeather(L); /* no rain on snow */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();
@@ -36,7 +39,7 @@ async function load(i) {
 }
 function chips() {
   $('lv').innerHTML = ''; LIST.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
-  $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || LIST[at].weather)) s.className = 'on'; s.onclick = () => { if (busy) return; weather = k; load(at); }; $('wx').appendChild(s); }
+  $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || LIST[at].weather)) s.className = 'on'; s.onclick = () => { if (busy) return; weather = k; picked = true; load(at); }; $('wx').appendChild(s); }
   const now = cover || (LIST[at].cover ? LIST[at].cover.mat : LIST[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
 }
 const askTilt = async () => { const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; return ok; }; /* the phone said no: a plain button stays on screen until it says yes */

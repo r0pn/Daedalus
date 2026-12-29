@@ -6,12 +6,17 @@
 // a run. Picture only so far: the roll is not changed by dents (as in the frozen game). Its dice are its own.
 const NDN = 16, r3 = (a) => a.map((v) => +v.toFixed(3));
 
+// What the ball carries, as a shape: how far the stuck snow, mud or sand stands out from the bronze at each place on its
+// skin. The lumps are fixed to the ball (they turn with it), thicker the more it carries. The ground's rut is cut with this
+// (matter/loose.js O.lump), so a snowball leaves a wider, lumpier track whose pattern comes round once a turn.
+export function lumpFn(life, ball) { const C = life.coat, H = Math.min(1.5, 12 * C[0]) + Math.min(1.1, 2.5 * C[1]) + Math.min(0.4, 6 * C[2]); /* Mac on 1413: a ball that looks half white carries coat 0.07, so the first scale (1.3 mm at coat 1) cut nothing */ if (H < 0.04) return null; const q = ball.q;
+  return (dx, dz, d2, RB) => { const d = toLocal(q, dx, -Math.sqrt(RB * RB - d2), dz), a = d[0] * 5.5, b = d[1] * 5.5, c = d[2] * 5.5, n = 0.5 + 0.5 * Math.sin(a * 2.3 + 1.3 * Math.sin(b * 1.9 + 2)) * Math.sin(c * 2.1 + 1.7 * Math.sin(a * 1.7 + 5)); return H * 1.5 * Math.min(1, Math.max(0, (n - 0.6) / 0.3)); }; } /* lumps about 4 mm across, so the track's edge scallops every centimetre or so (Mac on 1455: with lumps 10 mm across there was one soft bump in a whole lane) */
 export function makeLife(seed = 7) {
   return { dents: [], sc: [], coat: [0, 0, 0, 0] /* snow, mud, sand, wet */, frost: 0, age: [0, 0, 0] /* tarnish, verdigris, water marks */, stamps: [], sheds: [], acc: [0, 0, 0], accN: 0, rev: 0, redo: false, seed };
 }
 const rnd = (life) => (life.seed = (life.seed * 16807) % 2147483647) / 2147483647;
 // a direction in the room, as the ball's own skin sees it
-function toLocal(q, x, y, z) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3];
+export function toLocal(q, x, y, z) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3];
   const ix = qw * x + qy * z - qz * y, iy = qw * y + qz * x - qx * z, iz = qw * z + qx * y - qy * x, iw = -qx * x - qy * y - qz * z;
   return [ix * qw + iw * -qx + iy * -qz - iz * -qy, iy * qw + iw * -qy + iz * -qx - ix * -qz, iz * qw + iw * -qz + ix * -qy - iy * -qx]; }
 function perp(d, w) { const k = d[0] * w[0] + d[1] * w[1] + d[2] * w[2]; const x = w[0] - d[0] * k, y = w[1] - d[1] * k, z = w[2] - d[2] * k, l = Math.hypot(x, y, z); if (l < 1e-4) return perp(d, [d[1], d[2], d[0] + 0.5]); return [x / l, y / l, z / l]; }
@@ -29,14 +34,15 @@ export function repair(life) { for (const s of life.sc) s.k = +(s.k * 0.85).toFi
 
 // One step of the run. events = what happened in this step; vol = matter the ball pressed aside in this step (mm3).
 export function lifeStep(life, run, events, from, dt, vol) { const b = run.ball, board = run.board, L = board.loose, A = board.water, C = life.coat, sp = Math.hypot(b.v.x, b.v.z), q = b.q;
+  const dmg = board.level.damage || 'full', lk = dmg === 'light' ? 0.45 : 1; /* robert Dec 29: 'the ball only lightly scratch on run 1': a level may ask for light damage (fine scratches, never a dent) or none; dents begin where the levels say full */
   for (let n = from; n < events.length; n++) { const e = events[n];
-    if (e.kind === 'hit') { const hit = e.speed, dx = e.nx, dz = e.nz, tg = e.slide;
+    if (e.kind === 'hit') { if (e.soft || dmg === 'none') continue; /* leather leaves no mark on bronze */ const hit = e.speed, dx = e.nx, dz = e.nz, tg = e.slide;
       if (hit > 60 && life.dents.length) { const cd = toLocal(q, -dx, -0.05, -dz); let e = 0; for (const o of life.dents) if (o.d[0] * cd[0] + o.d[1] * cd[1] + o.d[2] * cd[2] > 0.9) e = Math.max(e, Math.min(1, o.h / 0.05)); /* the ball met the wall on a dent: a flat does not spring back like the round, and it throws the ball off line (robert Dec 28: 'damages on the ball will eventually affect the bounce'). A deep dent takes up to a third of the rebound and turns it by up to 25 degrees either way */
         if (e > 0) { const a = (rnd(life) - 0.5) * 0.87 * e, c = Math.cos(a), sn = Math.sin(a), k = 1 - 0.33 * e, vx = b.v.x, vz = b.v.z; b.v.x = (vx * c - vz * sn) * k; b.v.z = (vx * sn + vz * c) * k; } }
-      if (hit > 110) scratchAdd(life, q, [-dx, -0.12, -dz], [b.v.x + 1e-3, 0, b.v.z], 0.22 + 0.5 * Math.min(1, tg / 300), 0.07 + 0.04 * rnd(life), tg > 120 && rnd(life) < 0.3 ? 3 : 0, 0.25 + 0.75 * Math.min(1, (hit - 110) / 400));
-      if (hit > 205) dentAdd(life, q, -dx, -0.05, -dz, (0.008 + 0.03 * Math.min(1, (hit - 205) / 215)) * (0.55 + 0.9 * rnd(life)), 0); } /* panel Dec 29 on 0316: 'many flat coins, hammered penny': fewer (from 205, and a blow near an old dent deepens it), sizes vary */ /* measured Dec 29: the ball tops out near 270 mm/s on these boards, so the old mark of 320 meant a wall never dented it. From 190 (a hard, careless hit) a small flat, deeper with speed; the same spot hit again deepens */ // bronze barely gives on wood: only hard knocks flatten it
-    if (e.kind === 'fell') { if (rnd(life) < 0.5) dentAdd(life, q, (rnd(life) - 0.5) * 0.6, -1, (rnd(life) - 0.5) * 0.6, 0.006 + 0.006 * rnd(life), 1); // the drop onto the box bottom
-      scratchAdd(life, q, [(rnd(life) - 0.5) * 0.5, -1, (rnd(life) - 0.5) * 0.5], [rnd(life) - 0.5, 0, rnd(life) - 0.5], 0.3 + 0.3 * rnd(life), 0.12, 4, 0.35); } } // scuffed in the return chute
+      if (hit > 110) scratchAdd(life, q, [-dx, -0.12, -dz], [b.v.x + 1e-3, 0, b.v.z], 0.22 + 0.5 * Math.min(1, tg / 300), 0.07 + 0.04 * rnd(life), tg > 120 && rnd(life) < 0.3 ? 3 : 0, (0.25 + 0.75 * Math.min(1, (hit - 110) / 400)) * lk);
+      if (hit > 205 && dmg === 'full') dentAdd(life, q, -dx, -0.05, -dz, (0.008 + 0.03 * Math.min(1, (hit - 205) / 215)) * (0.55 + 0.9 * rnd(life)), 0); } /* panel Dec 29 on 0316: 'many flat coins, hammered penny': fewer (from 205, and a blow near an old dent deepens it), sizes vary */ /* measured Dec 29: the ball tops out near 270 mm/s on these boards, so the old mark of 320 meant a wall never dented it. From 190 (a hard, careless hit) a small flat, deeper with speed; the same spot hit again deepens */ // bronze barely gives on wood: only hard knocks flatten it
+    if (e.kind === 'fell') { if (dmg === 'none') continue; if (dmg === 'full' && rnd(life) < 0.5) dentAdd(life, q, (rnd(life) - 0.5) * 0.6, -1, (rnd(life) - 0.5) * 0.6, 0.006 + 0.006 * rnd(life), 1); // the drop onto the box bottom
+      scratchAdd(life, q, [(rnd(life) - 0.5) * 0.5, -1, (rnd(life) - 0.5) * 0.5], [rnd(life) - 0.5, 0, rnd(life) - 0.5], 0.3 + 0.3 * rnd(life), 0.12, 4, 0.35 * lk); } } // scuffed in the return chute
   if (b.contact && !b.hole && sp > 10 && life.dents.length) { const dn = toLocal(q, 0, -1, 0); for (const o of life.dents) { const c = o.d[0] * dn[0] + o.d[1] * dn[1] + o.d[2] * dn[2]; if (c > 0.96) { const sg = o.d[0] + o.d[2] > 0 ? 1 : -1, k = o.h * 60 * dt * sg; b.v.x += -b.v.z * k; b.v.z += b.v.x * k; b.v.x *= 1 - o.h * 4 * dt; b.v.z *= 1 - o.h * 4 * dt; } } } /* rolling over its own dent: the flat gives the ball a small sideways hitch and costs it a little speed, more for a deeper dent (0.03 deep at 100 mm/s: about 3 mm/s off line each turn) */
   // picking up and losing the stains
   const on = L && b.contact && !b.hole, kind = on ? L.kindAt(b.p.x, b.p.z) : null, ki = kind === 'snow' ? 0 : kind === 'mud' ? 1 : kind === 'sand' ? 2 : -1;
