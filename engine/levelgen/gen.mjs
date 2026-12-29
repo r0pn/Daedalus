@@ -2,7 +2,7 @@
 //   node levelgen/gen.mjs [--seeds 300] [--levels 8] [--keep 6] [--name set-a]
 // Output: out/<name>.json (the boards, levels/check.js format) and out/<name>.js (export const GEN = [...]), out/<name>-report.json
 import fs from 'fs';
-import { makeRoad, levelFrom, lastCell, GRID11 } from './road.mjs';
+import { makeRoad, spanRoad, levelFrom, lastCell, GRID11 } from './road.mjs';
 import { author, cleanPace, drive, profile, geom } from './flow.mjs';
 import { checkLevel } from '../levels/check.js';
 import { botRun } from '../rules/bot.js';
@@ -33,8 +33,17 @@ function build(road) { const lv = levelFrom(road, NL), pocketTurns = new Set(lv.
     levels.push({ level, info, au, bang: banger(level, au) }); }
   const speed = levels.reduce((a, l) => a + l.au.g.len / l.au.t, 0) / NL, pays = levels.filter((l) => l.bang && l.bang.t < l.au.t * 0.97).length, holes = levels[NL - 1].level.holes.length;
   return { road, levels, corner, speed, pays, holes, score: road.shape.score + speed / 40 + holes - 0.5 * pays }; }
-let best = null; const tried = [];
-for (const road of roads.slice(0, KEEP)) { const t0 = Date.now(), b = build(road); if (!b) { tried.push({ seed: road.seed, out: 'thrown' }); continue; }
+let best = null; const tried = [], GROW = process.argv.includes('--grow'); // --grow: the first way, one road that grows a turn per level (early boards use a corner of the box)
+// Default: every level gets its own road with N turns that crosses the whole box, the free cells filled with side branches, and a
+// hole budget that grows with the level (level 1: none; dead-end holes up to N - 1; run-off pockets on all but the newest turn).
+if (!GROW) { const levels = []; let pays = 0;
+  for (let N = 1; N <= NL; N++) { let pick = null;
+    for (const dress of [{ deadMax: N - 1, pockets: N > 1 }, { deadMax: N - 1, pockets: false }, { deadMax: Math.floor(N / 3), pockets: false }]) { if (pick) break; // the full hole budget first; fewer holes only when no road can be driven clean with it
+    for (let s = 1; s <= KEEP; s++) { const road = spanRoad(s * 1000 + N, G, N); if (!road) continue; const { level, info } = levelFrom(road, N, dress), au = author(level); if (au.out !== 'won') continue;
+      const bang = banger(level, au), wp = bang && bang.t < au.t * 0.97 ? 1 : 0, score = road.score + 0.25 * level.holes.length + au.g.len / au.t / 60 - 0.5 * wp; if (!pick || score > pick.score) pick = { level, info, au, bang, score, seed: road.seed, wp }; } }
+    if (!pick) { log(`level ${N}: no road with a clean run`); process.exit(1); } pick.level.id = `${NAME}-${N}`; pick.level.name = 'Road ' + N; levels.push(pick); pays += pick.wp; tried.push({ level: N, seed: pick.seed, score: f2(pick.score) }); log(`  level ${N}: seed ${pick.seed}, score ${pick.score.toFixed(2)}, line ${Math.round(pick.au.g.len)} mm`); }
+  best = { road: { seed: 0, shape: 'span' }, levels, pays }; }
+else for (const road of roads.slice(0, KEEP)) { const t0 = Date.now(), b = build(road); if (!b) { tried.push({ seed: road.seed, out: 'thrown' }); continue; }
   tried.push({ seed: road.seed, score: f2(b.score), speed: f2(b.speed), holes: b.holes, wallPays: b.pays }); log(`  seed ${road.seed}: score ${b.score.toFixed(2)}, mean ${b.speed.toFixed(0)} mm/s, ${b.holes} holes, wall pays on ${b.pays} of ${NL}, ${Date.now() - t0} ms`);
   if (!best || b.score > best.score) best = b; }
 if (!best) { log('no road survived'); process.exit(1); }
