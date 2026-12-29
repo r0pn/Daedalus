@@ -19,7 +19,7 @@ export function makeBagView(group, board) {
         varying vec3 vBagP; varying float vBagD; float bagH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float bagN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(bagH(i), bagH(i + vec2(1., 0.)), f.x), mix(bagH(i + vec2(0., 1.)), bagH(i + 1.), f.x), f.y); }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec2 q = vec2(vBagP.x + vBagP.z, vBagP.y + .37 * vBagP.z); float gr = bagN(q * 3.1) * .6 + bagN(q * 9.) * .4; /* leather grain, and wear on the rounds */
-          diffuseColor.rgb *= .82 + .36 * gr; diffuseColor.rgb *= 1. - .35 * vBagD; /* the hollow is in its own shade; stretched leather round it a little darker */ }`)
+          diffuseColor.rgb *= .82 + .36 * gr; diffuseColor.rgb *= 1. - .5 * vBagD; /* the hollow is in its own shade; stretched leather round it a little darker */ }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + .25 * (bagN(vec2(vBagP.x + vBagP.z, vBagP.y) * 5.) - .5) - .12 * vBagD, .2, 1.);'); };
   const meshes = [];
   for (const w of bags) { const L = w.x1 - w.x0, T = w.z1 - w.z0, h = w.h, alongX = L >= T, r = Math.min(2.6, Math.min(L, T) / 2 - 0.2, h / 2 - 0.2);
@@ -35,7 +35,7 @@ export function makeBagView(group, board) {
     // the ball as it is now; while it leans on a bag the hollow is the ball itself. Afterwards the hollow stays where the ball was and
     // rises back out of the leather over half a second (Mac on 1812: a hollow that only shrank was gone in 0.13 s and read as instant)
     sync(ball) { const now = performance.now(), R = ball.r + 0.12, S = U.uBagS.value; S[0].set(ball.p.x, ball.p.y, ball.p.z, ball.hole ? 0 : R);
-      const left = () => { const u = Math.min(1, (now - lastT) / 500); return held ? deep * (1 - u * u * (3 - 2 * u)) : 0; }; // how deep the remembered hollow still is
+      const left = () => { const u = Math.min(1, (now - lastT) / 800); return held ? deep * (1 - u * u) : 0; }; /* holds, then lets go: 3/4 of the hollow is still there after 0.4 s (Mac on 1840: flat again in 8 frames) */ // how deep the remembered hollow still is
       if (ball.bag >= 0 && !ball.hole) { const w = board.walls[ball.bag], ox = ball.p.x - Math.max(w.x0, Math.min(w.x1, ball.p.x)), oz = ball.p.z - Math.max(w.z0, Math.min(w.z1, ball.p.z)), l = Math.hypot(ox, oz), pen = ball.r - l;
         // remember the DEEPEST point of the blow, not the last touch: the ball leaves a bag at its surface, where there is no hollow left to show (why 1823 looked no slower than 1812)
         if (l > 1e-3 && pen >= left()) { last.set(ball.p.x, ball.p.y, ball.p.z); out.set(ox / l, 0, oz / l); deep = pen; lastT = now; held = true; } }
