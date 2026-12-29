@@ -15,7 +15,7 @@ export function makeGovernor(stage, opt = {}) {
     drawn(now) { if (!lastNow) { lastNow = now; tryAt = now + wait; return; } const dt = now - lastNow; lastNow = now; if (dt > 400) return; /* a pause (page hidden, a board loading) is not a slow frame */
       span += (dt - span) * 0.08; const want = pace === 1 ? 16.7 : 33.4, late = span > want * 1.22;
       if (late) { bad += dt; good = 0; } else { good += dt; bad = Math.max(0, bad - dt * 0.5); }
-      if (trial && bad > 1500) { /* the step up did not hold: take it back, wait longer */ if (trial === 'pace') pace = 2; else step(+1); trial = null; wait = Math.min(wait * 2, 160000); tryAt = now + wait; bad = 0; span = pace === 1 ? 16.7 : 33.4; say(G); return; }
+      if (trial && bad > 1500) { /* the step up did not hold: take it back, wait longer */ if (trial === 'pace') pace = 2; else step(+1); trial = null; wait = Math.min(wait * 2, 60000); tryAt = now + wait; bad = 0; span = pace === 1 ? 16.7 : 33.4; say(G); return; }
       if (trial && good > 6000) { trial = null; wait = 20000; tryAt = now + wait; }
       if (!trial && bad > 2000) { bad = 0; if (pace === 1) { pace = 2; span = 33.4; } else if (!step(+1)) return; tryAt = now + wait; say(G); return; }
       if (!trial && now > tryAt && good > 5000) { if (stage.px < pxMax() - 1e-3) { step(-1); trial = 'px'; } else if (pace === 2) { pace = 1; trial = 'pace'; span = 16.7; } else { tryAt = now + wait; return; } bad = 0; good = 0; say(G); } } };

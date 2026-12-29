@@ -45,9 +45,11 @@ $('go').onclick = async () => { sound.unlock(); await askTilt(); started = true;
 addEventListener('resize', () => { if (!busy) load(at); });
 
 let last = performance.now();
+let govRun = null; const GOV = !Q.has('manual') && !Q.has('nogov'); /* ?nogov: the governor does nothing at all */
 const gov = makeGovernor(stage, { say: (g) => { const e = $('gov'); if (e) e.textContent = (g.pace === 2 ? '30' : '60') + ' · ' + stage.px; } }); /* holds a steady frame rate; shows what it chose beside the build name */
 function frame(now) {
-  if (!Q.has('manual') && !Q.has('nogov') && gov.skip(now)) { requestAnimationFrame(frame); return; }
+  if (GOV && run !== govRun) { govRun = run; gov.reset(); stage.setPx(stage.pxFull()); const e = $('gov'); if (e) e.textContent = ''; } /* each board starts at the full rate and sharpness: a heavy board's 30 was carried onto the next, light one, and took longer and longer to let go (robert on 1635: '30' on bare level 2) */
+  if (GOV && gov.skip(now)) { requestAnimationFrame(frame); return; }
   const dt = (now - last) / 1000; last = now;
   if (run && !busy) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
@@ -55,7 +57,7 @@ function frame(now) {
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
-    view.sync(run); stage.frame(run.up); gov.drawn(now);
+    view.sync(run); stage.frame(run.up); if (GOV) gov.drawn(now);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
 }

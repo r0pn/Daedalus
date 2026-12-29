@@ -24,14 +24,14 @@ export const MAT = {
   //   flattening; push / brake: the steepest slope its ruts and banks can steer / slow a rolling ball with;
   //   dragQ slowing that grows with the square of speed; packed: the row a pressed trail turns into
   sand: { density: 1.6e-6, roll: 0.016, rest: 0.0215, drag: 6.5, dragQ: 0.17, slide: 0.6, bounce: 0.05, hard: 1, wear: 0, packed: 'sandPacked' },
-  snow: { density: 0.2e-6, roll: 0.016, rest: 0.010, /* robert Dec 28 'ease it': the ball sat still on snow until the board leaned 1.2 degrees (a lot of phone); now 0.6 */ drag: 6.0, dragQ: 0.17, slide: 0.1, bounce: 0.05, hard: 0.2, wear: 0, packed: 'snowPacked' },
+  snow: { density: 0.2e-6, roll: 0.019, /* robert Dec 28 evening on 1635: 'slippery of snow', a little more grip, only a little (was .016, drag 6.0) */ rest: 0.010, /* robert Dec 28 'ease it': the ball sat still on snow until the board leaned 1.2 degrees (a lot of phone); now 0.6 */ drag: 6.8, dragQ: 0.17, slide: 0.1, bounce: 0.05, hard: 0.2, wear: 0, packed: 'snowPacked' },
   mud: { density: 1.8e-6, roll: 0.018, rest: 0.0215, drag: 7.0, dragQ: 0.2, slide: 0.5, bounce: 0.02, hard: 0.3, wear: 0, packed: 'mudRut' },
   // a pressed trail rolls easier than fresh matter (a second pass in your own rut is faster); the frozen game's rows
-  sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.006, rest: 0.008, drag: 1.8 } /* Dec 28: snow glides (robert: 'ease it', and sand, snow, mud must feel different): the ball coasts on its packed lane where sand stops it and mud grabs it */, mudRut: { roll: 0.010, rest: 0.0215, drag: 5.0 },
+  sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.0075, rest: 0.008, drag: 2.2 } /* a little more grip (was .006, 1.8) */ /* Dec 28: snow glides (robert: 'ease it', and sand, snow, mud must feel different): the ball coasts on its packed lane where sand stops it and mud grabs it */, mudRut: { roll: 0.010, rest: 0.0215, drag: 5.0 },
   // a floor under more than 0.15 mm of water (matter/water.js): the frozen game's row. It rolls easy and drags a little
   water: { density: 1.0e-6, roll: 0.003, drag: 0.9 },
   // walls
-  birchWall: { density: 0.65e-6, bounce: 0.62, slide: 0.04, hard: 26, wear: 6e-4 }, // bronze 0.9 x 0.62 = 0.56. The frozen game had 0.42 (0.38 as a pair) and slide 0.12: robert Dec 28 'i don't like the friction from the wall, that feels too much and makes the game easier. touching a wall should be a malus ... the bounce might be it': a wall now throws the ball back livelier and brakes it less
+  birchWall: { density: 0.65e-6, bounce: 0.5, /* robert Dec 28 evening on 1635: the bounce is too lively, most on bare wood (.62 since the morning; the frozen game had .42) */ slide: 0.04, hard: 26, wear: 6e-4 }, // bronze 0.9 x 0.62 = 0.56. The frozen game had 0.42 (0.38 as a pair) and slide 0.12: robert Dec 28 'i don't like the friction from the wall, that feels too much and makes the game easier. touching a wall should be a malus ... the bounce might be it': a wall now throws the ball back livelier and brakes it less
 };
 export const G = 9810; // mm/s2
 export function mat(name) { const m = MAT[name]; if (!m) throw new Error('unknown material: ' + name); return m; }
