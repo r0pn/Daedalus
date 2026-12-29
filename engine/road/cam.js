@@ -12,17 +12,18 @@ export function makeCam(run) {
   // opt.mode: 'ball' = the camera turns to where the ball is going; 'road' = it turns to where the road goes next.
   // opt.height: null = the road decides (low in a corridor, low and rising a little with speed on a ride, high on a track), else 0..1 held.
   c.update = (run, dt, opt) => { const b = run.ball, S = run.road.S, sp = Math.hypot(b.v.x, b.v.z), here = S[run.prog];
-    const want = opt.height == null ? (here.sec === 'track' ? 0.5 + 0.5 * Math.min(1, sp / 800) : here.sec === 'ride' ? 0.1 + 0.12 * Math.min(1, sp / 450) : 0) : opt.height; c.h += (want - c.h) * ease(1.3, dt); const h = c.h;
+    const want = opt.height == null ? (here.sec === 'track' ? 0.5 + 0.5 * Math.min(1, sp / 800) : here.sec === 'ride' ? 0.1 + 0.12 * Math.min(1, sp / 450) : here.sec === 'rally' ? 0.2 + 0.1 * Math.min(1, sp / 1500) : 0) : opt.height; c.h += (want - c.h) * ease(1.3, dt); const h = c.h;
     const held = run.t - run.tHit < 0.33; // just after a knock
-    { const e = ease(held ? 1.5 : 5.5, dt); c.vx += (b.v.x - c.vx) * e; c.vz += (b.v.z - c.vz) * e; } const fs = Math.hypot(c.vx, c.vz);
+    { const e = ease(held ? 1.5 : 5.5 + sp / 120, dt); c.vx += (b.v.x - c.vx) * e; c.vz += (b.v.z - c.vz) * e; } const fs = Math.hypot(c.vx, c.vz);
     let tx = c.hx, tz = c.hz, K = 0;
     if (opt.mode === 'road') { const s = S[Math.min(S.length - 1, run.prog + Math.round(8 + 170 * h + sp * 0.2 * h))]; tx = s.hx; tz = s.hz; K = 36 - 14 * h; }
     else if (fs > 20) { const a = S[Math.min(S.length - 1, run.prog + Math.round(20 + sp * 0.15))], kr = here.sq ? 0 : 0.25; // a quarter of the road's coming direction: the view leans into a bend a moment before the ball does
-      tx = c.vx / fs * (1 - kr) + a.hx * kr; tz = c.vz / fs * (1 - kr) + a.hz * kr; const dot = tx * c.hx + tz * c.hz; K = dot < -0.3 ? 0 : (22 + 14 * (1 - h)) * Math.min(1, fs / 80) * (held ? 0.2 : 1); } // a ball thrown back by a wall does not spin the view round
-    { const da = K > 0 ? Math.atan2(c.hx * tz - c.hz * tx, c.hx * tx + c.hz * tz) : 0, D = 2 * Math.sqrt(Math.max(K, 8)); c.w += (K * da - D * c.w) * dt; c.w = Math.max(-3.2, Math.min(3.2, c.w)); // a spring with no overshoot, and never faster than half a turn a second
+      tx = c.vx / fs * (1 - kr) + a.hx * kr; tz = c.vz / fs * (1 - kr) + a.hz * kr; const dot = tx * c.hx + tz * c.hz; K = dot < -0.3 ? 0 : (22 + 14 * (1 - h)) * Math.min(1, fs / 80) * (held ? 0.2 : 1) * (1 + sp / 350); /* the faster the ball, the quicker the view follows (robert on the ride: 'the camera doesn't turn fast enough based on the high speed') */
+      if (run.drift) { const a = run.drift * 0.2, cs = Math.cos(a), sn = Math.sin(a), ox = tx * cs - tz * sn, oz = tx * sn + tz * cs; tx = ox; tz = oz; } } // in a drift the view looks into the bend // a ball thrown back by a wall does not spin the view round
+    { const da = K > 0 ? Math.atan2(c.hx * tz - c.hz * tx, c.hx * tx + c.hz * tz) : 0, D = 2 * Math.sqrt(Math.max(K, 8)); c.w += (K * da - D * c.w) * dt; { const cap = 3.2 + sp / 250; c.w = Math.max(-cap, Math.min(cap, c.w)); } // a spring with no overshoot, and never faster than half a turn a second
       const d = c.w * dt, cs = Math.cos(d), sn = Math.sin(d), nx = c.hx * cs - c.hz * sn, nz = c.hx * sn + c.hz * cs, l = Math.hypot(nx, nz) || 1; c.hx = nx / l; c.hz = nz / l; }
     { const e = ease(28, dt); c.ax += (b.p.x - c.ax) * e; c.az += (b.p.z - c.az) * e; if ((b.p.x - c.ax) ** 2 + (b.p.z - c.az) ** 2 > 120 * 120) { c.ax = b.p.x; c.az = b.p.z; } } // what the eye hangs on: the ball's place, softened
-    c.k += (Math.min(1, sp / 600) - c.k) * ease(2.5, dt); // speed opens the lens and draws the eye back a little
+    c.k += (Math.min(here.sec === 'rally' ? 2 : 1, sp / (here.sec === 'rally' ? 1100 : 600)) - c.k) * ease(2.5, dt); // speed opens the lens and draws the eye back a little
     const mix = (a, b) => a * Math.pow(b / a, h); let back = mix(LOW.back, HIGH.back) + 18 * c.k, up = mix(LOW.up, HIGH.up) + 4 * c.k; const f = LOW.f + (HIGH.f - LOW.f) * h, fov = LOW.fov + (HIGH.fov - LOW.fov) * h + 9 * c.k;
     // a wall between the eye and the ball: come closer, and if it is right behind the ball, look over it
     if (up < 60) { let dW = 0; for (let d = 8; d <= back; d += 2) if (run.road.cell(c.ax - c.hx * d, c.az - c.hz * d) !== 1) { dW = d; break; }

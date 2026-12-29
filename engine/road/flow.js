@@ -2,9 +2,9 @@
 // build the flow (0..1), a knock breaks the row and halves it. The music and the meter read the flow; nothing here draws or sounds.
 import { G } from '../core/materials.js';
 import { TILT_MAX } from '../rules/run.js';
-export function makeFlow(road) { const S = road.S, bends = []; let i = 0;
+export function makeFlow(road, fastOf) { const S = road.S, bends = []; let i = 0;
   while (i < S.length) { if (!S[i].k || S[i].corner) { i++; continue; } const a = i, k = S[i].k, sgn = Math.sign((S[Math.min(S.length - 1, i + 3)].hx - S[i].hx) * -S[i].hz + (S[Math.min(S.length - 1, i + 3)].hz - S[i].hz) * S[i].hx); let j = i;
-    while (j < S.length && S[j].k === k && !S[j].corner) j++; if (j - a > 40) bends.push({ a, b: j, r: 1 / k, sgn, fast: Math.min(520, Math.sqrt(0.8 * 5 / 7 * G * Math.sin(TILT_MAX) / k)) }); i = j; }
+    while (j < S.length && S[j].k === k && !S[j].corner) j++; if (j - a > 40) bends.push({ a, b: j, r: 1 / k, sgn, fast: fastOf ? fastOf(1 / k) : Math.min(520, Math.sqrt(0.8 * 5 / 7 * G * Math.sin(TILT_MAX) / k)) }); i = j; }
   return { bends, at: 0, level: 0, combo: 0, clean: 0, perfect: 0, knocks: 0, hitIn: false, dist: 0, time: 0 }; }
 export function flowReset(f) { f.at = 0; f.level = 0; f.combo = 0; f.clean = 0; f.perfect = 0; f.knocks = 0; f.hitIn = false; f.dist = 0; f.time = 0; }
 export function flowStep(f, run, n0, sp) { const dt = 1 / 240;
