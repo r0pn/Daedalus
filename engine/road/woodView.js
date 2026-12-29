@@ -52,7 +52,7 @@ export function makeWoodView(el, road) {
     const uv = (x, y) => [x / 1024, 1 - y / 1024];
     for (let d = LOOK.seam; d < road.length - 60; d += LOOK.seam) if (d % 1000) quad(d, S[d].w / 2, 1.2, ...uv(8, 1016), ...uv(56, 968), 0.05);
     for (let m = 1; m <= metres; m++) { const c = (m - 1) % 8, r = Math.floor((m - 1) / 8), w = S[m * 1000].w; quad(m * 1000, w / 2, 1.8, ...uv(8, 1016), ...uv(56, 968), 0.05); quad(m * 1000 + Math.min(34, w * 0.25), Math.min(30, w * 0.2), Math.min(60, w * 0.4), ...uv(c * 128, r * 128 + 128), ...uv(c * 128 + 128, r * 128), 0.06); }
-    quad(14, S[0].w / 2, 2.5, ...uv(72, 1016), ...uv(120, 968), 0.05); quad(N - 12, S[N - 12].w / 2, S[N - 12].w / 4, ...uv(256, 1024), ...uv(512, 960), 0.06);
+    /* no line painted at the start: seen from the low seat on the grid it lay as a dark bar across the ball */ quad(N - 12, S[N - 12].w / 2, S[N - 12].w / 4, ...uv(256, 1024), ...uv(512, 960), 0.06);
     const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; mesh(P, U, I, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); }
   // the table the track stands on: dark walnut, well below the road and in tiles (a sheet of two huge triangles just under the floor was drawn over it at some views, Dec 29)
   { const Wd = road.nx * road.c, Hd = road.nz * road.c, t = wood(PIC.walnutCol, (Wd + 14000) / 700, (Hd + 14000) / 700), far = new THREE.Mesh(new THREE.PlaneGeometry(Wd + 14000, Hd + 14000, 40, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 })); far.material.color.setRGB(1.25, 1.22, 1.25); /* the walnut picture is near black under this light: lifted so the table reads as wood in shade, not a void */ far.position.set(road.x0 + Wd / 2, -LOOK.drop, road.z0 + Hd / 2); far.receiveShadow = true; scene.add(far); }
@@ -71,12 +71,12 @@ export function makeWoodView(el, road) {
   { const ring = (i, tube) => { const s = S[i], R = s.w / 2 + T / 2, m = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 10, 40, Math.PI), brass); m.position.set(s.x, Hh - 1, s.z); m.rotation.y = Math.atan2(s.hx, s.hz); m.castShadow = true; scene.add(m);
       for (const sd of [-1, 1]) { const f = new THREE.Mesh(new THREE.CylinderGeometry(tube * 1.7, tube * 1.9, 3, 16), brass); f.position.set(s.x - s.hz * R * sd, Hh + 1, s.z + s.hx * R * sd); f.castShadow = true; scene.add(f); } };
     road.cps.slice(1).forEach((i) => ring(i, big ? 3.2 : 2)); ring(N - 12, big ? 4.2 : 2.6); ring(N - 30, big ? 4.2 : 2.6); }
-  // the ball: the game's cast bronze, with a darker band and patches of patina so its turning shows
+  // the ball: the game's cast bronze, fresh
   const bcv = document.createElement('canvas'); bcv.width = 512; bcv.height = 256; const btex = new THREE.CanvasTexture(bcv); btex.colorSpace = THREE.SRGBColorSpace; { const g = bcv.getContext('2d'); g.fillStyle = '#b98a45'; g.fillRect(0, 0, 512, 256); }
   const ballMat = new THREE.MeshStandardMaterial({ map: btex, metalness: 1, roughness: 0.34, envMapIntensity: 1.15 }), ball = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), ballMat); ball.castShadow = true; scene.add(ball);
   const v = { renderer, scene, camera, ball, px: 1 }; let glow = 0;
   v.ready = Promise.all([loadImage(PIC.bronzeCol), loadImage(skyPic)]).then(([bz, sk]) => {
-    const g = bcv.getContext('2d'); g.drawImage(bz, 0, 0, 512, 256); g.fillStyle = 'rgba(58,36,14,.5)'; g.fillRect(0, 118, 512, 20); for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(28 + i * 57, i % 2 ? 62 : 196, 22, 15, i, 0, 7); g.fill(); } btex.needsUpdate = true;
+    const g = bcv.getContext('2d'); g.drawImage(bz, 0, 0, 512, 256); btex.needsUpdate = true; // a race starts on a fresh ball: the cast bronze alone, no band, no patches (the panel's second review, Dec 29)
     // the sky all round: the photo above the horizon, the haze the table fades into below it. The eye sees it; the bronze and the brass mirror it
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const q = c.getContext('2d'); q.drawImage(sk, 0, 0, 1024, 256); q.fillStyle = '#' + LOOK.haze.toString(16); q.fillRect(0, 250, 1024, 262); { const gr = q.createLinearGradient(0, 200, 0, 256); gr.addColorStop(0, 'rgba(216,201,189,0)'); gr.addColorStop(1, 'rgba(216,201,189,1)'); q.fillStyle = gr; q.fillRect(0, 200, 1024, 56); }
     const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace; scene.background = tex;

@@ -19,11 +19,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#d8c9bd;font:500 13px/
 #gear{position:fixed;right:10px;top:calc(var(--top) + 30px);padding:5px 10px;border-radius:999px;background:rgba(29,18,10,.6);font-size:10px;letter-spacing:.06em;z-index:12}
 body.set #hud{z-index:12}body.set #speed{display:none}
 #hud{position:fixed;left:0;right:0;bottom:calc(var(--bot) + 10px);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:6}
+body.rally #hud{bottom:calc(var(--bot) + 122px)}body.rally #btn{position:fixed;left:50%;margin-left:-48px;bottom:calc(var(--bot) + 14px)} /* the button has one spot, whatever else is open */
 #sets{display:none;flex-direction:column;align-items:center;gap:7px;padding:10px 12px;border-radius:14px;background:rgba(29,18,10,.72)}body.set #sets{display:flex}
 .row{display:flex;gap:6px;align-items:center}.row b{font-size:10px;opacity:.8;font-weight:600;width:52px;text-align:right}
 .row span{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.14);font-size:11px}.row span.on{background:var(--cream);color:#222}
 #hs{width:150px}
-body.rally #status{left:10px;right:10px;top:auto;bottom:calc(var(--bot) + 120px);max-width:none;text-align:center}
+body.rally #status{left:10px;right:10px;top:auto;bottom:calc(var(--bot) + 124px);max-width:none;text-align:center}
 body.rally .tilt,body.rally #clock,body.rally #bar,body.rally #msg{display:none}
 /* the rally's own face: a slanted dark slab, bronze-gold figures, enamel colours */
 .rl{display:none}body.rally .rl{display:block}
@@ -59,6 +60,7 @@ body.rally #btn{display:block}#btn.down{background:var(--gold);transform:scale(.
 #start h1{display:none;margin:0;font:var(--race);font-size:64px;color:var(--cream);-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;transform:skewX(-8deg)}body.rally #start h1{display:block}
 #start button{all:unset;padding:15px 30px;border-radius:8px;background:var(--orange);color:#fff;font:var(--race);font-size:22px;letter-spacing:.08em;box-shadow:0 0 0 3px var(--ink),0 0 0 6px var(--cream);transform:skewX(-8deg)}
 #start p{margin:0;font-size:12px;line-height:1.45;max-width:300px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#how3{display:none;gap:8px}body.rally #how3{display:flex}#how3 div{width:92px;padding:9px 4px 8px;border-radius:8px;background:rgba(29,18,10,.85);box-shadow:0 0 0 2px rgba(241,228,198,.85) inset;display:flex;flex-direction:column;align-items:center;gap:6px;font:var(--race);font-size:12px;letter-spacing:.08em;color:var(--cream);transform:skewX(-8deg)}#how3 svg{width:54px;height:36px}
 </style></head><body>
 <div id="view"></div>
 <div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="bar"><div id="flow"></div></div><div id="tag"></div><div id="msg"></div>
@@ -78,6 +80,10 @@ body.rally #btn{display:block}#btn.down{background:var(--gold);transform:scale(.
  <div class="row"><b>road</b><span data-r="4">4 rally</span><span data-r="3">3</span><span data-r="2">2</span><span data-r="1">1</span></div>
  </div>
 </div>
-<div id="start"><h1>RALLY</h1><div id="medals0" class="medals"></div><button id="go">TAP TO START</button><p id="how">Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. Every bend driven without touching a wall builds the music. Sound on (ring switch not on silent). No tilt? Drag a finger.</p></div>
+<div id="start"><h1>RALLY</h1><div id="medals0" class="medals"></div><div id="how3">
+<div><svg viewBox="0 0 54 36"><circle cx="13" cy="18" r="10" fill="#f1e4c6"/><path d="M27 18h8m-3-4 4 4-4 4" stroke="#f1e4c6" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45" cy="18" r="7" fill="#39e06a"/></svg>HOLD, GO ON GREEN</div>
+<div><svg viewBox="0 0 54 36"><rect x="19" y="4" width="16" height="28" rx="3" fill="none" stroke="#f1e4c6" stroke-width="2.4" transform="rotate(-18 27 18)"/><path d="M6 12q-4 6 0 12M48 12q4 6 0 12" stroke="#f0c14b" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>TILT TO STEER</div>
+<div><svg viewBox="0 0 54 36"><circle cx="11" cy="24" r="8" fill="#f1e4c6"/><path d="M22 28q14 2 18-14" stroke="#ff8a3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 9l5 4 4-6" stroke="#f0c14b" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>HOLD + TILT: DRIFT</div>
+</div><button id="go">TAP TO START</button><p id="how">Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. Every bend driven without touching a wall builds the music. Sound on (ring switch not on silent). No tilt? Drag a finger.</p></div>
 <script>/*BUNDLE*/</script>
 </body></html>

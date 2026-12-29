@@ -41,7 +41,7 @@ const medalOf = (t) => MEDALS.find((m) => t <= m.t) || null, fmt = (t) => t.toFi
 const medalRow = (el, t) => { el.innerHTML = ''; for (const m of MEDALS.slice().reverse()) { const sp = document.createElement('span'), i = document.createElement('i'); i.style.background = m.col; sp.append(i, m.name + ' ' + fmt(m.t)); if (t && t <= m.t) { sp.className = 'got'; sp.style.color = m.col; } el.append(sp); } };
 const pulse = (el, cls) => { el.className = ''; void el.offsetWidth; el.className = 'on ' + (cls || ''); };
 const call = (s, cls) => { $('call').textContent = s; pulse($('call'), cls); };
-if (RAL) { document.body.classList.add('rally'); tilt.full = 28; $('how').textContent = 'Hold the button: the ball spins up, three red lamps. Let go on green. Tilt the phone left and right to steer. The button is then the brake: hold it with the phone tilted to drift, wiggle to charge a dash, let go to fire it. Walls cost time. Sound on (ring switch not on silent).';
+if (RAL) { document.body.classList.add('rally'); tilt.full = 28; $('how').textContent = 'Let go of a drift to dash. Walls cost time. Sound on.';
   { const r = makeRallyRun(road), bt = makeRallyBot(road, {}); let n = 0; while (r.state !== 'won' && n++ < 240 * 120) { r.events.length = 0; const [st, b] = bt.input(r); rallyTick(r, st, b); r.fx.length = 0; } authorT = r.t;
     MEDALS.push({ name: 'AUTHOR', t: authorT, col: '#57c08a' }, { name: 'GOLD', t: authorT * 1.08, col: '#f0c14b' }, { name: 'SILVER', t: authorT * 1.2, col: '#d5dae0' }, { name: 'BRONZE', t: authorT * 1.4, col: '#d08a4e' }); }
   try { ghost = JSON.parse(localStorage.getItem('rally-ghost-' + RID) || 'null'); bestSplits = JSON.parse(localStorage.getItem('rally-splits-' + RID) || 'null'); } catch (e) { ghost = null; }
