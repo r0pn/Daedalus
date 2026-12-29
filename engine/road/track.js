@@ -22,7 +22,17 @@ export const ROAD2 = [
   ['s', 150], ['t', 90, 120], ['s', 200], ['t', 90, 60], ['t', -90, 60], ['s', 60], ['h', 10], ['s', 60], ['t', -90, 60], ['t', 90, 60], ['cp'],
   ['s', 150], ['t', -180, 75], ['s', 80], ['t', 180, 75], ['s', 80], ['t', -180, 75], ['s', 200], ['t', 90, 150], ['s', 250],
 ];
-export const ROADS = { 1: ROAD, 2: ROAD2 };
+// Road 3, the ride (robert on road 2, Dec 29: 'it does give trackmania vibe. too easy to bang the walls, too narrow ... that should be
+// a fun ride, smooth, pleasing, that gamers want to mega mega perfect'): a lane twice as wide again, long bends sized to what the tilt can
+// hold at speed (radius 220 to 400 mm), no holes, no straights long enough to arrive too fast.
+export const ROAD3 = [
+  ['sec', 'ride'], ['sq', false], ['w', 84],
+  ['s', 260], ['t', 50, 350], ['t', -100, 300], ['t', 100, 300], ['t', -50, 350], ['cp'],
+  ['s', 160], ['t', 120, 260], ['s', 100], ['t', -150, 240], ['s', 120], ['t', 90, 400], ['t', -60, 300], ['cp'],
+  ['s', 200], ['t', 180, 220], ['s', 150], ['t', -90, 300], ['t', 60, 350], ['t', -60, 350], ['cp'],
+  ['s', 150], ['t', -120, 260], ['t', 120, 260], ['t', 60, 300], ['t', -60, 300], ['s', 320],
+];
+export const ROADS = { 1: ROAD, 2: ROAD2, 3: ROAD3 };
 export const CELL = 2;
 
 export function buildRoad(spec = ROAD) {
@@ -54,7 +64,7 @@ export function buildRoad(spec = ROAD) {
   const HC = 64, hash = new Map(), hk = (a, b) => a * 8192 + b;
   for (const w of walls) for (let a = Math.floor((w.x0 - 12 - x0) / HC); a <= Math.floor((w.x1 + 12 - x0) / HC); a++) for (let b = Math.floor((w.z0 - 12 - z0) / HC); b <= Math.floor((w.z1 + 12 - z0) / HC); b++) { const k = hk(a, b); let l = hash.get(k); if (!l) hash.set(k, l = []); l.push(w); }
   const none = [];
-  return { S, holes, cps, walls, grid: g, nx, nz, x0, z0, length: S.length - 1,
+  return { S, holes, cps, walls, smooth: !holes.length && S.slice(1).every((q) => !q.sq), /* smooth: the ball meets the walls as the true curves (roadRun.js) */ grid: g, nx, nz, x0, z0, length: S.length - 1,
     cell(x, z) { const i = Math.floor((x - x0) / CELL), j = Math.floor((z - z0) / CELL); return i < 0 || j < 0 || i >= nx || j >= nz ? 0 : g[j * nx + i]; },
     near(x, z) { return hash.get(hk(Math.floor((x - x0) / HC), Math.floor((z - z0) / HC))) || none; } };
 }

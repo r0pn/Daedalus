@@ -11,6 +11,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b9bdc3;font:500 13px/
 #clock{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 26px);text-align:center;font:600 13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:36%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;font:600 15px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:pre-line}
 #msg.on{opacity:1}
+#bar{position:fixed;left:22%;right:22%;top:calc(env(safe-area-inset-top,0px) + 52px);height:3px;border-radius:2px;background:rgba(20,22,26,.3);pointer-events:none}#flow{height:100%;width:0;border-radius:2px;background:#fff}
+#tag{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 64px);text-align:center;font:700 14px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;opacity:0;transition:opacity .25s;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}#tag.on{opacity:1}#tag.gold{color:#ffd98a}
 #hud{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:6}
 .row{display:flex;gap:6px;align-items:center}.row b{font-size:10px;opacity:.8;font-weight:600;width:52px;text-align:right;text-shadow:0 1px 2px rgba(0,0,0,.7)}
 .row span{padding:6px 10px;border-radius:999px;background:rgba(20,22,26,.42);font-size:11px}.row span.on{background:rgba(255,255,255,.94);color:#222}
@@ -20,13 +22,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#b9bdc3;font:500 13px/
 #start p{margin:0;font-size:12px;max-width:290px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 </style></head><body>
 <div id="view"></div>
-<div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="msg"></div>
+<div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="bar"><div id="flow"></div></div><div id="tag"></div><div id="msg"></div>
 <div id="hud">
  <div class="row"><b>height</b><span data-h="auto">auto</span><span data-h="0">low</span><span data-h="0.5">mid</span><span data-h="1">high</span></div>
  <div class="row"><b></b><input id="hs" type="range" min="0" max="1" step="0.01" value="0"></div>
  <div class="row"><b>turns to</b><span data-m="road">road</span><span data-m="ball">ball</span></div>
- <div class="row"><b>road</b><span data-r="2">2 curves</span><span data-r="1">1 first</span><span id="again">restart</span></div>
+ <div class="row"><b>road</b><span data-r="3">3 ride</span><span data-r="2">2</span><span data-r="1">1</span><span id="again">restart</span></div>
 </div>
-<div id="start"><button id="go">Tap to start</button><p>Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. Road 2: wide lanes and round corners, low view behind the ball. No tilt? Drag a finger.</p></div>
+<div id="start"><button id="go">Tap to start</button><p>Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. Road 3, the ride: a wide lane of long bends. Every bend driven without touching a wall builds the music. Sound on (ring switch not on silent). No tilt? Drag a finger.</p></div>
 <script>/*BUNDLE*/</script>
 </body></html>
