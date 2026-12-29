@@ -10,14 +10,14 @@ function blotGeo() { let sd = 97; const rnd = () => (sd = (sd * 16807) % 2147483
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((v, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(I); return g; }
 
 export function makeSplatView(group) {
-  const mud = new THREE.Color(0.115, 0.085, 0.055), water = new THREE.Color(0.3, 0.27, 0.23);
+  const mud = new THREE.Color(0.06, 0.042, 0.027), water = new THREE.Color(0.2, 0.175, 0.15);
   const dropMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0 }), drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 7), dropMat, NDROP);
   const stainMat = new THREE.MeshStandardMaterial({ color: mud, roughness: 0.3, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), stains = new THREE.InstancedMesh(blotGeo(), stainMat, NSTAIN);
   for (const m of [drops, stains]) { m.count = 0; m.frustumCulled = false; m.layers.set(1); m.castShadow = false; m.receiveShadow = false; group.add(m); } drops.name = 'mudDrops'; stains.name = 'mudStains';
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1); let rev = -1;
   return {
     sync(S) { if (!S) { drops.count = 0; stains.count = 0; return; }
-      const D = S.drops; drops.count = D.length; for (let i = 0; i < D.length; i++) { const d = D[i], sp = Math.hypot(d.vx, d.vy, d.vz), st = 1 + Math.min(1.8, sp / 160) * (0.4 + 0.6 * ((i * 7) % 5) / 4); /* a flying drop is drawn out along its path */
+      const D = S.drops; drops.count = D.length; for (let i = 0; i < D.length; i++) { const d = D[i], sp = Math.hypot(d.vx, d.vy, d.vz), st = 1 + Math.min(1.1, sp / 220) * (((i * 7) % 5) / 4); /* Mac 0246: evenly drawn-out drops read as rice; most are round gobs, some tails */ /* a flying drop is drawn out along its path */
         V.set(d.vx, d.vy, d.vz).multiplyScalar(1 / (sp || 1)); Q.setFromUnitVectors(Y, V); Sc.set(d.r * 0.85, d.r * st, d.r * 0.85); M.compose(V.set(d.x, d.y, d.z), Q, Sc); drops.setMatrixAt(i, M); drops.setColorAt(i, d.wet ? water : mud); }
       if (D.length) { drops.instanceMatrix.needsUpdate = true; if (drops.instanceColor) drops.instanceColor.needsUpdate = true; }
       if (S.rev !== rev) { rev = S.rev; const T = S.stains; stains.count = T.length; for (let i = 0; i < T.length; i++) { const [x, y, z, ax, r, rot, asp] = T[i]; Q.setFromAxisAngle(Y, rot);

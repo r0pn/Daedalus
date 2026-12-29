@@ -21,7 +21,7 @@ export function makeSplat(board) {
     S.n += dt * (sp - 30) / (wet ? 0.5 : 0.8); /* at 70 mm/s about 50 drops a second in mud, 100 at full speed (Mac 0221: 3-5 drops alive read as grit); twice that through water */
     const dx = ball.v.x / sp, dz = ball.v.z / sp, y0 = ball.p.y - ball.r * 0.7;
     while (S.n >= 1) { S.n -= 1; const side = (rnd() - 0.5) * 2, back = 20 + 70 * rnd() + sp * 0.3, up = 110 + 190 * rnd() * (0.5 + sp / 220), out = 40 + 100 * rnd();
-      drop(ball.p.x - dx * ball.r * 0.7 - dz * side * ball.r * 0.5, y0, ball.p.z - dz * ball.r * 0.7 + dx * side * ball.r * 0.5, -dx * back - dz * side * out, up, -dz * back + dx * side * out, (wet ? 0.3 : 0.35) + 0.95 * rnd() ** 3 * (0.6 + coat), wet && rnd() < 0.7); /* mostly fine drops, now and then a fat gob */ } };
+      drop(ball.p.x - dx * ball.r * 0.7 - dz * side * ball.r * 0.5, y0, ball.p.z - dz * ball.r * 0.7 + dx * side * ball.r * 0.5, -dx * back - dz * side * out, up, -dz * back + dx * side * out, (wet ? 0.18 : 0.2) + 1.25 * rnd() ** 2.5 * (0.6 + coat), wet && rnd() < 0.7); /* mostly fine drops, now and then a fat gob */ } };
 
   // a wall knock: e = the run's 'hit' event (x, y, z, speed, nx, nz: the wall's normal toward the ball)
   S.hit = (e, ball, coat) => { if (e.speed < 35 || coat < 0.08) return 0; const k = Math.min(1, (e.speed - 35) / 110) * Math.min(1, coat * 2.2), tx = -e.nz, tz = e.nx, ax = Math.abs(e.nx) > Math.abs(e.nz) ? (e.nx > 0 ? 1 : -1) : (e.nz > 0 ? 2 : -2);
