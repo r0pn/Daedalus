@@ -92,13 +92,13 @@ export function makeSpray(board) {
         const side = x0 < w.x0 ? -1 : x0 > w.x1 ? 1 : z0 < w.z0 ? -2 : z0 > w.z1 ? 2 : 0, hv = Math.hypot(d.vx, d.vz) || 1;
         if (d.k === SAND && side) { if (side === 1 || side === -1) { d.x = x0; d.vx *= -0.2; } else { d.z = z0; d.vz *= -0.2; } break; } /* a grain bounces off a wall */
         if (d.k === MUD) { if (side === 1 || side === -1) mark(side < 0 ? w.x0 : w.x1, d.y, d.z, side, d.r * 2.1, 0.75, 1, Math.sign(d.vz), d.vy / 200, Math.min(2.5, Math.hypot(d.vz, d.vy) / 70)); else if (side) mark(d.x, d.y, side < 0 ? w.z0 : w.z1, side, d.r * 2.1, 0.75, 1, Math.sign(d.vx), d.vy / 200, Math.min(2.5, Math.hypot(d.vx, d.vy) / 70)); else mark(d.x, h, d.z, 0, d.r * 2.3, 0.8, 1, d.vx / hv, d.vz / hv, Math.min(2.5, hv / 80)); }
-        else if (d.k === WATER) mark(side === 1 || side === -1 ? (side < 0 ? w.x0 : w.x1) : d.x, side ? d.y : h, side === 2 || side === -2 ? (side < 0 ? w.z0 : w.z1) : d.z, side, d.r * 2.2, d.mu * 0.25, 1, d.vx / hv, d.vz / hv, Math.min(1.5, hv / 120));
+        else if (d.k === WATER) mark(side === 1 || side === -1 ? (side < 0 ? w.x0 : w.x1) : d.x, side ? d.y : h, side === 2 || side === -2 ? (side < 0 ? w.z0 : w.z1) : d.z, side, d.r * 2.2, d.mu * 0.25, 1, d.vx / hv, d.vz / hv, Math.min(0.5, hv / 300));
         else if (d.k === SAND) mark(d.x, h, d.z, 0, d.r * 1.1, 0.8, 0);
         gone = true; break; }
       if (!gone && d.vy < 0 && d.y <= d.gy + 0.6) { const g = ground(d.x, d.z); d.gy = g; if (d.y <= g) { let hole = false; for (const o of board.holes) if ((d.x - o.x) ** 2 + (d.z - o.z) ** 2 < o.r * o.r) hole = true;
           if (hole) d.gy = -100; else { const on = L ? L.kindAt(d.x, d.z) : null, pool = (A && A.depth(d.x, d.z) > 0.15) || (L && L.puddle(d.x, d.z) > 0.5), wood = !on && Math.abs(d.x) < board.W / 2 && Math.abs(d.z) < board.H / 2, hv = Math.hypot(d.vx, d.vz) || 1; gone = true;
             if (d.k === MUD) { if (wood) mark(d.x, g, d.z, 0, d.r * 2.3, 0.8, 1, d.vx / hv, d.vz / hv, Math.min(2.5, hv / 80)); }
-            else if (d.k === WATER) { if (wood && !pool) mark(d.x, g, d.z, 0, d.r * 2.2, d.mu * 0.25, 1, d.vx / hv, d.vz / hv, Math.min(1.5, hv / 120)); }
+            else if (d.k === WATER) { if (wood && !pool) mark(d.x, g, d.z, 0, d.r * 2.2, d.mu * 0.25, 1, d.vx / hv, d.vz / hv, Math.min(0.5, hv / 300)); }
             else if (d.k === SAND) { if (wood && !pool) mark(d.x, g, d.z, 0, d.r * 1.1, 0.8, 0); else if (!d.b) { d.b = 1; d.y = g + 0.02; d.vy *= -0.24; d.vx = d.vx * 0.55 + 14 * sym(); d.vz = d.vz * 0.55 + 14 * sym(); gone = false; } else { d.st = 1; d.y = g + d.r * 0.6; d.age = 0; d.life = 0.12 + 0.2 * rnd(); gone = false; } } /* one hop, then it rolls and lies with the rest */
             else if (d.k === CLUMP) for (let q = 5 + Math.floor(4 * rnd()); q > 0; q--) put(SNOW, d.x, g + 0.15, d.z, d.vx * 0.3 + 45 * sym(), 30 + 60 * rnd(), d.vz * 0.3 + 45 * sym(), 0.04 + 0.05 * rnd()); } } } /* a clump bursts into powder */
       if (gone || d.y < -30) P.splice(i, 1); } };

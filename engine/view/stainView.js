@@ -64,7 +64,7 @@ export function makeStainView(renderer, board, opts) {
             vec3 stG = normalize(cross(dFdx(vStP), dFdy(vStP))); float stTop = smoothstep(.35, .8, abs(stG.y)); vec2 stO = normalize(stG.xz + 1e-5) * (.3 + max(vStP.y, 0.) * uStnF) * (1. - stTop);
             vec2 stUv = (vStP.xz + stO - uStnR.xy) * uStnR.zw; vec4 stn = texture2D(uStn, stUv); float stH = stn.r + .6 * stn.g, stX = dot(texture2D(uStn, stUv + vec2(uStnE.x, 0.)).rg, vec2(1., .6)) - stH, stZ = dot(texture2D(uStn, stUv + vec2(0., uStnE.y)).rg, vec2(1., .6)) - stH;
             float stCov = smoothstep(.04, .3, stn.r), stWet = smoothstep(.06, .4, stn.g), stSh = max(stCov, stWet);
-            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.56, .5, .43), stWet * (1. - stCov)); /* wet wood is darker */
+            diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.74, .7, .64), stWet * (1. - stCov)); /* wet wood is darker */
             diffuseColor.rgb = mix(diffuseColor.rgb, uStnC * mix(uStnDry, 1., stWet) * (1. - .3 * smoothstep(.5, 1., stn.r)), stCov);`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.82, .07, stWet), stSh);')
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * vec3(-stX, 0., -stZ) * (2.6 * stTop * stSh));'); };
