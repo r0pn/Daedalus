@@ -11,11 +11,11 @@ import { STEP, TILT_MAX } from '../../rules/run.js';
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search), TID = TRACKS[Q.get('track')] ? Q.get('track') : '1';
 const track = buildTrack(TRACKS[TID]), run = makeGRun(track); run.board = { floorName: 'birch' };
 const view = makeGView($('view'), track), cam = makeGCam(run), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound(); tilt.full = 28;
-const KEY = 'gravity-best-v1-' + TID, KMODE = 'gravity-mode-v1'; let best = null; try { best = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} let mode = Q.get('mode') || (() => { try { return localStorage.getItem(KMODE); } catch (e) { return null; } })() || 'thumbs';
+const KEY = 'gravity-best-v2-' + TID, KMODE = 'gravity-mode-v2'; let best = null; try { best = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} let mode = Q.get('mode') || (() => { try { return localStorage.getItem(KMODE); } catch (e) { return null; } })() || 'tilt'; /* robert on the first track: 'i think tilt is fine' */
 const bot = Q.has('bot') ? makeGBot(track, Q.get('bot') === 'none' ? { none: true } : {}) : null; let started = false, wonAt = 0;
 const fmt = (t) => t.toFixed(2), setMode = (m) => { mode = m; try { localStorage.setItem(KMODE, m); } catch (e) {} $('pt').className = m === 'thumbs' ? 'on' : ''; $('pp').className = m === 'tilt' ? 'on' : ''; $('mode').textContent = m === 'thumbs' ? 'THUMBS' : 'TILT';
   $('how').textContent = m === 'thumbs' ? 'Hold the left or right side of the screen to lean. Both sides together brake. (Keys: arrows, space.)' : 'Lean the phone left or right. Touch anywhere to brake.'; $('hl').textContent = m === 'thumbs' ? 'LEAN LEFT' : ''; $('hr').textContent = m === 'thumbs' ? 'LEAN RIGHT' : 'TOUCH = BRAKE'; };
-setMode(mode === 'tilt' ? 'tilt' : 'thumbs'); $('pt').onclick = () => setMode('thumbs'); $('pp').onclick = () => setMode('tilt'); $('mode').onclick = async () => { setMode(mode === 'thumbs' ? 'tilt' : 'thumbs'); if (mode === 'tilt') await tilt.ask(); };
+setMode(mode === 'thumbs' ? 'thumbs' : 'tilt'); $('pt').onclick = () => setMode('thumbs'); $('pp').onclick = () => setMode('tilt'); $('mode').onclick = async () => { setMode(mode === 'thumbs' ? 'tilt' : 'thumbs'); if (mode === 'tilt') await tilt.ask(); };
 const showBest = () => { $('best').textContent = best ? 'BEST ' + fmt(best.t) : 'NO BEST YET'; }; showBest();
 
 // touches: which sides of the screen are held; keys for the Mac
@@ -41,6 +41,7 @@ function step(dt) { let lean = 0, brake = false; if (!bot) [lean, brake] = input
   fx(); eye = cam.update(run, dt); try { sound.frame(run, evs, dt); } catch (e) {} view.tick(dt);
   const b = run.ball, sp = Math.hypot(b.v.x, b.v.y, b.v.z); $('time').textContent = fmt(run.t); $('speed').firstChild.nodeValue = (sp / 1000).toFixed(1) + ' '; $('high').firstChild.nodeValue = (Math.max(0, b.p.y - track.S[track.end].y) / 1000).toFixed(2) + ' ';
   if (mode === 'thumbs') { $('hl').classList.toggle('on', lean < 0 || brake); $('hr').classList.toggle('on', lean > 0 || brake); } else { $('hl').classList.remove('on'); $('hr').classList.toggle('on', brake); } const op = run.t > 4 && run.state === 'play' ? 0.25 : 1; $('hl').style.opacity = op; $('hr').style.opacity = op;
+  $('dot').style.transform = 'translateX(' + (lean * 52).toFixed(1) + 'px)'; $('dot').style.background = brake ? '#d1242f' : '#ffd166';
   if (callT > 0) { callT -= dt; if (callT <= 0) $('call').style.opacity = 0; } }
 function loop(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; step(dt); view.frame(run, eye); requestAnimationFrame(loop); }
 addEventListener('resize', () => view.resize()); view.resize(); restartG(run); eye = cam.update(run, 0);

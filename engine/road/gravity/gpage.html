@@ -12,6 +12,7 @@ html,body{margin:0;height:100%;background:#c3c8cf;overflow:hidden;font:600 14px/
 #mode{position:fixed;right:8px;top:calc(env(safe-area-inset-top,0px) + 28px);height:44px;border:0;border-radius:8px;background:#111;color:#fff;padding:0 10px;font:700 12px -apple-system,system-ui,sans-serif;z-index:8}
 #call{position:fixed;top:36%;left:0;right:0;text-align:center;font:900 30px -apple-system,system-ui,sans-serif;color:#fff;text-shadow:0 2px 0 #111,0 0 10px #0008;opacity:0;transition:opacity .2s;pointer-events:none;z-index:5;font-style:italic}
 .hint{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);width:38%;text-align:center;font:700 12px -apple-system,system-ui,sans-serif;color:#111a;pointer-events:none;z-index:4;transition:opacity .3s}.hint.on{color:#111;background:#ffd166;padding:5px 0;border-radius:6px}#hl{left:4%}#hr{right:4%}
+#lean{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:124px;height:14px;margin-left:-62px;background:#111;border-radius:7px;z-index:5}#lean:before{content:'';position:absolute;left:61px;top:2px;width:2px;height:10px;background:#777}#dot{position:absolute;left:56px;top:1px;width:12px;height:12px;border-radius:6px;background:#ffd166}
 #start,#card{position:fixed;inset:0;background:#c3c8cfe8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:7;text-align:center;padding:24px}
 #card{display:none;background:#111c;color:#fff}#ctime{font:900 54px/1 ui-monospace,Menlo,monospace}#cnote{font:600 14px ui-monospace,Menlo,monospace;color:#ffd166;white-space:pre-line}
 h1{font:900 28px -apple-system,system-ui,sans-serif;margin:0;font-style:italic}p{margin:0;max-width:300px;font-weight:500}
@@ -23,8 +24,8 @@ button.big{border:0;background:#111;color:#fff;font:800 18px -apple-system,syste
 <div id="slab"><div id="time">0.00</div><div id="best"></div></div><div id="delta"></div><div id="call"></div>
 <button id="retry" aria-label="retry">&#8635;</button><button id="mode"></button>
 <div id="speed">0.0 <small>m/s</small></div><div id="high">0.00 <small>m up</small></div>
-<div class="hint" id="hl"></div><div class="hint" id="hr"></div>
-<div id="start"><h1>GRAVITY RUN</h1><p>Bare grey test. The ball only falls: no engine. Lean it to ride low through the bends, brake before it climbs out.</p>
+<div id="lean"><div id="dot"></div></div><div class="hint" id="hl"></div><div class="hint" id="hr"></div>
+<div id="start"><h1>GRAVITY RUN</h1><p>Bare grey test. The ball only falls: no engine. On the flat it goes where you lean it. In a bend it runs up the wall: ride it, or lean to stay low.</p>
 <div class="pick"><button id="pt">Thumbs</button><button id="pp">Tilt the phone</button></div><p id="how"></p><button class="big" id="go">DROP IN</button><div id="status"></div></div>
 <div id="card"><div id="ctime"></div><div id="cnote"></div><button class="big" id="again">AGAIN</button></div>
 <script>/*BUNDLE*/</script></body></html>
