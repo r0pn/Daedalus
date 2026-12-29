@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daedalus road</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#b9bdc3;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.85;letter-spacing:.04em;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:11px;opacity:.9;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:62%;z-index:5}
+#clock{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 26px);text-align:center;font:600 13px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.08em;text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#msg{position:fixed;left:0;right:0;top:36%;text-align:center;pointer-events:none;opacity:0;transition:opacity .3s;font:600 15px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.1em;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:pre-line}
+#msg.on{opacity:1}
+#hud{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;flex-direction:column;align-items:center;gap:7px;z-index:6}
+.row{display:flex;gap:6px;align-items:center}.row b{font-size:10px;opacity:.8;font-weight:600;width:52px;text-align:right;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.row span{padding:6px 10px;border-radius:999px;background:rgba(20,22,26,.42);font-size:11px}.row span.on{background:rgba(255,255,255,.94);color:#222}
+#hs{width:150px}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(20,22,26,.4);z-index:7}
+#start button{all:unset;padding:14px 26px;border-radius:999px;background:rgba(255,255,255,.94);color:#222;font:600 15px/1 -apple-system,system-ui,sans-serif}
+#start p{margin:0;font-size:12px;max-width:290px;text-align:center;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+</style></head><body>
+<div id="view"></div>
+<div id="status"></div><div id="build">/*BUILD*/</div><div id="clock"></div><div id="msg"></div>
+<div id="hud">
+ <div class="row"><b>height</b><span data-h="auto">auto</span><span data-h="0">low</span><span data-h="0.5">mid</span><span data-h="1">high</span></div>
+ <div class="row"><b></b><input id="hs" type="range" min="0" max="1" step="0.01" value="0"></div>
+ <div class="row"><b>turns to</b><span data-m="road">road</span><span data-m="ball">ball</span><span id="again">restart</span></div>
+</div>
+<div id="start"><button id="go">Tap to start</button><p>Follow camera road. Tilt the phone away from you to roll forward, sideways to steer, toward you to brake. A tight corridor first, then a long fast track. No tilt? Drag a finger.</p></div>
+<script>/*BUNDLE*/</script>
+</body></html>
