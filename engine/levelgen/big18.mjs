@@ -7,22 +7,34 @@ import { crowd, medals, difficulty } from './crowd.mjs';
 import { checkLevel } from '../levels/check.js';
 const W = 65, H = 141.3, X = W / 2, Z = H / 2, BALL = +(process.env.BALL || 18), R = BALL / 2, T = 2.5, HR = 0.53 * BALL, s = BALL / 11.2, r2 = (x) => +x.toFixed(2);
 const L = (len, z) => [-X, -X + len, z - T / 2, z + T / 2], Rw = (len, z) => [X - len, X, z - T / 2, z + T / 2], V = (x, z0, z1) => [x - T / 2, x + T / 2, z0, z1]; // shelves from the left and right side, a post
-const side = X - 0.3 * BALL - HR, SH = 34, lo = Z - 1.1 * BALL, hi = -Z + 1.15 * BALL; // side: a hole as near a side wall as the rule allows; SH: a shelf that leaves 1.7 balls to pass
+const side = X - 0.3 * BALL - HR, SH = 34, G = 2; // side: a hole beside a side wall with 0.3 ball of floor; SH: a stub that leaves 1.7 balls to pass; G: floor between a corner hole and the box
+const cx = X - R - 1, cz = Z - R - 1, BL = [-cx, cz], BR = [cx, cz], TL = [-cx, -cz], hx = X - G - HR, hz = Z - G - HR; // ball parked in a corner; a hole in a corner
+const fTL = [-side, -hz - 0 + (0.3 * BALL - G)], fTR = [side, fTL[1]], fBR = [side, -fTL[1]], fC = [0, fTL[1]], row = (k) => -60 + (k - 1) * 20; // finish holes; rows 1 (top) to 7 (bottom)
+// The designers' list (groove/bible/run1-18mm-levels-1229.md, Kojima + Miyamoto lenses): 18 gestures in three acts, then five remixes that join two taught ones.
 const B = [
-  ['Drop', [0, lo], [0, hi], [], []],
-  ['Across', [-20, lo], [20, hi], [], []],
-  ['Swerve', [0, lo], [0, hi], [L(SH, 5)], []],
-  ['Round the hole', [0, lo], [0, hi], [], [[0, 0]]],
-  ['S', [-18, lo], [18, hi], [Rw(SH, 28), L(SH, -18)], []],
-  ['Past the edge', [-18, lo], [18, hi], [], [[side, 28], [-side, -14]]],
-  ['Shelf and trap', [0, lo], [0, hi], [L(SH, 22)], [[side, -12]]],
-  ['U-turn', [-17, lo], [17, lo], [V(0, -22, Z)], []],
-  ['Zigzag', [18, lo], [18, hi], [L(SH, 34), Rw(SH, 0), L(SH, -34)], []],
-  ['Squeeze', [0, lo], [0, hi], [L(16, 0)], [[side, 0]]],
-  ['U-turn over a hole', [-17, lo], [17, lo], [V(0, -22, Z)], [[0, -Z + 0.3 * BALL + HR]]],
-  ['S with traps', [-18, lo], [18, hi], [Rw(SH, 28), L(SH, -18)], [[-side, 46], [side, 4]]],
-  ['Three holes', [0, lo], [0, hi], [], [[side, 34], [-side, 0], [side, -34]]],
-  ['Hook', [-17, lo], [17, 20], [V(0, -22, Z), Rw(18, -8)], []],
+  ['Diagonal', BL, fTR, [], []],
+  ['Rail', BL, fTL, [], []],
+  ['Swerve', BL, fTL, [L(SH, row(4))], []],
+  ['S', BR, fTL, [L(SH, row(5)), Rw(SH, row(3))], []],
+  ['Round the hole', BL, fTR, [], [[0, 0]]],
+  ['R1 Broken rail', BL, fTL, [], [[-hx, 0]]],
+  ['Corners lie', [0, cz], fC, [], [[-hx, -hz], [hx, -hz]]],
+  ['Shelf', BL, fC, [L(SH, row(6))], [[side, row(4)]]],
+  ['R2 Swerve into the lie', BL, fTL, [L(SH, row(4))], [[hx, -hz]]],
+  ['U-turn', BL, fBR, [V(0, row(2), Z)], []],
+  ['Zigzag', BL, fTR, [L(SH, row(6)), Rw(SH, row(4)), L(SH, row(2))], []],
+  ['Squeeze', [0, cz], fC, [L(19, 0)], [[hx, 0]]],
+  ['R3 Squeezed U', BL, fBR, [V(0, -Z + 1.6 * BALL + 2 * HR + G, Z)], [[0, -Z + 1.6 * BALL + HR]]],
+  ['U-turn over a hole', BL, fBR, [V(0, -22, Z)], [[0, -hz]]],
+  ['Slalom', BR, fTL, [], [[-side, row(5)], [side, row(3.5)], [-side, row(2) + 12]]],
+  ['Bank', BR, [-side, -hz + 2], [L(30, -36)], []],
+  ['R4 Slalom to the bank', BR, [-side, -hz + 2], [L(30, -36)], [[side, row(5)], [-side, row(3) + 4]]],
+  ['Hairpin hole', TL, fTR, [V(0, -Z, 22)], [[0, 22 + G + HR]]],
+  ['Brake at the corner', BL, fTR, [], [[-hx, -hz]]],
+  ['Pocket', BR, [side, 16], [Rw(SH, 34)], []],
+  ['R5 Pocket at the hairpin', TL, [side, 34], [V(0, -Z, 22), Rw(SH - 4, 16)], [[hx, hz]]],
+  ['Long way round', TL, fTR, [V(0, -Z, 22)], [[-hx, hz], [hx, hz]]],
+  ['Exam', BL, fTR, [L(SH, row(5)), Rw(SH, row(3))], [[hx, hz], [-hx, 0], [-hx, -hz]]],
 ];
 const name = process.argv[2] || 'run-18', dir = new URL(`./out/${name}/`, import.meta.url); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true }); let n = 1;
 for (const [title, start, end, walls, holes] of B) { const level = { id: 'b18-' + n, name: title, floor: 'birch', weather: 'dawn', ball: { r: R }, start: start.map(r2), end: [...end.map(r2), r2(HR)], walls: walls.map((w) => w.map(r2)), holes: holes.map((h) => [r2(h[0]), r2(h[1]), r2(HR)]), seed: n, turns: walls.length, play: { road: r2(X - R), gold: r2(W - SH - BALL), gate: r2(W - SH - BALL) } };
