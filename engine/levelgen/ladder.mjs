@@ -16,15 +16,18 @@ export function gridK(k) { if (memo.has(k)) return memo.get(k); const prev = k >
   if (prev) ball = Math.min(ball, prev.ball); // the ball never grows back from one level to the next (a new column of lanes would allow it)
   const G = { nx, nz, t: f2(t), r: f2(ball / 2), hole: f2(6.3 * ball / 11.2), s: ball / 11.2, lane: Math.min(lx, lz), ball, launch: nx <= 2 ? 2 : 3 }; memo.set(k, G); return G; }
 const sigOf = (road) => road.grid.nx + 'x' + road.grid.nz + ':' + road.path.map((c) => c.join('.')).join(' ');
-function shapeOf(road) { const tA = road.tAt; let long = 0, hair = 0, prev = 0; for (let i = 0; i <= tA.length; i++) { const run = (i < tA.length ? tA[i] : road.path.length - 1) - prev; if (run >= 3) long++; if (run === 1 && i > 0 && i < tA.length) hair++; prev = i < tA.length ? tA[i] : prev; } return { long, hair }; }
+function shapeOf(road) { const tA = road.tAt; let long = 0, hair = 0, prev = 0; for (let i = 0; i <= tA.length; i++) { const run = (i < tA.length ? tA[i] : road.path.length - 1) - prev; if (run >= 3) long++; if (run === 1 && i > 0 && i < tA.length) hair++; prev = i < tA.length ? tA[i] : prev; }
+  let h = 0, v = 0, rl = 1; const p = road.path; for (let i = 2; i <= p.length; i++) { const same = i < p.length && (p[i][0] - p[i - 1][0] === p[i - 1][0] - p[i - 2][0]) && (p[i][1] - p[i - 1][1] === p[i - 1][1] - p[i - 2][1]); if (same) rl++; else { if (rl >= 2) { if (p[i - 1][0] !== p[i - 2][0]) h += rl; else v += rl; } rl = 1; } }
+  return { long, hair, h: +(h / p.length).toFixed(2), v: +(v / p.length).toFixed(2) }; } // h, v: share of the road in runs of 3 cells or more across / along the box
 function make(k) { const G = gridK(k), s = G.s, t0 = Date.now(), want = k - 1, cells = G.nx * G.nz, budget = (+arg('budget', 420)) * 1000;
   let sd = (k * 2654435761) >>> 0; const rnd = () => (sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296;
   // the road: its own for every level (never one an earlier level used), covering the box, and by turns one with long straights
   // (odd levels) or one with tight back-to-back turns (even levels), so neighbouring levels do not share a shape
   const used = new Set(); for (let j = 1; j < k; j++) { try { used.add(JSON.parse(fs.readFileSync(new URL(`level-${j}.json`, out))).sig); } catch (e) { /* not made yet */ } }
-  let roads = []; for (let seed = 1; seed <= 40; seed++) { const r = makeRoad(k * 100 + seed, G, 999), sig = sigOf(r); if (used.has(sig) || roads.some((q) => q.sig === sig)) continue; const sh = shapeOf(r); roads.push({ r, sig, cover: r.path.length / cells, sh }); }
-  const top = Math.max(...roads.map((q) => q.cover)); roads = roads.filter((q) => q.cover >= Math.max(0.88, top - 0.07) || q.cover === top);
-  for (const q of roads) q.score = 4 * q.cover + (k % 2 ? 0.25 * q.sh.long - 0.05 * q.sh.hair : 0.08 * q.sh.hair + 0.1 * q.sh.long) + 0.2 * rnd(); roads.sort((a, b) => b.score - a.score);
+  let roads = []; for (let seed = 1; seed <= 120; seed++) { const r = makeRoad(k * 100 + seed, G, 999), sig = sigOf(r); if (used.has(sig) || roads.some((q) => q.sig === sig)) continue; const sh = shapeOf(r); roads.push({ r, sig, cover: r.path.length / cells, sh }); }
+  const top = Math.max(...roads.map((q) => q.cover)); roads = roads.filter((q) => q.cover >= Math.max(0.86, top - 0.1) || q.cover === top);
+  // three families in turn, so neighbours never share a form: long runs across the box, long runs along it, and a balance of both
+  for (const q of roads) q.score = 4 * q.cover + 2 * (k % 3 === 0 ? q.sh.h - 0.5 * q.sh.v : k % 3 === 1 ? q.sh.v - 0.5 * q.sh.h : 2 * Math.min(q.sh.h, q.sh.v)) + 0.1 * rnd(); roads.sort((a, b) => b.score - a.score);
   // long roads need calmer paces in the list of grips: one late corner in a hundred spoils a clean run
   const o = { pull: s, maxT: 150, shorts: [0.3], holes: [3 * s], grips: [1.15, 1.05, 0.95, 0.85, 0.75, 0.6, 0.45, 0.4, 0.35, 0.3, 0.25] }, base = { safeNew: 0, deadHoles: false, gap: 2.2 * s, pockets: false };
   let road = null, sig = null, L = null, au = null; for (const q of roads.slice(0, 6)) { const L0 = levelFrom(q.r, q.r.turns, base), a0 = author(L0.level, { ...o, from: L0.info.centre }); if (a0.out === 'won') { road = q.r; sig = q.sig; L = L0; au = a0; break; } }
@@ -40,7 +43,8 @@ function make(k) { const G = gridK(k), s = G.s, t0 = Date.now(), want = k - 1, c
   // proven four at a time (one bot run for the group); a group the bot cannot pass clean is tried again hole by hole
   const place = (kinds, upTo) => { const free = turns.filter((tn) => !corner.some((c) => c[0] === tn.turn)); while (free.length && corner.length < upTo && Date.now() - t0 < budget) { const grp = free.splice(0, Math.min(4, upTo - corner.length));
       if (grp.length > 1 && tryAdd(grp.map((tn) => [tn.turn, kinds[0]]))) continue; for (const tn of grp) { if (corner.length >= upTo) break; for (const kind of kinds) if (tryAdd([[tn.turn, kind]])) break; } } };
-  place(['over'], nOver); place(['wide'], Math.min(want, nOver + nWide)); place(['outer', 'wide'], want); place(['over'], want);
+  if (k <= 8) { place(['over', 'wide'], want); place(['outer'], want); } // the first levels teach the rule: every hole waits at the end of a straight, the longest first
+  else { place(['over'], nOver); place(['wide'], Math.min(want, nOver + nWide)); place(['outer', 'wide'], want); place(['over'], want); }
   // a hand, not only the bot: the simulated expert must get through clean at least once in four tries at some pace. If not, the
   // dearest holes are moved to the cheap far corner, a third at a time, until a hand run exists.
   const hand = () => cleanPace(L.level, 'expert', { pull: s, from: L.info.centre, n: 4, share: 0.25, maxT: 150 }); let ex = hand(), eased = 0;
@@ -59,4 +63,4 @@ else if (process.argv.includes('--join')) { const boards = [], rep = []; for (le
   const o2 = new URL('./out/', import.meta.url); fs.writeFileSync(new URL(NAME + '.json', o2), JSON.stringify(boards)); fs.writeFileSync(new URL(NAME + '-report.json', o2), JSON.stringify({ made: new Date().toISOString(), ratio: R, levels: rep }, null, 1));
   fs.writeFileSync(new URL(NAME + '.js', o2), `// GENERATED by levelgen/ladder.mjs (${K} levels, lane ${R} balls wide). Do not edit by hand: change the generator and run it again.\nexport const GEN = [\n  ${boards.map((b) => JSON.stringify(b)).join(',\n  ')}\n];\n`); log('joined', boards.length, 'boards ->', NAME); }
 else { fs.mkdirSync(out, { recursive: true }); for (let k = +arg('from', 1); k <= +arg('to', K); k++) { const m = make(k); if (m.fail) { log(`level ${k}: ${m.fail}`); continue; } fs.writeFileSync(new URL(`level-${k}.json`, out), JSON.stringify(m));
-    const r = m.report; log(`level ${k}: ball ${r.ballMm} grid ${r.grid} used ${r.cellsUsed} turns ${r.turns} long ${r.shape.long} hair ${r.shape.hair} holes ${r.holes}/${r.holesWanted} ${JSON.stringify(r.holeKinds)} eased ${r.easedForHand} author ${r.author} s hand ${r.handClean ? r.handClean.t : 'none'} ${r.formatCheck === 'ok' ? 'ok' : r.formatCheck.join(';')} ${r.ms} ms`); } }
+    const r = m.report; log(`level ${k}: ball ${r.ballMm} grid ${r.grid} used ${r.cellsUsed} turns ${r.turns} long ${r.shape.long} hair ${r.shape.hair} h ${r.shape.h} v ${r.shape.v} holes ${r.holes}/${r.holesWanted} ${JSON.stringify(r.holeKinds)} eased ${r.easedForHand} author ${r.author} s hand ${r.handClean ? r.handClean.t : 'none'} ${r.formatCheck === 'ok' ? 'ok' : r.formatCheck.join(';')} ${r.ms} ms`); } }
