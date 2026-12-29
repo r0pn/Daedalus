@@ -43,7 +43,7 @@ export const shareUnder = (C, t) => C.best.filter((b) => b <= t).length / C.n;
 // Medal times from the crowd: gold = the time one player in ten beats, silver one in three, bronze two in three (after `tries` tries).
 // Never quicker than the author bot allows; if fewer than two in three ever finish, bronze is any finish.
 export function medals(C, authorT) { const fin = C.best.filter(Number.isFinite), q = (s) => C.best[Math.min(C.n - 1, Math.floor(s * C.n))], slow = fin.length ? fin[fin.length - 1] : authorT * 4, f2 = (x) => +x.toFixed(2);
-  const gold = Math.max(authorT * 1.03, Number.isFinite(q(0.10)) ? q(0.10) : slow), silver = Math.max(gold * 1.05, Number.isFinite(q(0.33)) ? q(0.33) : slow), bronze = Math.max(silver * 1.05, Math.min(authorT * 2.5, Number.isFinite(q(0.66)) ? q(0.66) : slow * 1.1)); // bronze never asks for less than a run at 2.5 times the bot's
+  const cap = (x, k) => Math.min(Number.isFinite(x) ? x : slow, authorT * k), gold = Math.max(authorT * 1.03, cap(q(0.10), 1.25)), silver = Math.max(gold * 1.05, cap(q(0.33), 1.6)), // on a board few players finish, the percentiles are stragglers' times: gold never asks for less than 1.25 x the bot, silver 1.6 x bronze = Math.max(silver * 1.05, Math.min(authorT * 2.5, Number.isFinite(q(0.66)) ? q(0.66) : slow * 1.1)); // bronze never asks for less than a run at 2.5 times the bot's
   return { gold: f2(gold), silver: f2(silver), bronze: f2(bronze), author: f2(authorT) }; }
 // One number from 0 (anyone, first try) to 10 (almost nobody): how many players fail the first try, and how many never finish.
 export const difficulty = (C) => +(10 * (0.6 * (1 - C.finish1) + 0.4 * (1 - C.finishAll))).toFixed(1);
