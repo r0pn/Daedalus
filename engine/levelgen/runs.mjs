@@ -18,6 +18,7 @@ export const RUNS = {
     seq: ' .THTHTHTHTHTHTHTHTHTHTH', kinds: {} }, // robert Dec 29: starts on run 1's ball, then scale and lane width change as it goes: every three levels a smaller ball on wider lanes
   3: { key: 'r3', name: 'Weather (bare wood for now)', acts: [1, 6, 11, 16, 21], balls: [9, 7, 5, 6, 5], ratio: [2.2, 2.2, 2.6, 2.4, 2.6], holeK: 0.53, time: lin(1.2, 7), first: (L) => 0.9 - 0.3 * (L - 1) / 22 - 0.04 * ((L - 1) % 5), carry: false, wallShare: [0.7, 0.6, 0.75, 0.7, 0.85], grounds: ['Mud', 'Sand', 'Ice', 'Snow', 'Mixed'],
     seq: ' .THTH.TTTT.THTH.THTH.TH', kinds: {} }, // sand boards count a filled hole as a turn: the sand act adds turns only
+  26: { key: 'v26', name: 'Wood 16 mm', acts: [1, 6, 12, 18], balls: [16, 16, 16, 16], ratio: 1.8, wall: 2, holeK: 0.53, carryN: [0, 0, 1, 1], freshWalls: [0, 2, 2, 2], time: lin(0.8, 3), first: (L) => 0.97 - 0.45 * (L - 1) / 22, centre: true, carry: true, wallShare: [1, 1, 1, 1], seq: ' .TTHTHTHTHTHTHTHTHHTHTH', kinds: {} }, // size trial for run 1 (robert: 13 vs 16 mm)
 };
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, dir = (r) => new URL(`./out/run-${r}/`, import.meta.url), f2 = (x) => +x.toFixed(2), log = (...a) => console.error(...a);
 const actOf = (R, L) => { let a = 0; for (let i = 0; i < R.acts.length; i++) if (L >= R.acts[i]) a = i; return a; };
