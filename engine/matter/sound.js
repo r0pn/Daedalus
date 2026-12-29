@@ -2,7 +2,7 @@
 // their speed, the ball's rolling speed, and the material under the ball. Nothing here guesses from names or levels.
 // Calm rules (robert, Dec 20): nothing below 150 Hz, one soft roll voice, sounds at least 70 ms apart, volume 0.5.
 //   per floor material: [roll tint, bed band Hz, bed Q, bed gain]  (the bed is the ground's own colour on top of the roll)
-const GROUND = { birch: [1, 900, 0.8, 0], maple: [1.15, 1100, 0.8, 0], oak: [0.9, 800, 0.9, 0.02], sand: [1.4, 2200, 0.7, 0.06], snow: [1.2, 950, 0.8, 0.07], mud: [0.75, 320, 1.6, 0.09] };
+const GROUND = { ice: [1.7, 2600, 1.4, 0.05] /* a thin high hiss, like a skate */, birch: [1, 900, 0.8, 0], maple: [1.15, 1100, 0.8, 0], oak: [0.9, 800, 0.9, 0.02], sand: [1.4, 2200, 0.7, 0.06], snow: [1.2, 950, 0.8, 0.07], mud: [0.75, 320, 1.6, 0.09] };
 
 export function makeSound() {
   const S = { on: false }; let c, master, noise, rollG, rollF, rumbleG, bedG, bedF, starts = 0, budget = 0, onRim = 0; const last = {};
@@ -42,6 +42,8 @@ export function makeSound() {
       else if (e.kind === 'hit' && e.speed > 25) knock(e.speed / 500);
       else if (e.kind === 'land') knock(Math.min(1, e.speed / 600) * 0.6);
       else if (e.kind === 'rim') rim = true;
+      else if (e.kind === 'crack') { if (ok('crack', 0.05)) { click(3400, 2.5, 0.5, 0.03); click(5200, 3, 0.3, 0.05, 0.03); tone(1900, 0.08, 0.06, 0, 'triangle'); } } // thin ice ticks and sings when it takes the weight
+      else if (e.kind === 'break') { click(1500, 0.8, 0.6, 0.12); click(4200, 2, 0.4, 0.09, 0.02); tone(240, 0.22, 0.18); } // and gives with a crunch
       else if (e.kind === 'fell') { if (e.hole.end) { tone(196, 0.4, 0.4); tone(392, 0.12, 0.3); click(900, 1.2, 0.3, 0.06); tone(262, 0.3, 0.5, 0.18); click(1100, 1.2, 0.22, 0.05, 0.18); } // the finish: a deep wooden clunk, two beats
         else if (ok('drop', 0.3)) { tone(210, 0.3, 0.25); click(800, 1.5, 0.35, 0.08); } }
     }

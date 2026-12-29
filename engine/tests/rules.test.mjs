@@ -184,4 +184,20 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(wood.dents >= 1 && wood.sc >= 1 && wood.back > bag.back, `the same throw at bare wood dents and scratches the ball (${wood.dents} dent, ${wood.sc} scratch) and comes back livelier (${wood.back.toFixed(0)} mm/s)`);
   ok(light.dents === 0 && light.sc >= 1 && light.k < wood.k && none.dents === 0 && none.sc === 0, `a light level only scratches, and finer (${light.k} against ${wood.k}); a level with no damage leaves the ball as it was`);
 }
+{ // 23. the iced board (robert Dec 29: 'ice floor is cool. holes would be under thin ice that cracks when you roll over. the surface will scratch like ice skating')
+  const base = { id: 't23', name: 't', weather: 'snow', start: [0, -50], end: [20, 60, 6.3], walls: [], holes: [[0, 0, 6.3]] };
+  const ice = { ...base, floor: 'ice' }, wood = { ...base, floor: 'birch', holes: [] };
+  ok(checkLevel(ice).length === 0 && checkLevel({ ...ice, cover: { mat: 'snow' } }).length > 0, 'an iced board passes the level check; ice under a cover is refused');
+  const roll = (lv, s) => { const a = makeRun({ ...lv, holes: [] }); start(a); for (let n = 0; n < 240 * s; n++) tick(a, 0, 0.035); return a.ball.p.z + 50; };
+  { const di = roll(ice, 0.6), dw = roll(wood, 0.6); ok(di > dw * 1.2 && di < dw * 1.45, `the same lean for 0.6 s carries the ball ${di.toFixed(0)} mm on ice against ${dw.toFixed(0)} mm on wood: it glides`); }
+  // straight at the hidden hole, slowly and fast
+  const cross = (v, again) => { const a = makeRun(ice); start(a); const h = a.board.holes[0], ev = []; const pass = () => { a.ball.p.x = 0; a.ball.p.z = -20; a.ball.v.x = 0; a.ball.v.z = v; a.ball.v.y = 0; for (let n = 0; n < 240 * 1.2 && a.state === 'play' && a.ball.p.z < 20; n++) { tick(a, 0, 0); for (const e of a.events) if (e.kind === 'crack' || e.kind === 'break') ev.push(e.kind); a.events.length = 0; } }; pass(); const first = { state: a.state, lid: h.lid, cracked: h.cracked }; if (again && a.state === 'play') pass(); return { first, state: a.state, lid: h.lid, ev, segs: a.board.ice.segs.length, endLid: a.board.holes[1].lid, run: a }; };
+  const slow = cross(45), fast = cross(140), twice = cross(140, true);
+  ok(slow.state === 'lost' && slow.ev.join() === 'crack,break', `a slow ball (45 mm/s) cracks the thin ice and goes through: ${slow.ev.join(', ')}, ${slow.state}`);
+  ok(fast.state === 'play' && fast.first.cracked && fast.lid > 0 && fast.lid < 1 && fast.ev.join() === 'crack', `a fast ball (140 mm/s) crosses and leaves the lid cracked, ${(fast.lid * 100).toFixed(0)}% of its strength left`);
+  ok(twice.first.state === 'play' && twice.lid === 0 && twice.ev.join() === 'crack,break', 'a lid crossed once breaks under the second crossing');
+  ok(fast.endLid === 0 && fast.segs > 20, `the finish is never iced over, and the ball leaves its line on the ice (${fast.segs} strokes)`);
+  { reset(twice.run); const h = twice.run.board.holes[0]; ok(h.lid === 1 && !h.cracked && twice.run.board.ice.segs.length === 0, 'a new try starts on whole ice'); }
+  { const w = makeRun(wood); ok(w.board.ice === null && w.board.holes.every((h) => !(h.lid > 0)), 'a wooden board has no ice and no lids'); }
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

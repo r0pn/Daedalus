@@ -35,6 +35,7 @@ export function checkLevel(L) {
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
   if (L.cover && L.cover.mat === 'sand' && (L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain))) bad.push('sand and water never share a board (robert Dec 28: sand cannot pour down a hole that holds water)');
+  if (L.floor === 'ice' && (L.cover || L.water)) bad.push('an iced board takes no cover and no water');
   if (L.damage !== undefined && !['none', 'light', 'full'].includes(L.damage)) bad.push("damage must be 'none', 'light' or 'full'");
   if (L.bags !== undefined) { if (!Array.isArray(L.bags)) bad.push('bags must be a list of [x0, x1, z0, z1]'); else for (const b of L.bags) {
     if (!num(b, 4) || b[0] >= b[1] || b[2] >= b[3]) { bad.push('bag must be [x0, x1, z0, z1] with x0 < x1, z0 < z1'); continue; }

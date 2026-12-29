@@ -30,12 +30,14 @@ export function makeBagView(group, board) {
       x = qx + dx * r; y = qy + dy * r; z = qz + dz * r; if (alongX) z += Math.sign(dz || z) * belly * Math.abs(dz); else x += Math.sign(dx || x) * belly * Math.abs(dx); y += belly * 0.5 * Math.max(0, dy);
       P.setXYZ(i, x + (w.x0 + w.x1) / 2, y + hy, z + (w.z0 + w.z1) / 2); N.setXYZ(i, dx, dy, dz); }
     g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.name = 'bag'; group.add(m); meshes.push(m); }
-  let lastT = -1e9, held = false; const last = new THREE.Vector3(0, -99, 0);
+  let lastT = -1e9, held = false; const last = new THREE.Vector3(0, -99, 0), out = new THREE.Vector3();
   return {
-    // the ball as it is now; while it leans on a bag the hollow is the ball itself, afterwards a hollow of the same place that shrinks away
+    // the ball as it is now; while it leans on a bag the hollow is the ball itself. Afterwards the hollow stays where the ball was and
+    // rises back out of the leather over half a second (Mac on 1812: a hollow that only shrank was gone in 0.13 s and read as instant)
     sync(ball) { const now = performance.now(), R = ball.r + 0.12, S = U.uBagS.value; S[0].set(ball.p.x, ball.p.y, ball.p.z, ball.hole ? 0 : R);
-      if (ball.bag >= 0 && !ball.hole) { last.set(ball.p.x, ball.p.y, ball.p.z); lastT = now; held = true; }
-      const k = held ? Math.max(0, 1 - (now - lastT) / 500) : 0; if (k <= 0) held = false; S[1].set(last.x, last.y, last.z, R * k * k * (3 - 2 * k)); },
+      if (ball.bag >= 0 && !ball.hole) { const w = board.walls[ball.bag]; last.set(ball.p.x, ball.p.y, ball.p.z); out.set(ball.p.x - Math.max(w.x0, Math.min(w.x1, ball.p.x)), 0, ball.p.z - Math.max(w.z0, Math.min(w.z1, ball.p.z))); if (out.lengthSq() > 1e-6) out.normalize(); lastT = now; held = true; }
+      const k = held ? Math.max(0, 1 - (now - lastT) / 500) : 0; if (k <= 0) { held = false; S[1].set(0, -99, 0, 0); return; }
+      const lift = 5.4 * (1 - k) * (1 - k) + 0.6 * (1 - k); S[1].set(last.x + out.x * lift, last.y, last.z + out.z * lift, R); },
     clear() { for (const m of meshes) { group.remove(m); m.geometry.dispose(); } mat.dispose(); },
   };
 }

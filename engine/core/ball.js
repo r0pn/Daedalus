@@ -12,7 +12,7 @@ export function makeBall(board) {
 // g: gravity in the box frame (mm/s2). dt: a small fixed step.
 export function stepBall(b, board, g, dt, out) {
   const p = b.p, v = b.v, R = b.r, was = b.contact, bm = mat(b.mat);
-  const k = was ? 5 / 7 : 1; // a rolling solid sphere takes 5/7 of the pull along its contact
+  const gl = board.glide || 0, k = was ? 5 / 7 + 2 / 7 * gl : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
   v.x += g.x * k * dt; v.y += g.y * dt; v.z += g.z * k * dt;
   p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
   b.contact = false; let flat = false;
@@ -82,7 +82,7 @@ export function stepBall(b, board, g, dt, out) {
 
   // spin for the picture: the ball turns about the axis across its travel
   const sp = Math.hypot(v.x, v.z);
-  if (b.contact && sp > 1e-3) { const a = sp * dt / R, s = Math.sin(a / 2) / sp, c = Math.cos(a / 2); b.q = qmul([v.z * s, 0, -v.x * s, c], b.q); }
+  if (b.contact && sp > 1e-3) { const a = sp * dt / R * (1 - 0.55 * gl) /* on ice it turns less than it travels */, s = Math.sin(a / 2) / sp, c = Math.cos(a / 2); b.q = qmul([v.z * s, 0, -v.x * s, c], b.q); }
 }
 
 function qmul(a, b) {

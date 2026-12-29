@@ -9,6 +9,7 @@
 //   hard     hardness, N/mm2 (Brinell-like). The softer of two bodies takes the mark.
 //   wear     Archard wear rate (dimensionless k). Worn volume = wear x force x slid distance / hard.
 //   repose   loose matter only: angle of rest, degrees
+//   glide    floors only: 0 the ball rolls, 1 it slides (ice)
 export const MAT = {
   // ball materials
   bronze: { density: 8.8e-6, bounce: 0.9, hard: 900, wear: 2e-5, slide: 0.25 },
@@ -16,6 +17,9 @@ export const MAT = {
   birch: { density: 0.65e-6, roll: 0.0015, rest: 0.003, drag: 0, slide: 0.3, bounce: 0.42, hard: 26, wear: 6e-4 },
   maple: { density: 0.70e-6, roll: 0.0010, rest: 0.003, drag: 0, slide: 0.25, bounce: 0.45, hard: 48, wear: 4e-4 },
   oak: { density: 0.75e-6, roll: 0.0025, rest: 0.003, drag: 0, slide: 0.35, bounce: 0.42, hard: 37, wear: 5e-4 },
+  // a sheet of ice on the board (matter/ice.js). glide: how much of the way from rolling to pure sliding the ball goes (0 rolls, 1 slides:
+  // a sliding ball takes the whole pull of the slope, a rolling one 5/7 of it). Almost nothing slows it and nothing holds it still.
+  ice: { density: 0.92e-6, roll: 0.0003, rest: 0.0004, drag: 0, slide: 0.03, bounce: 0.5, hard: 4, wear: 1e-3, glide: 0.8 },
   // loose matter lying on a floor as a real layer. How it rolls is here (the frozen game's friction rows); how the layer
   // itself behaves (depth, sink, compact, repose, ooze, fall) is in matter/loose.js LOOSE_MATS, also the frozen game's.
   //   depth mm poured by default; film mm the ball can never push away; sink share of the ball's radius a bronze

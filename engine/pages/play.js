@@ -26,7 +26,7 @@ const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('
 async function load(i) {
   if (i !== at && picked) { weather = Q.get('weather'); picked = false; } /* a weather tapped in the menu is for the board in front of you only: it used to stay on for every level after it, which put rain on the snow board (robert on live 1508) */
   busy = true; at = i; localStorage.setItem(setKey, i + 1);
-  let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
+  let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover === 'ice') L.floor = 'ice'; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
   if (Q.get('bag')) L = { ...L, bags: Q.get('bag').split(';').map((b) => b.split(',').map(Number)) }; if (Q.get('damage')) L = { ...L, damage: Q.get('damage') }; /* for trying: ?bag=x0,x1,z0,z1 pads a wall with an impact bag, ?damage=none|light|full */
   L = fairWeather(L); /* no rain on snow */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
@@ -40,7 +40,7 @@ async function load(i) {
 function chips() {
   $('lv').innerHTML = ''; LIST.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
   $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || LIST[at].weather)) s.className = 'on'; s.onclick = () => { if (busy) return; weather = k; picked = true; load(at); }; $('wx').appendChild(s); }
-  const now = cover || (LIST[at].cover ? LIST[at].cover.mat : LIST[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
+  const now = cover || (LIST[at].cover ? LIST[at].cover.mat : LIST[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water', 'ice']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
 }
 const askTilt = async () => { const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; return ok; }; /* the phone said no: a plain button stays on screen until it says yes */
 $('status').onclick = () => { if (tilt.src !== 'phone') askTilt(); }; $('allow').onclick = askTilt; /* a tap on the status line asks the phone for tilt again */
