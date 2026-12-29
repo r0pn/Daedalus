@@ -10,7 +10,7 @@ export function makeCam(run) {
   // opt.mode: 'ball' = the camera turns to where the ball is going; 'road' = it turns to where the road goes next.
   // opt.height: null = the road decides (low in the corridor; on the track it rises with speed), else 0..1 held.
   c.update = (run, dt, opt) => { const b = run.ball, S = run.road.S, sp = Math.hypot(b.v.x, b.v.z), here = S[run.prog];
-    const want = opt.height == null ? (here.sec === 'corridor' ? 0 : 0.5 + 0.5 * Math.min(1, sp / 800)) : opt.height; c.h += (want - c.h) * ease(1.3, dt); const h = c.h;
+    const want = opt.height == null ? (here.sec !== 'track' ? 0 : 0.5 + 0.5 * Math.min(1, sp / 800)) : opt.height; c.h += (want - c.h) * ease(1.3, dt); const h = c.h;
     let tx = c.hx, tz = c.hz, rate = 0;
     if (opt.mode === 'road') { const s = S[Math.min(S.length - 1, run.prog + Math.round(8 + 170 * h + sp * 0.2 * h))]; tx = s.hx; tz = s.hz; rate = 5 - 2 * h; }
     else if (sp > 20) { tx = b.v.x / sp; tz = b.v.z / sp; const dot = tx * c.hx + tz * c.hz; rate = dot < -0.3 ? 0 : (2.5 + 2 * (1 - h)) * Math.min(1, sp / 80); } // a ball thrown back by a wall does not spin the view round

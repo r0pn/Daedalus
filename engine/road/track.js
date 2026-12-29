@@ -12,6 +12,17 @@ export const ROAD = [
   ['s', 1200], ['t', 70, 500], ['s', 700], ['cp'], ['t', -140, 400], ['s', 900], ['t', 90, 600], ['cp'],
   ['s', 2200], ['t', 180, 450], ['cp'], ['s', 800], ['t', -110, 400], ['s', 600], ['t', 60, 700], ['s', 1000],
 ];
+// Road 2 (robert on road 1, Dec 28: 'low camera, ball. recreate a test level but with more width on the lanes, and curves
+// corners instead so it flows more'): a maze-like run of one wide lane, every corner a round bend, hairpins and S-bends, holes to pass.
+export const ROAD2 = [
+  ['sec', 'flow'], ['sq', false], ['w', 40],
+  ['s', 150], ['t', 60, 80], ['s', 60], ['t', -120, 70], ['s', 40], ['h', 10], ['s', 40], ['t', 120, 70], ['s', 60], ['t', -60, 80], ['cp'],
+  ['s', 120], ['t', 180, 60], ['s', 100], ['t', -180, 60], ['s', 130], ['h', -10], ['s', 130], ['t', -90, 90], ['cp'],
+  ['s', 100], ['h', 10], ['s', 60], ['h', -10], ['s', 60], ['t', 90, 90], ['s', 100], ['t', 45, 100], ['t', -90, 100], ['t', 90, 100], ['t', -45, 100], ['cp'],
+  ['s', 150], ['t', 90, 120], ['s', 200], ['t', 90, 60], ['t', -90, 60], ['s', 60], ['h', 10], ['s', 60], ['t', -90, 60], ['t', 90, 60], ['cp'],
+  ['s', 150], ['t', -180, 75], ['s', 80], ['t', 180, 75], ['s', 80], ['t', -180, 75], ['s', 200], ['t', 90, 150], ['s', 250],
+];
+export const ROADS = { 1: ROAD, 2: ROAD2 };
 export const CELL = 2;
 
 export function buildRoad(spec = ROAD) {
