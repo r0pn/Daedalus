@@ -19,7 +19,7 @@ export function makeIce(board) {
     step(ball, dt, out) {
       if (!ball.contact || ball.hole) { on = false; return; }
       const x = ball.p.x, z = ball.p.z, heavy = (ball.r / 5.6) ** 3 / Math.max(0.3, (ball.r / 5.6) ** 2); // weight over the lid's strength: a small ball loads it less
-      for (const h of lids) { if (h.lid <= 0) continue; if ((x - h.x) ** 2 + (z - h.z) ** 2 >= (h.r - 0.5) ** 2) continue;
+      for (const h of lids) { if (h.lid <= 0) continue; if ((x - h.x) ** 2 + (z - h.z) ** 2 >= (h.r - 0.5) ** 2) { if (h.cracked && h.lid > 0.04) h.lid = 0.04; /* a lid that was crossed is spent: it gives at the next touch (Mac on 1823: a fast second crossing still held) */ continue; }
         if (!h.cracked) { h.cracked = true; out.push({ kind: 'crack', hole: h, x, z }); }
         h.lid -= dt * heavy / HOLD; if (h.lid <= 0) { h.lid = 0; out.push({ kind: 'break', hole: h, x, z }); } }
       if (!on) { on = true; lx = x; lz = z; return; }
