@@ -24,3 +24,31 @@ Known limits: wood floors only (no loose-ground drag in the speed plan); the lin
 the hands are first guesses never checked on a phone; the wall-braking bot is the author line driven too fast.
 Open work: score roads on carry (most corners 0.5 to 0.8) and open corners to reach it; boards for 8 mm and smaller once the
 engine scales the pull with the ball; test boards at 6 / 5 / 4 / 3 mm for robert's eye.
+
+## The four runs (Dec 29: robert asked for a bare version of every run, to judge the fun)
+
+Run rules: https://claude.ai/artifact/LKhtqNK8P4dZegNLZmSKCm . One generator for the top-down runs, a second (draft) for the rally.
+
+```
+node levelgen/runs.mjs make --run 1 --act 2      grow one act (acts are independent: run them side by side); out/run-N/level-L.json
+node levelgen/runs.mjs crowd --run 1 [--part k/n] the player crowd on every board: medals, finish shares, time percentiles
+node levelgen/runs.mjs join                      out/run-N.js (boards), out/runs-info.js (page), out/runs-report.json
+node levelgen/sheetruns.mjs 1                    out/run-1-sheet.svg: every board, line coloured by speed, bot and crowd numbers
+bash tools/build.sh runs   (V=runs-MMDD-HHMM)    the bare play page pages/runs.js: runs 1 to 3, medals with player shares, bot ghost
+node levelgen/rallygen.mjs make | join           run 4 DRAFT on the flat rally of Dec 29 (parked: run 4 is being redesigned as a gravity run)
+```
+
+- grow.mjs: the growing board. An open box on a lane grid; level 1 is empty. A "turn" is one straight wall on grid lines (free end or
+  tied to the box), a "hole" is one hole. Candidates for a wall are checked on the grid (finish and every cell reachable, no dead-end
+  corridor, no room the road never enters, never over a hole), measured on the engine's road finder, and the best few are proven by
+  the author bot. Holes are tried where the crowd's balls actually stray. Every step is steered by two aims: the clean-run time of
+  the level and the share of players who should finish it on the first try.
+- crowd.mjs: the player model. A hand has one skill number z (-1 casual, 0 regular, +1 expert, continuous); 100 players are spread
+  evenly over the bell curve; each gets ten tries (slower after a fall, braver after a finish). Out come: share who finish first try,
+  within three, within ten; the best-time percentiles; medals (gold = one player in ten, silver one in three, bronze two in three,
+  never under the bot's time, bronze never over 2.5 x the bot); `shareUnder(C, t)`; `calibrate(C, realBest, believedShare)` and
+  `SHIFT.z` to move the whole crowd when real phone times exist. Until then the hands are guesses.
+- runs.mjs: what each run asks (ball per act, lane width in balls, time aim, first-try aim, what each level adds, hole kinds).
+- Limits today: wood only (run 2's puddles and run 3's grounds are not in: their boards are sized for them, their times will stretch);
+  3 x 6-like small grids run out of room for walls, so late levels of an act sometimes take a hole where a turn was asked (the sheet
+  says so); the top of run 2 needs a ball near 2.4 mm to approach 33 s.
