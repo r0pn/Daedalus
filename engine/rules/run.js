@@ -1,0 +1,53 @@
+// One run of one board: the state the game, the bots and the level generator all step. No drawing, no browser.
+// Time moves in fixed steps, so the same inputs always give the same run on every machine.
+import { G } from '../core/materials.js';
+import { makeBoard } from '../core/board.js';
+import { makeBall, stepBall } from '../core/ball.js';
+import { makeLoose } from '../matter/loose.js';
+import { makeWater } from '../matter/water.js';
+import { lifeStep } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSplat } from '../matter/splat.js';
+import { WEATHER } from '../matter/weather.js';
+
+export const STEP = 1 / 240;                      // seconds per physics step
+export const TILT_MAX = 5 * Math.PI / 180;        // the most a player, a knob or a bot can tilt the board
+const TILT_LAG = 0.052;                           // the board follows the hand with this lag, seconds (the frozen game's 0.06 s less the half frame it ran ahead at 60 fps)
+
+export function makeRun(level, aspect) {
+  const board = makeBoard(level, aspect);
+  const run = { board, ball: null, state: 'ready', t: 0, acc: 0, tilt: { ax: 0, az: 0 }, up: { x: 0, y: 1, z: 0 }, events: [] };
+  reset(run); return run;
+}
+export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; run.board.polish = cover ? null : makePolish(run.board); run.board.marks = makeMarks(); run.board.rims = makeRims(run.board); run.board.caps = cover && cover.mat === 'snow' ? makeCaps(run.board) : null; run.board.splat = cover && cover.mat === 'mud' ? makeSplat(run.board) : null; // every run starts on freshly poured ground and unrubbed wood (the page may hand the wood's polish on from the last try)
+  run.ball = makeBall(run.board); run.n = 0; if (run.board.loose) run.ball.p.y = run.board.heightAt(run.ball.p.x, run.ball.p.z, run.ball) + run.ball.r; run.state = 'ready'; run.t = 0; run.acc = 0; run.tilt.ax = 0; run.tilt.az = 0; run.up = { x: 0, y: 1, z: 0 }; run.events.length = 0; }
+export function start(run) { if (run.state === 'ready') run.state = 'play'; }
+
+// dt: real seconds since the last call. tx, tz: wanted tilt in radians (+x rolls the ball right, +z toward the bottom).
+// Returns the events of this call (hits, landings, falls) for sound, wear and the picture.
+export function advance(run, dt, tx, tz) {
+  run.events.length = 0;
+  run.acc += Math.max(0, Math.min(Number.isFinite(dt) ? dt : 0, 0.05));
+  while (run.acc >= STEP) { run.acc -= STEP; tick(run, tx, tz); }
+  return run.events;
+}
+
+export function tick(run, tx, tz) {
+  const c = (a) => Math.max(-TILT_MAX, Math.min(TILT_MAX, a || 0)), a = 1 - Math.exp(-STEP / TILT_LAG), t = run.tilt;
+  t.ax += (c(tx) - t.ax) * a; t.az += (c(tz) - t.az) * a;
+  const sx = Math.sin(t.ax), sz = Math.sin(t.az), cy = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz));
+  run.up.x = -sx; run.up.y = cy; run.up.z = -sz;
+  if (run.state !== 'play' && run.state !== 'won' && run.state !== 'lost') return;
+  const n0 = run.events.length;
+  const pull = run.ball.r / 5.6; /* a smaller ball is pulled more gently by the same tilt, in step with its size, so a small ball on a small maze asks the same of the hand as the standard ball on a standard one (robert Dec 27: yes to gentler) */
+  stepBall(run.ball, run.board, { x: G * sx * pull, y: -G * cy, z: G * sz * pull }, STEP, run.events);
+  const A = run.board.water; if (A && run.n % 4 === 3) { A.step(4 * STEP, sx / cy, sz / cy, run.ball, run.t); } // water flows at 60 a second
+  const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) L.press(run.ball); if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
+  for (let n = n0; n < run.events.length; n++) { const e = run.events[n]; if (e.kind === 'rim') run.board.rims.wear(e.hole, e.sector, e.speed); /* leaning on a hole's edge rounds it there */ if (e.kind !== 'hit') continue; if (e.speed > 110) run.board.marks.add(e.x, Math.min(run.board.wallH - 1, e.y), e.z, Math.min(1, (e.speed - 110) / 450)); if (run.board.caps) run.board.caps.hit(e.x, e.z, e.speed, e.nx, e.nz); if (run.board.splat && run.life) run.life.coat[1] *= 1 - run.board.splat.hit(e, run.ball, run.life.coat[1]); } /* a muddy ball leaves some of its mud on the wall it knocks */ // a hard knock bruises the wall and shakes the snow off it
+  if (run.board.splat && run.n % 4 === 2) { run.board.splat.spray(run.ball, run.life ? run.life.coat[1] : 0, 4 * STEP); run.board.splat.step(4 * STEP); } // mud thrown by the ball flies and lands at 60 a second
+  if (run.board.caps && run.n % 4 === 1) run.board.caps.step(4 * STEP, sx, sz, run.ball, L, run.life); // snow on the walls lets go, slides and drops at 60 a second
+  { const P = run.board.polish, b = run.ball; if (P && b.contact && !b.hole && run.state === 'play' && b.v.x * b.v.x + b.v.z * b.v.z > 400) P.rub(b.p.x, b.p.z); } // rolling rubs the bare wood smooth
+  if (run.life) lifeStep(run.life, run, run.events, n0, STEP, L && run.ball.contact && !run.ball.hole ? L.vol : 0); // what marks the ball and what sticks to it; the page owns the ball's life (run.life), a run only adds to it
+  run.n++;
+  if (run.state !== 'play') return; // after the fall the ball keeps dropping for the picture, nothing else counts
+  run.t += STEP;
+  for (let i = n0; i < run.events.length; i++) if (run.events[i].kind === 'fell') run.state = run.events[i].hole.end ? 'won' : 'lost';
+}

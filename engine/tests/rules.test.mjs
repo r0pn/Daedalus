@@ -1,0 +1,165 @@
+// Checks every build must pass, run without a screen: node tests/rules.test.mjs
+import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
+import { makeRun, reset, start, tick, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
+import { G, MAT } from '../core/materials.js';
+let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
+const open = { id: 't', name: 't', floor: 'birch', weather: 'dawn', start: [0, -60], end: [25, 62, 7], walls: [], holes: [] };
+const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tick(run, tx, tz); };
+
+{ // 1 the roll obeys the rolling-sphere law: a = 5/7 g sin(tilt) - roll g
+  const run = makeRun(open); const a = 3 * Math.PI / 180; drive(run, 0, a, 1); start(run); run.ball.v.z = 0; const z0 = run.ball.p.z; drive(run, 0, a, 0.5);
+  const want = 0.5 * (5 / 7 * G * Math.sin(a) - MAT.birch.roll * G) * 0.25, got = run.ball.p.z - z0;
+  ok(Math.abs(got / want - 1) < 0.02, `roll law: ${got.toFixed(2)} mm in 0.5 s at 3 deg, law says ${want.toFixed(2)}`); }
+{ // 2 a level board holds a resting ball; a hair of tilt does not start it
+  const run = makeRun(open); start(run); drive(run, 0.1 * Math.PI / 180, 0, 2); ok(Math.hypot(run.ball.v.x, run.ball.v.z) === 0, 'rest: 0.1 deg does not move the ball'); }
+{ // 3 nothing leaves a wall faster than it came
+  const run = makeRun(open); start(run); let worst = 0; for (const s of [20, 80, 200, 500]) { run.ball.p.x = 20; run.ball.p.z = 0; run.ball.v.x = s; run.ball.v.z = s * 0.3; const in0 = Math.hypot(s, s * 0.3); drive(run, 0, 0, 0.2); worst = Math.max(worst, Math.hypot(run.ball.v.x, run.ball.v.z) / in0); }
+  ok(worst < 1, `wall: fastest exit is ${(worst * 100).toFixed(0)}% of entry speed`); }
+{ // 4 the same inputs give the same run
+  const go = () => { const r = makeRun(BOARDS[1]); start(r); for (let i = 0; i < 2000; i++) tick(r, Math.sin(i / 90) * 0.06, Math.cos(i / 70) * 0.06); return JSON.stringify(r.ball.p); };
+  ok(go() === go(), 'same inputs, same run'); }
+{ // 5 falling in is geometry: a ball falls into a hole it fits, and rides over one it is wider than
+  const lv = { ...open, holes: [[0, 0, 7]] }; let r = makeRun(lv); r.ball.p.z = -20; start(r); drive(r, 0, 2 * Math.PI / 180, 3); ok(r.state === 'lost', 'a 5.6 mm ball falls into a 7 mm hole: ' + r.state);
+  r = makeRun({ ...lv, ball: { r: 9, mat: 'bronze' } }); r.ball.p.z = -20; start(r); drive(r, 0, TILT_MAX, 3); ok(r.state === 'play' && r.ball.p.y > 0, 'a 9 mm ball cannot fall into a 7 mm hole: it sits ' + (9 - r.ball.p.y).toFixed(1) + ' mm down in its cup'); }
+{ // 6 every board: right format, a road exists, a careful bot finishes with no hard wall hit, from the start and from 1 mm off it
+  let all = true; const rows = [];
+  for (const L of BOARDS) { const bad = checkLevel(L); if (bad.length) { all = false; console.log('   ', L.id, bad.join('; ')); continue; }
+    const r = botRun(L, { speed: 70 }), fast = botRun(L), offs = [[1, 0], [-1, 0], [0, 1], [0, -1]].map((o) => botRun(L, { speed: 70, offset: o }).state), wins = offs.filter((s) => s === 'won').length;
+    rows.push(`${L.id} careful ${r.state} ${r.t}s hits ${r.hits} spread ${wins}/4 | racing ${fast.state} ${fast.t}s hits ${fast.hits} | road ${r.length}mm`); if (r.state !== 'won' || r.hits > 0 || wins < 4) all = false; }
+  console.log(rows.map((r) => '    ' + r).join('\n')); ok(all, `all ${BOARDS.length} boards pass the format check and a careful bot finishes each from 5 starts without a hard wall hit`); }
+
+{ // 7 golf lip-out: no rule of its own, only the ball leaning on a real rim. Dead centre drops; off centre and quick, the rim bends the path and lets it go
+  const lv = { ...open, start: [0, 50], end: [0, -62, 6.3], holes: [[0, 0, 6.3]] }, shot = (off, sp) => { const r = makeRun(lv); start(r); r.ball.p.x = off; r.ball.p.z = 25; r.ball.v.z = -sp; let rim = 0;
+    for (let i = 0; i < 480 && r.state === 'play' && r.ball.p.z > -25; i++) { tick(r, 0, 0); if (r.events.some((e) => e.kind === 'rim')) rim++; } return { state: r.state, rim, turn: Math.atan2(r.ball.v.x, -r.ball.v.z) * 180 / Math.PI, kept: Math.hypot(r.ball.v.x, r.ball.v.z) / sp }; };
+  const mid = shot(0, 150), slow = shot(5, 60), lip = shot(5, 220), graze = shot(5.8, 150), wide = shot(12.2, 150), mirror = shot(-5, 220);
+  ok(mid.state === 'lost' && slow.state === 'lost', 'hole: a centred ball and a slow off-centre ball drop in');
+  ok(lip.state === 'play' && lip.rim > 3 && Math.abs(lip.turn) > 15 && lip.kept > 0.8, `lip-out: 5 mm off centre at 220 mm/s the rim swings the ball ${lip.turn.toFixed(0)} deg and lets it go with ${(lip.kept * 100).toFixed(0)}% of its speed`);
+  ok(graze.state === 'play' && Math.abs(graze.turn) > 5 && Math.abs(graze.turn) < Math.abs(lip.turn), `lip-out: a graze turns less (${graze.turn.toFixed(0)} deg)`);
+  ok(wide.state === 'play' && wide.rim === 0 && Math.abs(wide.turn) < 0.5, 'hole: a ball that passes clear of the rim is not pulled at all (no magnetism)');
+  ok(Math.abs(mirror.turn + lip.turn) < 0.5, 'lip-out: the same on both sides of the hole'); }
+
+{ // 8 sand, snow and mud: the frozen game's layer. Each has its own character, your rut is a faster lane, sand pours into holes, and a run repeats exactly
+  const lv = (m) => ({ id: 't', name: 't', floor: 'birch', weather: 'noon', start: [0, -60], end: [25, 62, 6.3], walls: [], holes: [[14, 0, 6.3]], cover: { mat: m } }), k = Math.PI / 180, out = {};
+  for (const m of ['sand', 'snow', 'mud']) { const r = makeRun(lv(m)), L = r.board.loose; start(r); let top = 0; const before = L.top(0, -40); for (let i = 0; i < 240 * 3; i++) { tick(r, 0, 5 * k); top = Math.max(top, r.ball.v.z); }
+    out[m] = { top, rut: before - L.top(0, -40), sit: L.top(-20, -40) - (L.supportAt(0, -40)), lane: L.matAt(0, -40), fresh: L.matAt(-20, -40) }; }
+  ok(out.sand.top > 105 && out.sand.top < 135 && out.snow.top > 105 && out.snow.top < 140 && out.mud.top > 85 && out.mud.top < 115, `ground: top speed at 5 deg as in the frozen game (sand ${out.sand.top.toFixed(0)}, snow ${out.snow.top.toFixed(0)}, mud ${out.mud.top.toFixed(0)} mm/s)`);
+  ok(out.sand.rut > 0.5 && out.snow.rut > out.sand.rut + 0.3 && out.mud.rut > out.snow.rut + 0.1, `ground: three characters: the rut is ${out.sand.rut.toFixed(2)} mm deep in sand, ${out.snow.rut.toFixed(2)} in snow, ${out.mud.rut.toFixed(2)} in mud`);
+  ok(['sand', 'snow', 'mud'].every((m) => out[m].lane.roll < out[m].fresh.roll * 0.7), `ground: your own rut is a faster lane (rolling drag ${out.sand.lane.roll} in the rut against ${out.sand.fresh.roll} on fresh sand)`);
+  { const r = makeRun(lv('sand')), L = r.board.loose; start(r); for (let i = 0; i < 240 * 6; i++) { tick(r, 4 * k, 0); r.ball.p.x = -20; r.ball.p.z = -60; r.ball.v.x = r.ball.v.z = 0; } const d = L.drained.reduce((a, b) => a + b, 0), flat = makeRun(lv('sand')); start(flat); for (let i = 0; i < 240 * 6; i++) { tick(flat, 0, 0); } const d0 = flat.board.loose.drained.reduce((a, b) => a + b, 0);
+    ok(d > 5 && d0 < d * 0.05, `ground: a tilted board pours sand over the low rim of a hole (${d.toFixed(1)} mm3 in 6 s at 4 deg; level board ${d0.toFixed(2)})`); }
+  { const sum = () => { const r = makeRun(lv('mud')), L = r.board.loose; start(r); for (let i = 0; i < 240 * 4; i++) tick(r, 2 * k * Math.sin(i / 90), 4 * k); let s = 0; for (let q = 0; q < L.NN; q += 7) s += L.S[q] * (q % 13); return s + r.ball.p.x * 1e3; };
+    ok(sum() === sum(), 'ground: the same run moves the same matter (its dice are its own, so records replay)'); }
+}
+
+{ // 8b water: the frozen game's rain water. It lies as a film, runs to the low side, a hole's edge holds it back, the ground under it is whatever the ball left, and a run repeats exactly
+  const lv = { ...open, weather: 'rain', start: [0, -60], end: [25, 62, 6.3], holes: [[-15, 20, 6.3]], walls: [[-32.5, 0, -20, -17]] }, k = Math.PI / 180;
+  const com = (A) => { let s = 0, m = 0; for (let j = 0; j < A.NZ; j++) for (let i = 0; i < A.NX; i++) { const v = A.D[j * A.NX + i]; s += v * A.Z(j); m += v; } return s / m; };
+  const hold = (r, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) { tick(r, tx, tz); r.ball.p.x = 20; r.ball.p.z = -60; r.ball.v.x = r.ball.v.z = 0; } }; /* the ball is kept out of the way */
+  let r = makeRun(lv), A = r.board.water; start(r); const z0 = com(A); hold(r, 0, 0, 3);
+  ok(Math.abs(com(A) - z0) < 1.5 && A.drained < 0.5 && A.depthAt(0, 40) > 0.15, `water: rain lays a film that stays put on a level board; the hole's edge holds it back (${A.depthAt(0, 40).toFixed(2)} mm deep, ${A.drained.toFixed(2)} mm lost)`);
+  hold(r, 0, 3 * k, 3); const z1 = com(A), low = A.depthAt(0, 66), high = A.depthAt(0, -66);
+  ok(z1 > z0 + 25 && low > high + 0.3, `water: tilted 3 deg it runs to the low side (centre moved ${(z1 - z0).toFixed(0)} mm; ${high.toFixed(2)} mm at the high end, ${low.toFixed(2)} at the low end)`);
+  ok(r.board.matAt(0, 66).roll === 0.003 && r.board.matAt(0, -66).roll !== 0.003, 'water: the ball feels it only where it stands deeper than 0.15 mm');
+  const v1 = A.vol, r2 = makeRun(lv); start(r2); hold(r2, 0, 0, 3); hold(r2, 0, 3 * k, 3); ok(r2.board.water.vol === v1, 'water: the same run moves the same water (records replay)');
+  const mud = makeRun({ ...lv, holes: [], walls: [], cover: { mat: 'mud' } }), M = mud.board.water; start(mud); const b0 = M.B[70 * M.NX + 32]; drive(mud, 0, 4 * k, 2.5); const zb = mud.ball.p.z; M.rebed();
+  const cell = (Math.round(zb + mud.board.H / 2 - 12)) * M.NX + 32; ok(M.B[cell] < b0 - 0.3, `water on mud: its bed is the mud as the ball left it, so the rut becomes the channel (bed ${(b0 - M.B[cell]).toFixed(2)} mm lower in the rut)`); }
+{ // 9 a record plays again exactly: same board + same tilt numbers = same result to the step, on bare wood and on sand
+  const { makeRecord, recordTick, stamp, replay, pace } = await import('../rules/record.js'); const { makeBot } = await import('../rules/bot.js');
+  for (const L of [BOARDS[2], BOARDS[22]]) { const run = makeRun(L), bot = makeBot(run.board, { speed: 70 }), rec = makeRecord(L, 'test', 'test'); start(run);
+    for (let i = 0; i < 240 * 20 && run.state === 'play'; i++) { const [tx, tz] = bot.tilt(run.ball); recordTick(run, rec, tx + 0.001 * Math.sin(i * 0.37), tz); if (i % 4 === 0) stamp(run, rec, i * 1000 / 240); }
+    const again = replay(L, JSON.parse(JSON.stringify(rec))), p = pace(rec);
+    ok(run.state === 'won' && again.state === 'won' && again.steps === Math.round(run.t / STEP) && Math.abs(p - 1) < 0.01, `record: ${L.id} replays to the same step (${again.steps} steps, ${again.t.toFixed(3)} s), real time matches game time (${p.toFixed(3)}), ${JSON.stringify(rec).length} bytes`); } }
+{ // 10 the ball's life: hard knocks scrape it, soft ones do not; it frosts in snow and then gathers snow; mud sticks; rain wets it; the same run marks it the same
+  const { makeLife } = await import('../rules/life.js'); const k = Math.PI / 180, lv = { ...open, start: [0, 0], end: [25, 62, 6.3], holes: [], walls: [] };
+  const knock = (deg) => { const r = makeRun(lv); r.life = makeLife(); start(r); for (let i = 0; i < 240 * 1.5; i++) tick(r, deg * k, 0); return r.life; };
+  const hard = knock(6), soft = knock(0.6);
+  ok(hard.sc.length >= 1 && soft.sc.length === 0 && soft.dents.length === 0, `ball life: a hard knock on a wall scrapes the bronze (${hard.sc.length} mark), a soft touch leaves none`);
+  ok(JSON.stringify(knock(6)) === JSON.stringify(hard), 'ball life: the same run marks the ball the same (its dice are its own)');
+  const roll = (extra, secs = 5) => { const r = makeRun({ ...lv, start: [0, -55], ...extra }); r.life = makeLife(); start(r); for (let i = 0; i < 240 * 4; i++) { tick(r, 0, 0); } for (let i = 0; i < 240 * secs; i++) tick(r, 0, 4 * k); return r.life; };
+  const snow = roll({ cover: { mat: 'snow' } }), mud = roll({ cover: { mat: 'mud' } }), wet = roll({ weather: 'rain' }, 12), dry = roll({});
+  { // robert Dec 28: the bronze must not go grey in 3 s; the frost comes slowly, grabs a thin layer of snow, then the snow keeps building as it rolls, thick here and thin there
+    const r = makeRun({ ...lv, start: [0, -55], cover: { mat: 'snow' } }); r.life = makeLife(); start(r); const b = r.ball, at = {}; let presses = 0, broke = 0;
+    for (let i = 0; i < 240 * 45; i++) { const d = i / 240 * 40, dx = Math.cos(d / 22 + d / 300), dz = Math.sin(d / 22 * .77), l = Math.hypot(dx, dz) || 1; b.v.x = dx / l * 40 * ((b.p.x > 28 && dx > 0) || (b.p.x < -28 && dx < 0) ? -1 : 1); b.v.z = dz / l * 40 * ((b.p.z > 38 && dz > 0) || (b.p.z < -62 && dz < 0) ? -1 : 1);
+      tick(r, 0, 0); presses += r.life.stamps.length; broke += r.life.stamps.filter((x) => x[1] < 0).length; r.life.stamps.length = 0; if ((i + 1) % 240 === 0) at[(i + 1) / 240] = [r.life.frost, r.life.coat[0]]; }
+    ok(at[3][0] < 0.25 && at[3][1] === 0 && at[12][0] > 0.6 && at[12][1] > 0.01 && at[12][1] < 0.15 && at[25][1] > at[12][1] * 2 && at[45][1] > 0.4 && at[45][1] > at[25][1], `ball life: in snow the frost comes slowly (${at[3][0].toFixed(2)} after 3 s, ${at[12][0].toFixed(2)} after 12 s), grabs a thin layer of snow (${at[12][1].toFixed(2)}), and the snow keeps building as it rolls (${at[25][1].toFixed(2)} after 25 s, ${at[45][1].toFixed(2)} after 45 s)`);
+    ok(presses <= 45 * 31 && broke >= 1, `ball life: the skin map is pressed at most 30 times a second (${(presses / 45).toFixed(0)}), and clumps break off (${broke})`); }
+  ok(snow.coat[1] === 0 && snow.frost > 0.3, `ball life: snow never muddies the ball (frost ${snow.frost.toFixed(2)})`);
+  ok(mud.coat[1] > 0.3 && mud.frost === 0, `ball life: mud sticks where it rolls through it (${mud.coat[1].toFixed(2)})`);
+  ok(wet.coat[3] > 0.1 && dry.coat.every((v) => v === 0) && dry.frost === 0, `ball life: rain wets the ball (${wet.coat[3].toFixed(2)}); on dry wood nothing sticks`);
+}
+{ // 11 lane polish: rolling rubs bare wood smooth, a rubbed lane is a faster road; a new run starts on unrubbed wood; covered boards have none
+  const k = Math.PI / 180, lv = { ...open, start: [0, -60], end: [25, 62, 6.3], holes: [], walls: [] };
+  const cross = (carry) => { const r = makeRun(lv); if (carry) r.board.polish.set(carry); start(r); let n = 0; while (r.ball.p.z < 40 && n < 240 * 30) { tick(r, 0, 0.5 * k); n++; } return { t: n * STEP, data: r.board.polish.data.slice(), p: r.board.polish.at(0, 0) }; };
+  const a = cross(null); let b = a; for (let i = 0; i < 7; i++) b = cross(b.data); const again = cross(null);
+  ok(a.p > 0.05 && b.p > 0.9 && b.t < a.t * 0.97, `polish: one pass rubs the lane a little (${a.p.toFixed(2)}), eight passes polish it (${b.p.toFixed(2)}) and a gentle roll down it is faster (${a.t.toFixed(2)} s, then ${b.t.toFixed(2)} s)`);
+  ok(again.t === a.t, 'polish: a new run starts on unrubbed wood, so a record replays');
+  ok(makeRun({ ...lv, cover: { mat: 'sand' } }).board.polish === null, 'polish: a covered board has no wood to rub; its own trail is its memory');
+}
+{ // 12 wall gouges: a hard knock bruises the wall where it struck, a soft touch does not; the same spot deepens instead of adding
+  const k = Math.PI / 180, lv = { ...open, start: [0, 0], end: [25, 62, 6.3], holes: [], walls: [] };
+  const knock = (deg, times) => { const r = makeRun(lv); start(r); for (let n = 0; n < times; n++) { r.ball.p.x = 0; r.ball.p.z = 0; r.ball.v.x = r.ball.v.z = 0; for (let i = 0; i < 240 * 1.5; i++) tick(r, deg * k, 0); } return r.board.marks.list; };
+  const one = knock(6, 1), three = knock(6, 3), soft = knock(0.6, 1);
+  ok(one.length === 1 && Math.abs(one[0][0] - 32.5) < 0.1 && soft.length === 0, `gouges: a hard knock leaves one bruise on the wall where the ball struck (x ${one.length ? one[0][0] : '-'}), a soft touch none`);
+  ok(three.length === 1 && three[0][3] > one[0][3], `gouges: the same spot struck again grows deeper (${one[0][3]} then ${three[0][3]}) instead of adding a mark`);
+}
+{ // 13 snow on the walls: a hard knock shakes it off the stretch that was struck, the snow lands on the layer; a hard held tilt sheds it; it builds back; same run, same snow
+  const k = Math.PI / 180, lv = { ...open, start: [0, 0], end: [25, 62, 6.3], holes: [], walls: [], cover: { mat: 'snow' } };
+  const sum = (C) => C.w.reduce((a, c) => a + c.s.reduce((x, y) => x + y, 0), 0);
+  const r = makeRun(lv), C = r.board.caps, L = r.board.loose; start(r); const s0 = sum(C), right = C.w.find((c) => c.ob && c.x0 > 0 && c.ax === 'z'), mid = Math.round(right.nl / 2), h0 = right.s[mid], v0 = L.volume();
+  r.ball.p.x = 22; r.ball.v.x = 260; for (let i = 0; i < 240 * 1.2; i++) tick(r, 0, 0);
+  ok(right.s[mid] < h0 * 0.5 && right.s[2] > 1 && C.clods.length === 0 && L.volume() > v0, `caps: a hard knock shakes the snow off the stretch of wall it struck (${h0.toFixed(2)} mm to ${right.s[mid].toFixed(2)}), the rest stays, and the snow lands on the layer`);
+  const r2 = makeRun(lv), C2 = r2.board.caps; start(r2); const hold = (run, deg, secs) => { for (let i = 0; i < 240 * secs; i++) { tick(run, deg * k, 0); run.ball.p.x = 0; run.ball.p.z = 0; run.ball.v.x = run.ball.v.z = 0; } };
+  hold(r2, 2, 3); const calm = sum(C2); hold(r2, 4.5, 3); const shed = sum(C2); hold(r2, 0, 20); const back = sum(C2);
+  ok(calm >= s0 - 0.01 && shed >= calm - 0.01 && C2.clods.length === 0 && back >= shed, `caps: tilt alone never sheds the snow, gentle or hard and held (${calm.toFixed(0)}, then ${shed.toFixed(0)}): only the ball's knocks bring it down (robert Dec 28)`);
+  const r3 = makeRun(lv); start(r3); hold(r3, 2, 3); hold(r3, 4.5, 3); ok(sum(r3.board.caps) === shed && makeRun({ ...lv, cover: { mat: 'sand' } }).board.caps === null, 'caps: the same run sheds the same snow; only snow boards have caps');
+}
+{ // 14 hole edges: sharp when new; the side the ball leans on rounds off most; never past 0.8 mm; a new run starts sharp
+  const k = Math.PI / 180, lv = { ...open, start: [0, -30], end: [25, 62, 6.3], holes: [[0, 0, 6.3]], walls: [] };
+  const r = makeRun(lv), h = r.board.holes[0]; start(r); const sharp = h.edge.every((v) => v === 0);
+  for (let n = 0; n < 12; n++) { r.ball.p.x = 0; r.ball.p.z = -30; r.ball.p.y = r.ball.r; r.ball.v.x = r.ball.v.y = r.ball.v.z = 0; r.ball.hole = null; r.state = 'play'; for (let i = 0; i < 240 * 1.5; i++) tick(r, 0, 3 * k); }
+  const near = Math.max(...h.edge), far = h.edge[(0.25 * h.edge.length) | 0], side = h.edge[(0.75 * h.edge.length) | 0];
+  ok(sharp && near > 0.3 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
+  ok(makeRun(lv).board.holes[0].edge.every((v) => v === 0), 'hole edges: a new run starts with sharp edges, so a record replays');
+}
+{ // 15 a smaller ball is pulled more gently, in step with its size; the standard ball is unchanged
+  const k = Math.PI / 180, go = (r) => { const run = makeRun({ ...open, start: [0, -60], end: [25, 62, 6.3], ball: { r } }); start(run); for (let i = 0; i < 240 * 0.5; i++) tick(run, 0, 3 * k); return run.ball.v.z; };
+  const big = go(5.6), half = go(2.8); ok(half > big * 0.4 && half < big * 0.6, `pull: at the same tilt a ball half the size gathers about half the speed (${big.toFixed(0)} and ${half.toFixed(0)} mm/s after half a second at 3 deg)`);
+}
+{ // 16 ground memory: the next try rolls on what the last one left, each matter keeping its own share; a new run alone starts fresh
+  const k = Math.PI / 180, cut = (mat) => { const lv = { ...open, cover: { mat }, start: [0, -40], end: [25, 62, 6.3], walls: [] }, a = makeRun(lv); start(a); for (let i = 0; i < 240 * 1.5; i++) tick(a, 0, 4 * k);
+    const L = a.board.loose, f0 = makeRun(lv).board.loose, x = 0, z = -30, dug = f0.topAt(x, z) - L.topAt(x, z), b = makeRun(lv); b.board.loose.set(L.get()); return [dug, f0.topAt(x, z) - b.board.loose.topAt(x, z), f0.topAt(x, z) - makeRun(lv).board.loose.topAt(x, z)]; };
+  const sn = cut('snow'), sd = cut('sand'), md = cut('mud');
+  const lane = (mat) => { const lv = { ...open, cover: { mat }, start: [0, -50], end: [25, 62, 6.3], walls: [] }, r = makeRun(lv); start(r); const pass = () => { r.ball.p.x = 0; r.ball.p.z = -50; r.ball.v.x = r.ball.v.z = 0; r.state = 'play'; for (let i = 0; i < 240 * 0.6; i++) tick(r, 0, 3 * k); return r.ball.p.z + 50; }; const a = pass(), b = pass(); return b / a; };
+  const ls = lane('snow'), lm = lane('mud'), ld = lane('sand');
+  ok(ls > 1.15 && lm > 1.05 && ld > 1.02 && ls > lm && lm > ld, `ground memory: a second pass down the same lane goes further than the first in the same time: snow x${ls.toFixed(2)}, mud x${lm.toFixed(2)}, sand x${ld.toFixed(2)}`);
+  ok(sn[0] > 0.3 && Math.abs(sn[1] - sn[0]) < 0.02 && sd[1] > sd[0] * 0.6 && sd[1] < sd[0] * 0.8 && md[1] > md[0] * 0.8 && md[1] < md[0] * 0.9 && sn[2] === 0,
+    `ground memory: a rut ${sn[0].toFixed(2)} mm deep in snow is kept whole (${sn[1].toFixed(2)}), in mud most (${md[0].toFixed(2)} -> ${md[1].toFixed(2)}), in sand two thirds (${sd[0].toFixed(2)} -> ${sd[1].toFixed(2)}); a new run is fresh`);
+}
+{ // 17 a new try lays the first pour back instead of pouring again: the ground must be the very same, and the dice too
+  const lv = { ...open, cover: { mat: 'sand' }, start: [0, -40], end: [25, 62, 6.3], walls: [] }, a = makeRun(lv), S0 = a.board.loose.S.slice(), K0 = a.board.loose.K.slice(); start(a); for (let i = 0; i < 240; i++) tick(a, 0, 0.07); const z1 = a.ball.p.z, v1 = a.board.loose.volume();
+  reset(a); let same = !!a.board.pour; for (let q = 0; q < S0.length; q++) if (a.board.loose.S[q] !== S0[q] || a.board.loose.K[q] !== K0[q]) same = false; start(a); for (let i = 0; i < 240; i++) tick(a, 0, 0.07);
+  ok(same && a.ball.p.z === z1 && a.board.loose.volume() === v1, `retry: the first pour is laid back unchanged and the same roll ends at the same place (${z1.toFixed(3)} mm)`);
+}
+{ // 18 the sky: one model, and its parts agree with each other
+  const { makeSky } = await import('../matter/sky.js'), lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const low = makeSky({ el: 12, haze: 3 }), mid = makeSky({ el: 22, haze: 3 }), high = makeSky({ el: 58, haze: 3 }), oc = makeSky({ el: 45, haze: 3, cloud: 1 }), dust = makeSky({ el: 36, haze: 8 });
+  ok(low.sun[0] / low.sun[2] > mid.sun[0] / mid.sun[2] && mid.sun[0] / mid.sun[2] > high.sun[0] / high.sun[2] && high.sunPower > mid.sunPower && mid.sunPower > low.sunPower, `sky: the lower the sun the redder and weaker it is (red over blue ${(low.sun[0] / low.sun[2]).toFixed(1)}, ${(mid.sun[0] / mid.sun[2]).toFixed(1)}, ${(high.sun[0] / high.sun[2]).toFixed(1)})`);
+  const z = high.radiance(0, 1, 0), hz = high.radiance(-high.sunDir[0], 0.05, -high.sunDir[2]); ok(z[2] / z[0] > hz[2] / hz[0] && z[2] > z[0] * 1.8, 'sky: a clear sky is blue overhead and paler at the horizon');
+  const oz = oc.radiance(0, 1, 0), oh = oc.radiance(1, 0.001, 0); ok(oc.sunPower === 0 && Math.abs(oz[0] / oz[2] - 1) < 0.15 && Math.abs(lum(oz) / lum(oh) - 3) < 0.2 && oc.soft > 3 * mid.soft, `sky: full cloud leaves no direct sun, a near white sky three times brighter overhead (${(lum(oz) / lum(oh)).toFixed(2)}), wide shadows`);
+  let E = 0; { const NT = 60, NP = 120; for (let i = 0; i < NT; i++) { const th = (i + 0.5) / NT * Math.PI / 2; for (let j = 0; j < NP; j++) { const ph = (j + 0.5) / NP * 2 * Math.PI; E += lum(mid.radiance(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph))) * Math.sin(th) * Math.cos(th) * (Math.PI / 2 / NT) * (2 * Math.PI / NP); } } }
+  ok(Math.abs(E / lum(mid.skyE) - 1) < 0.05, `sky: the light the model says falls from the sky is the sum of the sky it draws (within ${(Math.abs(E / lum(mid.skyE) - 1) * 100).toFixed(1)}%)`);
+  ok(high.lux > 80000 && high.lux < 130000 && oc.lux > 15000 && oc.lux < 40000 && lum(dust.sun) < lum(makeSky({ el: 36, haze: 3 }).sun) && high.expo < mid.expo && mid.expo < low.expo, `sky: daylight is the right size (clear high sun ${(high.lux / 1000).toFixed(0)} klx, overcast ${(oc.lux / 1000).toFixed(0)} klx), dust dims the sun, the eye opens as the day dims`);
+}
+{ // 19 a new try in the rain: the board stays as wet as it was, and the rain goes on at the strength it had
+  const lv = { ...open, weather: 'rain', walls: [] }, a = makeRun(lv); start(a); for (let i = 0; i < 240 * 20; i++) tick(a, 0, 0); const v0 = a.board.water.volume(), k0 = a.board.water.rainK, m = a.board.water.get();
+  reset(a); const dry = a.board.water.volume(); a.board.water.set(m); start(a); for (let i = 0; i < 10; i++) tick(a, 0, 0);
+  ok(v0 > 1 && Math.abs(dry / v0 - 1) > 0.1 && Math.abs(a.board.water.volume() / v0 - 1) < 0.02 && a.board.water.rainK >= k0, `retry in rain: ${v0.toFixed(0)} mm3 of water on the board is still there after the retry (a plain reset starts over at ${dry.toFixed(0)}), rain strength ${k0.toFixed(2)} carries on`);
+}
+{ // 20 mud thrown by the ball: a fast roll through mud throws a tail of drops, a muddy ball knocking a wall stains it, a clean or slow one does not, and the same run repeats
+  const { makeLife } = await import('../rules/life.js'); const lv = { ...open, cover: { mat: 'mud' }, walls: [] }, go = (coat, tilt) => { const a = makeRun(lv); a.life = makeLife(); start(a); let most = 0; for (let i = 0; i < 240 * 4 && a.state === 'play'; i++) { if (coat !== null) a.life.coat[1] = coat; tick(a, tilt, 0); most = Math.max(most, a.board.splat.drops.length); } return { most, stains: a.board.splat.stains.length, left: a.board.splat.drops.length, sig: JSON.stringify(a.board.splat.stains) }; };
+  const fast = go(0.6, TILT_MAX), again = go(0.6, TILT_MAX), slow = go(0.6, TILT_MAX * 0.15), clean = go(0, TILT_MAX);
+  ok(fast.most >= 3 && fast.stains >= 1 && slow.most === 0 && slow.stains === 0, `mud spray: at full lean up to ${fast.most} drops in the air and ${fast.stains} stains on the wall it ran into; at a crawl ${slow.most} drops, ${slow.stains} stains`);
+  ok(clean.stains < fast.stains && fast.sig === again.sig, `mud splatter: a muddy ball leaves ${fast.stains} stains on the wall it knocks, a ball kept clean only the ${clean.stains} its tail throws there; the same run twice leaves the same stains`);
+  const b = makeRun({ ...open, walls: [] }); ok(!b.board.splat, 'a board without mud has no splatter');
+}
+console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
