@@ -169,6 +169,7 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const base = { id: 't21', name: 't', floor: 'birch', start: [0, -50], end: [0, 50, 6.3], walls: [], holes: [] };
   const snowRain = makeRun({ ...base, cover: { mat: 'snow' }, weather: 'rain' }), snowClr = makeRun({ ...base, cover: { mat: 'snow' }, weather: 'clearing' }), mudRain = makeRun({ ...base, cover: { mat: 'mud' }, weather: 'rain' }), bareRain = makeRun({ ...base, weather: 'rain' });
   ok(!snowRain.board.water && !snowClr.board.water && snowRain.board.level.weather === 'snow' && snowClr.board.level.weather === 'snow', 'a snow board asked to rain has no water and falls as snow');
+  const sandRain = makeRun({ ...base, cover: { mat: 'sand' }, weather: 'rain' }); ok(!sandRain.board.water && sandRain.board.level.weather === 'sand', 'a sand board asked to rain stays dry sand');
   ok(!!mudRain.board.water && !!bareRain.board.water && mudRain.board.level.weather === 'rain', 'mud and bare wood still get their rain water');
 }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

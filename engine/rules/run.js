@@ -15,7 +15,7 @@ const TILT_LAG = 0.052;                           // the board follows the hand 
 // robert's standing rule (Dec 20: 'no rain on snow'; Dec 29, live 1508: 'why is there water appearing in the snow trails ... it was literally water
 // flowing'): a snow-covered board never gets rain, so never rain water either. A rainy weather asked for on snow becomes the snow weather,
 // here, once, so the rules, the picture and the page all see the same board.
-export function fairWeather(level) { const wx = WEATHER[level.weather]; return level.cover && level.cover.mat === 'snow' && wx && wx.rain ? { ...level, weather: 'snow' } : level; }
+export function fairWeather(level) { const wx = WEATHER[level.weather]; const m = level.cover && level.cover.mat; return (m === 'snow' || m === 'sand') && wx && wx.rain ? { ...level, weather: m } : level; } /* sand the same way (robert Dec 28: never sand and water on one board): tapping rain on a sand board used to stop the page on the level check's refusal (Mac on 1735) */
 export function makeRun(level, aspect) {
   level = fairWeather(level); const board = makeBoard(level, aspect);
   const run = { board, ball: null, state: 'ready', t: 0, acc: 0, tilt: { ax: 0, az: 0 }, up: { x: 0, y: 1, z: 0 }, events: [] };
