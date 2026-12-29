@@ -15,7 +15,7 @@ const VERT = `attribute vec4 aA, aB, aK; uniform float uShadow, uPx; uniform vec
     vec4 av = modelViewMatrix * vec4(a, 1.), bv = modelViewMatrix * vec4(b, 1.); vec2 ax = bv.xy - av.xy; float len = length(ax); vec2 dir = len > 1e-4 ? ax / len : vec2(1., 0.), pp = vec2(-dir.y, dir.x);
     float mm = uPx * projectionMatrix[1][1] * .5 / -av.z, rmin = .62 / mm, big = max(r0, r1), sc = max(1., rmin / big); /* never thinner than a pixel and a bit: a finer bead is drawn that wide and fainter instead */
     r0 *= sc; r1 *= sc; al *= max(.3, 1. / (sc * sc)); big *= sc;
-    float neck = clamp(1.5 * (r0 + r1) / max(len, 1e-4), .28, 1.); /* a thread keeps its matter: drawn out longer, it gets thinner */
+    float neck = clamp(1.8 * (r0 + r1) / max(len, 1e-4), .36, 1.); /* a thread keeps its matter: drawn out longer, it gets thinner */
     vec3 c = mix(av.xyz, bv.xyz, position.x * .5 + .5); c.xy += dir * position.x * big * 1.05 + pp * position.y * big * 1.05;
     vP = vec2(position.x > 0. ? len + big * 1.05 : -big * 1.05, position.y * big * 1.05); vDir = dir; vR = vec4(r0, r1, len, neck); vK = aK; vA = al; vSunV = normalize(mat3(viewMatrix) * uSun);
     gl_Position = projectionMatrix * vec4(c, 1.); }`;
@@ -28,12 +28,12 @@ const FRAG = `uniform float uShadow, uT, uSunny; uniform vec3 uSunC, uSky, uMudC
     if (uShadow > .5) { gl_FragColor = vec4(vec3(.03, .03, .05), vA * uSunny * (kind > 1.5 ? .7 : .55) * smoothstep(1., .15, d)); return; }
     vec3 n = vec3(vDir * q.x + vec2(-vDir.y, vDir.x) * q.y, sqrt(max(0., 1. - d * d))), l = vSunV, h = normalize(l + vec3(0., 0., 1.)); float ndl = max(dot(n, l), 0.), fr = pow(1. - n.z, 3.);
     vec3 amb = mix(uSky, uSunC * .3, .3), col; float a = vA * edge;
-    if (kind < ${MUD + 0.5}) { vec3 base = mix(uMudC * 3.3, uMudC * 2.3, smoothstep(.06, .24, rad)); float sh = max(dot(n, h), 0.); /* wet mud in the air is paler than the mud it left: a thin thread lets light through, and its whole skin shines */
-      col = base * (uSunC * (ndl * .9 + .1) + amb) * .34 + uSunC * vec3(1., .9, .76) * (pow(sh, 60.) * .7 * smoothstep(.08, .2, rad) + pow(sh, 8.) * .04) + uSky * fr * .06; }
+    if (kind < ${MUD + 0.5}) { vec3 base = mix(vec3(.25, .135, .06), vec3(.15, .082, .038), smoothstep(.08, .3, rad)); float sh = max(dot(n, h), 0.); /* wet mud in the air: warm brown, a thin thread lets light through and is paler, its skin shines (the Mac read the first try as grey grit) */
+      col = base * (uSunC * (ndl * .9 + .1) + amb * .55) * .4 + uSunC * vec3(1., .88, .7) * (pow(sh, 60.) * .7 * smoothstep(.08, .2, rad) + pow(sh, 8.) * .04) + uSky * fr * .03; }
     else if (kind < ${WATER + 0.5}) { float mu = clamp((kind - 1.) * 2.5, 0., 1.) * .8, sp = pow(max(dot(n, h), 0.), 120.), back = pow(max(dot(n.xy, -normalize(l.xy + 1e-4)), 0.), 2.) * (1. - n.z * .6); /* a drop of water is a lens: dark toward the light, a bright crescent on its far side, one sharp glint; thrown up from mud it is brown and cloudy */
       col = mix(uSunC * (sp * 2.2 + back * .5) + uSky * (fr * .5 + .1), uMudC * 3. * (uSunC * ndl + amb) * .62 + uSunC * sp * 1.5, mu);
       a = vA * edge * clamp(mix(.3 + .6 * d * d + back * .5, .85, mu) + sp, 0., 1.); }
-    else if (kind < ${SAND + 0.5}) { float g = hs(sd * 13.), dark = step(.9, hs(sd * 29.)); vec3 base = uSandC * mix(.72, 1.25, g) * mix(1., .35, dark); /* quartz, feldspar, a dark grain now and then */
+    else if (kind < ${SAND + 0.5}) { float g = hs(sd * 13.), dark = step(.72, hs(sd * 29.)); vec3 base = uSandC * mix(.9, 1.7, g) * mix(1., .3, dark); /* quartz, feldspar, a dark grain now and then */
       col = base * (uSunC * (ndl * .85 + .1) + amb) * .23 + uSunC * step(.93, hs(sd * 53. + floor(uT * 14.))) * pow(max(dot(n, h), 0.), 20.) * .9; }
     else { float sun = ndl * .8 + .15; col = vec3(.93, .95, .99) * (uSunC * sun + amb * vec3(.9, .96, 1.08)) * .66 + uSunC * step(.955, hs(sd * 71. + floor(uT * 9. + sd * 5.))) * 1.3; /* snow: lit on the sun side, blue in its own shade, a crystal flashing now and then */
       a = vA * edge * (kind > ${CLUMP - 0.5} ? 1. : .9); }

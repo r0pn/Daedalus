@@ -28,10 +28,10 @@ export function makeStainView(renderer, board, opts) {
       float hs(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
       void main(){ float len = vN.w * 1.6, t = clamp(vQ.x / max(len, 1e-3), 0., 1.), rad = mix(1., .32, t); /* the body: round where it hit, a tail the way it was going */
-        float d = length(vQ - vec2(t * len, 0.)) / rad + (vn(vQ * 2.6 + vS * 37.) - .5) * .5, m = smoothstep(1., .3, d);
+        float d = length(vQ - vec2(t * len, 0.)) / rad + (vn(vQ * 1.7 + vS * 37.) - .5) * .3, m = smoothstep(1., .2, d);
         for (int i = 0; i < 3; i++) { float fi = float(i), k = hs(vec2(vS * 91. + fi, 3.)); vec2 c = vec2(len + .9 + fi * (.5 + .9 * k), (hs(vec2(vS * 53. + fi, 7.)) - .5) * (.6 + .5 * fi)); float ri = (.1 + .2 * hs(vec2(vS * 17. + fi, 11.))) * step(.25, vN.w + k * .6); /* specks thrown on ahead of a drop that came in fast */
           m = max(m, smoothstep(1., .35, length(vQ - c) / max(ri, 1e-3)) * .8); }
-        gl_FragColor = vec4(m * vN.y, m * vN.z, 0., 0.); }` });
+        gl_FragColor = vec4(m * vN.y * .7, m * vN.z, 0., 0.); }` });
   const stamps = new THREE.Mesh(sg, stampMat); stamps.frustumCulled = false; scene.add(stamps);
   // the pass that dries and creeps: uG = which way is downhill in the picture (per point), uK = dt, drying per second, how fast the solid goes (snow melting; 0 for mud)
   const simMat = new THREE.ShaderMaterial({ uniforms: { uP: { value: null }, uG: { value: new THREE.Vector2() }, uK: { value: new THREE.Vector3() } }, depthTest: false, depthWrite: false,
@@ -54,7 +54,7 @@ export function makeStainView(renderer, board, opts) {
           const o = n * 4; aM.array[o] = px; aM.array[o + 1] = pz; aM.array[o + 2] = r * (1.6 * len + 4.2); aM.array[o + 3] = c || s ? Math.atan2(s, c) : sd * 6.283; aN.array[o] = r; aN.array[o + 1] = th; aN.array[o + 2] = wet; aN.array[o + 3] = len; aS.array[n] = sd; n++; }
         seen = S.mk; sg.instanceCount = n; aM.needsUpdate = aN.needsUpdate = aS.needsUpdate = true; const cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc); draw(scene, a, false); renderer.setClearColor(cc, ca); live = 40; }
       if (live > 0) { wait += dt; if (wait >= 0.1) { const tl = Math.hypot(sx, sz), k = Math.min(1, tl / 0.087) * 1.2 / (tl || 1); /* at full lean thick wet mud creeps 1.2 points a pass: about a millimetre a second */
-          simMat.uniforms.uP.value = a.texture; simMat.uniforms.uG.value.set(sx * k / pw, sz * k / ph); simMat.uniforms.uK.value.set(wait, opts.dry, 0); const cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc); draw(simScene, b, true); renderer.setClearColor(cc, ca); const t = a; a = b; b = t; U.uStn.value = a.texture; live -= wait; wait = 0; } } },
+          simMat.uniforms.uP.value = a.texture; simMat.uniforms.uG.value.set(0, 0); /* the creep is off: on the Mac (spray-1229-1246) it let blots grow without end into large torn patches. To come back only as a move that keeps the amount */ simMat.uniforms.uK.value.set(wait, opts.dry, 0); const cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc); draw(simScene, b, true); renderer.setClearColor(cc, ca); const t = a; a = b; b = t; U.uStn.value = a.texture; live -= wait; wait = 0; } } },
     // the wood shows the picture: m = the floor's or the walls' material
     patch(m) { const before = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
       m.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, U);
@@ -63,9 +63,9 @@ export function makeStainView(renderer, board, opts) {
           .replace('#include <map_fragment>', `#include <map_fragment>
             vec3 stG = normalize(cross(dFdx(vStP), dFdy(vStP))); float stTop = smoothstep(.35, .8, abs(stG.y)); vec2 stO = normalize(stG.xz + 1e-5) * (.3 + max(vStP.y, 0.) * uStnF) * (1. - stTop);
             vec2 stUv = (vStP.xz + stO - uStnR.xy) * uStnR.zw; vec4 stn = texture2D(uStn, stUv); float stH = stn.r + .6 * stn.g, stX = dot(texture2D(uStn, stUv + vec2(uStnE.x, 0.)).rg, vec2(1., .6)) - stH, stZ = dot(texture2D(uStn, stUv + vec2(0., uStnE.y)).rg, vec2(1., .6)) - stH;
-            float stCov = smoothstep(.04, .3, stn.r), stWet = smoothstep(.06, .4, stn.g), stSh = max(stCov, stWet);
+            float stCov = smoothstep(.03, .45, stn.r) * .92, stWet = smoothstep(.06, .4, stn.g), stSh = max(stCov, stWet);
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.74, .7, .64), stWet * (1. - stCov)); /* wet wood is darker */
-            diffuseColor.rgb = mix(diffuseColor.rgb, uStnC * mix(uStnDry, 1., stWet) * (1. - .3 * smoothstep(.5, 1., stn.r)), stCov);`)
+            diffuseColor.rgb = mix(diffuseColor.rgb, uStnC * mix(uStnDry, 1., stWet), stCov);`)
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.82, .07, stWet), stSh);')
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * vec3(-stX, 0., -stZ) * (2.6 * stTop * stSh));'); };
       m.customProgramCacheKey = () => key + '|stain'; m.needsUpdate = true; },
