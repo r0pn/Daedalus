@@ -45,7 +45,10 @@ export function makeStainView(renderer, board, opts) {
   const draw = (sc, target, clear) => { const t0 = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(target); if (clear) { renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); } renderer.render(sc, cam); renderer.setRenderTarget(t0); renderer.autoClear = ac; };
   const wipe = () => { const cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc); for (const t of [a, b]) { const t0 = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); renderer.setRenderTarget(t0); } renderer.setClearColor(cc, ca); }; wipe();
   const F = opts.face;
-  return { U,
+  // for tests: what the picture holds now (points with mud on them, how many of those are still wet or already dry)
+  const probe = () => { const px = new Uint8Array(pw * ph * 4); renderer.readRenderTargetPixels(a, 0, 0, pw, ph, px); let mud = 0, wet = 0, dry = 0, gSum = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 25) { mud++; gSum += px[i + 1]; if (px[i + 1] > 102) wet++; else if (px[i + 1] < 26) dry++; } return { mud, wet, dry, meanWet: mud ? +(gSum / mud / 255).toFixed(3) : 0, live: +live.toFixed(2), t: of ? +of.t.toFixed(2) : 0 }; };
+  if (typeof window !== 'undefined') window.stainProbe = probe;
+  return { U, probe,
     // S: the board's spray; sx, sz: the board's lean (sines), + = downhill toward +x / +z
     sync(S, sx, sz) { if (S !== of) { of = S; seen = S ? S.mk - S.marks.length : 0; wipe(); live = 0; lastT = S ? S.t : 0; } if (!S) return; const dt = Math.max(0, Math.min(0.5, S.t - lastT)); lastT = S.t; /* the marks dry on the run's own clock, so a run stepped by a test dries as a played one does */
       if (S.mk > seen) { const M = S.marks, first = Math.max(0, M.length - (S.mk - seen), M.length - NST); let n = 0;
