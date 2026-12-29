@@ -53,7 +53,7 @@ function rallyFx(now) { const b = run.ball;
   run.fx.length = 0;
   if (lightsOff && now > lightsOff) { lights(0); lightsOff = 0; }
   const B = $('btn'); B.classList.toggle('s1', run.stage === 1); B.classList.toggle('s2', run.stage === 2);
-  if (run.state === 'play' && ++recN % 2 === 0) rec.push(Math.round(b.p.x), Math.round(b.p.z)); // the ball's place 30 times a second (at 60 frames): the ghost
+  if (run.state === 'play') while (rec.length / 2 < run.t * 30) rec.push(Math.round(b.p.x), Math.round(b.p.z)); // the ball's place 30 times a second of race time, whatever the frame rate: the ghost
   if (ghost && run.state === 'play') { const i = Math.floor(run.t * 30) * 2; view.ghost(i + 1 < ghost.length ? ghost[i] : null, ghost[i + 1], b.r); } else view.ghost(null); }
 let splitT = 0, recT = 0, lightsOff = 0;
 function step(dt) {
@@ -78,7 +78,7 @@ function hud(now) {
 function frame(now) { const dt = (now - last) / 1000; last = now; step(dt); hud(now); view.frame(run, eye); if (!Q.has('manual')) requestAnimationFrame(frame); }
 eye = cam.update(run, 0, opt); view.frame(run, eye);
 // for tests and the Mac check: step and draw by hand
-window.D = { run, road, cam, view, opt, bot, STEP, music, sound, RALLY, get eye() { return eye; }, start: () => { started = true; $('start').style.display = 'none'; go(); },
+window.D = { run, road, cam, view, opt, bot, STEP, music, sound, RALLY, mkBot: () => makeRallyBot(road, { wiggle: true }), get eye() { return eye; }, start: () => { started = true; $('start').style.display = 'none'; go(); },
   steps: (n, tx = 0, tz = 0) => { if (RAL) { for (let i = 0; i < n; i++) { run.events.length = 0; const [st, bt] = bot ? bot.input(run) : [tx, !!tz]; rallyTick(run, st, bt); if (i % 4 === 3) { eye = cam.update(run, 4 * STEP, opt); rallyFx(performance.now()); view.tick(4 * STEP); } } return; } for (let i = 0; i < n; i++) { let wx, wz; if (bot && run.state === 'play') [wx, wz] = bot.tilt(run); else [wx, wz] = cam.turn(tx, tz); run.events.length = 0; tick(run, wx, wz); if (run.state === 'lost') { respawn(run); cam.snap(run); } if (i % 4 === 3) eye = cam.update(run, 4 * STEP, opt); } run.fx.length = 0; },
   draw: () => { hud(performance.now()); view.frame(run, eye); }, map: () => view.map() };
 if (Q.has('auto')) window.D.start();
