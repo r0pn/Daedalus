@@ -30,7 +30,7 @@ function ghostAt(t) { if (!ghostOn || !gT.length || run.state === 'ready') { gho
 
 function hud() { const L = LIST()[at], I = info(), M = L.medals, C = I.crowd, b = best(); let s = `<b>Run ${rn} · ${L.name}</b>${I.adds && I.adds !== 'nothing' ? ' · + ' + I.adds : ''}<br>`;
   if (M) s += `<span class="m">gold ${M.gold.toFixed(2)} · silver ${M.silver.toFixed(2)} · bronze ${M.bronze.toFixed(2)} · bot ${M.author.toFixed(2)}</span><br>`;
-  if (C) s += `<span class="m">players: first try ${pc(C.finish1)} · in ten ${pc(C.finishAll)} · difficulty ${C.difficulty}/10</span><br>`;
+  if (C) s += `<span class="m">simulated players: first try ${pc(C.finish1)} · in ten ${pc(C.finishAll)} · difficulty ${C.difficulty}/10</span><br>`;
   if (b) s += `<span class="m">your best ${b.toFixed(2)}${shareUnder(b) !== null ? ' · beats ' + pc(1 - shareUnder(b)) + ' of players' : ''}</span>`; $('hud').innerHTML = s; }
 function menu() { $('tabs').innerHTML = ''; for (const r of [1, 2, 3]) { const s = document.createElement('span'); s.textContent = 'Run ' + r; if (r === rn) s.className = 'on'; s.onclick = () => { if (busy) return; rn = r; localStorage.setItem('daedalus-runs-run', r); load(Math.max(0, (+localStorage.getItem('daedalus-runs-at-' + r) || 1) - 1)); }; $('tabs').appendChild(s); }
 
