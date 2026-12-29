@@ -51,6 +51,6 @@ export function lifeStep(life, run, events, from, dt, vol) { const b = run.ball,
   if (A && A.rainK > 0.05) C[3] = Math.max(C[3], 0.85 * A.rainK); /* the rain keeps the ball wet */
   const w0 = C[3]; C[3] = Math.max(0, C[3] - dt * (1 + 1.5 * Math.min(1, sp / 100)) / 16); /* dries in ~16 s at rest, ~6 s rolling fast */
   life.age[2] = Math.max(0, Math.min(1, life.age[2] + (w0 - C[3]) * 0.6 - (b.contact ? sp * dt / 500 : 0))); /* drying leaves water marks; rolling rubs them off */
-  if (b.contact && sp > 30 && rnd(life) < dt * 3) for (let k = 0; k < 3; k++) if (k !== ki) life.sheds.push([k, 0.3 + 0.25 * rnd(life)]); /* rolling on clean wood the thinnest clumps break off first */
+  if (b.contact && sp > 30 && rnd(life) < dt * 3) { const cov = board.level.cover ? ['snow', 'mud', 'sand'].indexOf(board.level.cover.mat) : -1; for (let k = 0; k < 3; k++) if (k !== ki && k !== cov) life.sheds.push([k, 0.3 + 0.25 * rnd(life)]); } /* never the board's own cover: in a packed rut or a puddle the ground reports no mud under the ball, and the mud coat broke off within 2 s of slow rolling on a mud board (Mac on 2159) */ /* rolling on clean wood the thinnest clumps break off first */
   if (life.stamps.length > 64) life.stamps.length = 0; if (life.sheds.length > 64) life.sheds.length = 0; /* with no picture to draw them, nothing piles up */
 }
