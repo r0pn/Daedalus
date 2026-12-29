@@ -12,8 +12,12 @@ export const STEP = 1 / 240;                      // seconds per physics step
 export const TILT_MAX = 5 * Math.PI / 180;        // the most a player, a knob or a bot can tilt the board
 const TILT_LAG = 0.052;                           // the board follows the hand with this lag, seconds (the frozen game's 0.06 s less the half frame it ran ahead at 60 fps)
 
+// robert's standing rule (Dec 20: 'no rain on snow'; Dec 29, live 1508: 'why is there water appearing in the snow trails ... it was literally water
+// flowing'): a snow-covered board never gets rain, so never rain water either. A rainy weather asked for on snow becomes the snow weather,
+// here, once, so the rules, the picture and the page all see the same board.
+export function fairWeather(level) { const wx = WEATHER[level.weather]; return level.cover && level.cover.mat === 'snow' && wx && wx.rain ? { ...level, weather: 'snow' } : level; }
 export function makeRun(level, aspect) {
-  const board = makeBoard(level, aspect);
+  level = fairWeather(level); const board = makeBoard(level, aspect);
   const run = { board, ball: null, state: 'ready', t: 0, acc: 0, tilt: { ax: 0, az: 0 }, up: { x: 0, y: 1, z: 0 }, events: [] };
   reset(run); return run;
 }

@@ -165,4 +165,10 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const sand = go({ ...open, cover: { mat: 'sand' }, walls: [] }, null, TILT_MAX), snow = go({ ...open, cover: { mat: 'snow' }, walls: [] }, null, TILT_MAX), rain = go({ ...open, water: { depth: 1.2 }, walls: [] }, null, TILT_MAX), bare = go({ ...open, walls: [] }, null, TILT_MAX);
   ok(sand.kinds.has(2) && sand.kinds.size === 1 && snow.kinds.has(3) && !snow.kinds.has(0) && rain.kinds.has(1) && rain.kinds.size === 1 && bare.most === 0, `each ground throws its own: sand up to ${sand.most} grains, snow up to ${snow.most} flakes of powder, water up to ${rain.most} drops, dry bare wood ${bare.most}`);
 }
+{ // 21. no rain on snow (robert's standing rule): whatever weather is asked for, a snow board has no rain and no water; other grounds keep theirs
+  const base = { id: 't21', name: 't', floor: 'birch', start: [0, -50], end: [0, 50, 6.3], walls: [], holes: [] };
+  const snowRain = makeRun({ ...base, cover: { mat: 'snow' }, weather: 'rain' }), snowClr = makeRun({ ...base, cover: { mat: 'snow' }, weather: 'clearing' }), mudRain = makeRun({ ...base, cover: { mat: 'mud' }, weather: 'rain' }), bareRain = makeRun({ ...base, weather: 'rain' });
+  ok(!snowRain.board.water && !snowClr.board.water && snowRain.board.level.weather === 'snow' && snowClr.board.level.weather === 'snow', 'a snow board asked to rain has no water and falls as snow');
+  ok(!!mudRain.board.water && !!bareRain.board.water && mudRain.board.level.weather === 'rain', 'mud and bare wood still get their rain water');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
