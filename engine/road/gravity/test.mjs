@@ -1,0 +1,18 @@
+// Checks of the gravity run, before every build: the track builds, a ball nobody touches stays on it and finishes (this first
+// track is for judging the feel, so it must forgive), the author bot is faster, and a table of speed and climb bend by bend.
+import { GR, buildTrack, makeGRun, releaseG, gTick, makeGBot } from './rules.js'; import { TRACKS } from './tracks.js';
+let fail = 0; const V = process.argv.includes('-v');
+for (const id of Object.keys(TRACKS)) { const tr = buildTrack(TRACKS[id]), S = tr.S; console.log(`gravity track ${id}: ${Math.round(tr.length)} mm long, drop ${Math.round(tr.drop)} mm, gates at ${tr.gates.map((g) => g * GR.ds).join(' ')}`);
+  let cross = 0; for (let i = 0; i < S.length; i += 20) for (let j = i + 400; j < S.length; j += 20) { const d = Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z); if (d < 150 && Math.abs(S[i].y - S[j].y) < 120) cross++; } if (cross) { console.log('  the track comes too close to itself at', cross, 'points'); fail++; }
+  const T = {}; for (const [name, o] of [['nobody', { none: true }], ['author', {}], ['leans, never brakes', { noBrake: true }], ['brakes, never leans', { noLean: true, climb: 60, look: 0.9 }], ['outside line', { inside: -1 }]]) { const run = makeGRun(tr), bot = makeGBot(tr, o); releaseG(run); let n = 0, e0 = null; const rows = []; let cur = null;
+    while (run.state !== "won" && run.offs < 6 && n++ < 240 * 120) { const [l, b] = bot.input(run); const o0 = run.offs; gTick(run, l, b); if (run.offs > o0) (run.offList = run.offList || []).push(run.offAt * GR.ds); run.fx.length = 0; run.events.length = 0; const s = S[run.i], sp = Math.hypot(run.ball.v.x, run.ball.v.y, run.ball.v.z);
+      const sg = Math.abs(s.k) > 2e-4 ? Math.sign(s.k) : 0; if (sg) { if (!cur || cur.sg !== sg) { cur = { sg, k: s.k, at: run.i * GR.ds, vin: sp, vmax: sp, phi: 0 }; rows.push(cur); } if (Math.abs(s.k) > Math.abs(cur.k)) cur.k = s.k; cur.vmax = Math.max(cur.vmax, sp); cur.phi = Math.max(cur.phi, Math.abs(run.phi)); cur.vout = sp; } else cur = null; }
+    T[name] = run; console.log(`  ${name}: ${run.state} in ${run.t.toFixed(2)} s, top ${(run.top / 1000).toFixed(2)} m/s, highest on the wall ${(run.phiMax * 180 / Math.PI).toFixed(0)} deg, off the track ${run.offs}, in the air ${run.airT.toFixed(2)} s, braking ${run.brakeT.toFixed(2)} s${run.offList ? ', went off at ' + run.offList.join(' ') + ' mm' : ''}`);
+    if (V || name === 'nobody') for (const r of rows.slice(0, 14)) console.log(`      bend at ${r.at} mm, radius ${Math.round(1 / Math.abs(r.k))} ${r.k > 0 ? 'right' : 'left'}: in ${(r.vin / 1000).toFixed(2)} out ${(r.vout / 1000).toFixed(2)} m/s, climbs ${(r.phi * 180 / Math.PI).toFixed(0)} deg (steady ${(Math.atan(r.vmax * r.vmax * Math.abs(r.k) / (GR.g * GR.roll)) * 180 / Math.PI).toFixed(0)})`); }
+  const g2 = tr.gates[2] * GR.ds; // sectors 1 and 2 carry anyone; sector 3 asks for a lean or the brake
+  if ((T.nobody.offList || []).some((d) => d < g2)) { console.log('  FAIL: a ball nobody touches must stay on the track through sectors 1 and 2'); fail++; }
+  if (!T.nobody.offs) { console.log('  FAIL: sector 3 must throw off a ball nobody touches (else there is nothing to do)'); fail++; }
+  for (const k of ['author', 'leans, never brakes', 'brakes, never leans']) if (T[k].state !== 'won' || T[k].offs) { console.log('  FAIL: must finish clean:', k); fail++; }
+  if (T.author.t >= T['brakes, never leans'].t) { console.log('  FAIL: leaning must beat braking'); fail++; }
+  console.log(`  the line is worth ${(T['outside line'].t - T.author.t).toFixed(2)} s (inside against outside), braking instead of leaning costs ${(T['brakes, never leans'].t - T.author.t).toFixed(2)} s`); }
+if (fail) { console.log('FAILED'); process.exit(1); }
