@@ -8,7 +8,7 @@ const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ?
 const W = 65, H = 141.3, out = new URL(`./out/${NAME}/`, import.meta.url), f2 = (x) => +x.toFixed(2), log = (...a) => console.error(...a);
 // Cells grow evenly from C0 to C1 (run time follows the cell count: about 0.27 s a cell), lanes stay near square, the ball is the
 // narrower lane divided by R. So every level has its own size: a slightly smaller ball and a slightly longer road than the one before.
-const C0 = +arg('c0', 10), C1 = +arg('c1', 88);
+const C0 = +arg('c0', 12), C1 = +arg('c1', 150); // measured Dec 28 with the engine's pull rule: about 0.22 s of clean run per cell, so 12 cells = 3 s and 150 cells = 33 s
 const memo = new Map();
 export function gridK(k) { if (memo.has(k)) return memo.get(k); const prev = k > 1 ? gridK(k - 1) : null, C = C0 * Math.pow(C1 / C0, (k - 1) / Math.max(1, K - 1)), nx = Math.max(2, Math.round(Math.sqrt(C * W / H))); let nz = Math.max(3, Math.round(C / nx));
   if (prev) while (nx * nz <= prev.nx * prev.nz) nz++; // every level is a bigger maze than the one before: no two levels share a grid
@@ -34,8 +34,11 @@ function make(k) { const G = gridK(k), s = G.s, t0 = Date.now(), want = k - 1, c
   const turns = []; for (let i = 1; i <= road.turns; i++) turns.push({ turn: i, run: road.tAt[i - 1] - (i > 1 ? road.tAt[i - 2] : 0), tie: rnd() }); turns.sort((a, b) => b.run - a.run || a.tie - b.tie);
   let corner = []; const build = (set) => { const L2 = levelFrom(road, road.turns, { ...base, cornerHoles: set }); return checkLevel(L2.level).length ? null : L2; };
   const tryAdd = (group) => { const set = corner.concat(group), L2 = build(set); if (!L2) return false; const a2 = author(L2.level, { ...o, from: L2.info.centre }); if (a2.out !== 'won') return false; corner = set; L = L2; au = a2; return true; };
-  const place = (kinds) => { for (const tn of turns) { if (corner.length >= want || Date.now() - t0 > budget) break; if (corner.some((c) => c[0] === tn.turn)) continue; for (const kind of kinds) if (tryAdd([[tn.turn, kind]])) break; } };
-  place(['over', 'wide', 'outer']);
+  // The mix follows the level: always at least one overshoot hole (at the end of the longest straight: it teaches braking), their
+  // share growing from a quarter to 60% over the set; about a third on the wide side; the rest in far corners.
+  const nOver = want ? Math.max(1, Math.round(want * (0.25 + 0.35 * (k - 1) / Math.max(1, K - 1)))) : 0, nWide = Math.round(want * 0.35);
+  const place = (kinds, upTo) => { for (const tn of turns) { if (corner.length >= upTo || Date.now() - t0 > budget) break; if (corner.some((c) => c[0] === tn.turn)) continue; for (const kind of kinds) if (tryAdd([[tn.turn, kind]])) break; } };
+  place(['over'], nOver); place(['wide'], Math.min(want, nOver + nWide)); place(['outer', 'wide'], want); place(['over'], want);
   // a hand, not only the bot: the simulated expert must get through clean at least once in four tries at some pace. If not, the
   // dearest holes are moved to the cheap far corner, a third at a time, until a hand run exists.
   const hand = () => cleanPace(L.level, 'expert', { pull: s, from: L.info.centre, n: 4, share: 0.25, maxT: 150 }); let ex = hand(), eased = 0;
