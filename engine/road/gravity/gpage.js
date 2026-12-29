@@ -44,7 +44,7 @@ function step(dt) { let lean = 0, brake = false; if (!bot) [lean, brake] = input
   $('dot').style.transform = 'translateX(' + (lean * 52).toFixed(1) + 'px)'; $('dot').style.background = brake ? '#d1242f' : '#ffd166';
   if (callT > 0) { callT -= dt; if (callT <= 0) $('call').style.opacity = 0; } }
 function loop(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; step(dt); view.frame(run, eye); requestAnimationFrame(loop); }
-addEventListener('resize', () => view.resize()); view.resize(); restartG(run); eye = cam.update(run, 0);
-window.D = { run, track, cam, view, GR, steps: (n, lean = 0, brake = false) => { for (let i = 0; i < n; i++) gTick(run, lean, brake); }, draw: () => { eye = cam.update(run, 1 / 60); view.frame(run, eye); }, release: () => releaseG(run), retry, botStep: (n, opt) => { const bb = makeGBot(track, opt || {}); for (let i = 0; i < n && run.state !== 'won'; i++) { const [l, k] = bb.input(run); gTick(run, l, k); } } };
+addEventListener('resize', () => { view.resize(); cam.aspect = view.aspect; }); view.resize(); cam.aspect = view.aspect; restartG(run); eye = cam.update(run, 0);
+window.D = { run, track, cam, view, GR, where: () => { const q = view.ball.position.clone().project(view.camera); return [q.x, q.y, q.z]; }, steps: (n, lean = 0, brake = false) => { for (let i = 0; i < n; i++) gTick(run, lean, brake); }, draw: () => { eye = cam.update(run, 1 / 60); view.frame(run, eye); }, release: () => releaseG(run), retry, botStep: (n, opt) => { const bb = makeGBot(track, opt || {}); for (let i = 0; i < n && run.state !== 'won'; i++) { const [l, k] = bb.input(run); gTick(run, l, k); } } };
 if (Q.has('manual')) { started = true; $('start').style.display = 'none'; view.frame(run, eye); } else requestAnimationFrame(loop);
 if (Q.has('auto')) { started = true; $('start').style.display = 'none'; retry(); }

@@ -14,7 +14,7 @@ export const GR = {
   Rw: 110,                // radius of the quarter pipe at each edge
   kerb: 80, wall: 120,    // degrees up the quarter pipe where the wood ends: on straights and insides, and on the outside of bends
   wallK: 1 / 1800,        // a bend at least this tight gets the full wall on its outside
-  lean: 6500,             // the player's push across the track at full lean, mm/s2
+  lean: 5200,             // the player's push across the track at full lean, mm/s2
   brake: 3200,            // mm/s2
   crr: 0.012, drag: 1.7e-5, // rolling resistance (share of g) and air (per mm)
   ease: 700,              // mm over which a bend's curvature comes in and goes out
@@ -56,7 +56,7 @@ export function gTick(run, lean, brake) { const b = run.ball, S = run.track.S, N
   // what acts on the ball
   let ax = 0, ay = -G.g, az = 0;
   if (b.contact) { const c = at(s), cs = Math.cos(c.ph), sn = Math.sin(c.ph), tx = s.N[0] * cs + s.B[0] * sn, ty = s.N[1] * cs + s.B[1] * sn, tz = s.N[2] * cs + s.B[2] * sn, vl = b.v.x * tx + b.v.y * ty + b.v.z * tz; // t: across the track, along the surface
-    const push = G.lean * lean - vl * G.side; ax += tx * push; ay += ty * push; az += tz * push;
+    const push = G.lean * lean * Math.max(0, cs) - vl * G.side; /* the lean is a sideways pull, so it fades as the wall turns upright: it cannot carry a slow ball over a kerb */ ax += tx * push; ay += ty * push; az += tz * push;
     if (sp > 1) { const f = ((brake ? G.brake : 0) + G.crr * G.g) / sp + G.drag * sp; ax -= b.v.x * f; ay -= b.v.y * f; az -= b.v.z * f; }
     const an = ax * c.nx + ay * c.ny + az * c.nz; ax = (ax - an * c.nx) * G.roll; ay = (ay - an * c.ny) * G.roll; az = (az - an * c.nz) * G.roll; if (brake) run.brakeT += dt; }
   else if (sp > 1) { const f = G.drag * sp; ax -= b.v.x * f; ay -= b.v.y * f; az -= b.v.z * f; }
