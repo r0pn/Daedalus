@@ -3585,7 +3585,7 @@
      "difficulty": 3.2,
      "under": {
       "author": 0,
-      "gold": 0.11,
+      "gold": 0.05,
       "silver": 0.33,
       "bronze": 0.67
      },
@@ -3699,7 +3699,7 @@
      "difficulty": 3.4,
      "under": {
       "author": 0,
-      "gold": 0.09,
+      "gold": 0,
       "silver": 0.33,
       "bronze": 0.65
      },
@@ -3813,7 +3813,7 @@
      "difficulty": 4,
      "under": {
       "author": 0,
-      "gold": 0.11,
+      "gold": 0,
       "silver": 0.33,
       "bronze": 0.63
      },
@@ -4934,7 +4934,7 @@
      "under": {
       "author": 0,
       "gold": 0.11,
-      "silver": 0.33,
+      "silver": 0.29,
       "bronze": 0.41
      },
      "curve": [
@@ -5048,7 +5048,7 @@
      "under": {
       "author": 0,
       "gold": 0.11,
-      "silver": 0.34,
+      "silver": 0.27,
       "bronze": 0.35
      },
      "curve": [
@@ -5162,8 +5162,8 @@
      "under": {
       "author": 0,
       "gold": 0.11,
-      "silver": 0.34,
-      "bronze": 0.34
+      "silver": 0.25,
+      "bronze": 0.3
      },
      "curve": [
       [
@@ -5271,8 +5271,8 @@
      "under": {
       "author": 0.15,
       "gold": 0.17,
-      "silver": 0.28,
-      "bronze": 0.29
+      "silver": 0.25,
+      "bronze": 0.27
      },
      "curve": [
       [
@@ -5380,8 +5380,8 @@
      "under": {
       "author": 0.16,
       "gold": 0.17,
-      "silver": 0.29,
-      "bronze": 0.3
+      "silver": 0.26,
+      "bronze": 0.27
      },
      "curve": [
       [
