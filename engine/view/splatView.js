@@ -17,8 +17,8 @@ export function makeSplatView(group) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V = new THREE.Vector3(), Sc = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1); let rev = -1;
   return {
     sync(S) { if (!S) { drops.count = 0; stains.count = 0; return; }
-      const D = S.drops; drops.count = D.length; for (let i = 0; i < D.length; i++) { const d = D[i], sp = Math.hypot(d.vx, d.vy, d.vz), st = 1 + Math.min(1.2, sp / 260); /* a flying drop is drawn out along its path */
-        V.set(d.vx, d.vy, d.vz).multiplyScalar(1 / (sp || 1)); Q.setFromUnitVectors(Y, V); Sc.set(d.r, d.r * st, d.r); M.compose(V.set(d.x, d.y, d.z), Q, Sc); drops.setMatrixAt(i, M); drops.setColorAt(i, d.wet ? water : mud); }
+      const D = S.drops; drops.count = D.length; for (let i = 0; i < D.length; i++) { const d = D[i], sp = Math.hypot(d.vx, d.vy, d.vz), st = 1 + Math.min(2.6, sp / 110); /* a flying drop is drawn out along its path */
+        V.set(d.vx, d.vy, d.vz).multiplyScalar(1 / (sp || 1)); Q.setFromUnitVectors(Y, V); Sc.set(d.r * 0.85, d.r * st, d.r * 0.85); M.compose(V.set(d.x, d.y, d.z), Q, Sc); drops.setMatrixAt(i, M); drops.setColorAt(i, d.wet ? water : mud); }
       if (D.length) { drops.instanceMatrix.needsUpdate = true; if (drops.instanceColor) drops.instanceColor.needsUpdate = true; }
       if (S.rev !== rev) { rev = S.rev; const T = S.stains; stains.count = T.length; for (let i = 0; i < T.length; i++) { const [x, y, z, ax, r, rot, asp] = T[i]; Q.setFromAxisAngle(Y, rot);
           if (ax === 1 || ax === -1) { Q2.setFromAxisAngle(Z, ax > 0 ? -Math.PI / 2 : Math.PI / 2); Q.premultiply(Q2); } else if (ax === 2 || ax === -2) { Q2.setFromAxisAngle(X, ax > 0 ? Math.PI / 2 : -Math.PI / 2); Q.premultiply(Q2); }

@@ -5,7 +5,7 @@
 // the try. A drop that lands in the mud is gone (mud on mud), one that falls in a hole too. Water drops leave nothing.
 // The fall is slowed (G below) so that a splash a few millimetres high can be seen from straight above; everything else
 // is plain ballistics. Its dice are its own, so a run repeats. The picture is view/splatView.js: it draws `drops` and `stains`.
-export const NDROP = 72, NSTAIN = 140;
+export const NDROP = 180, NSTAIN = 140;
 const G = 2000; // mm/s2: a fifth of the real pull, so a drop stays in the air long enough to be seen
 
 export function makeSplat(board) {
@@ -18,10 +18,10 @@ export function makeSplat(board) {
   // 60 times a second: the tail behind a fast ball in the mud. coat: how much mud the ball carries (0..1)
   S.spray = (ball, coat, dt) => { const L = board.loose; if (!L || !ball.contact || ball.hole) return; const sp = Math.hypot(ball.v.x, ball.v.z); if (sp < 30) return; /* in mud the ball tops out near 110 mm/s at full lean: the tail starts at a brisk roll */
     const wet = L.puddle(ball.p.x, ball.p.z) > 0.5 || (board.water && board.water.depth(ball.p.x, ball.p.z) > 0.6), mud = L.kindAt(ball.p.x, ball.p.z) === 'mud'; if (!mud && !wet) return;
-    S.n += dt * (sp - 30) / (wet ? 1.1 : 2); /* at 70 mm/s about 20 drops a second in mud, 40 at full speed; twice that through water */
+    S.n += dt * (sp - 30) / (wet ? 0.5 : 0.8); /* at 70 mm/s about 50 drops a second in mud, 100 at full speed (Mac 0221: 3-5 drops alive read as grit); twice that through water */
     const dx = ball.v.x / sp, dz = ball.v.z / sp, y0 = ball.p.y - ball.r * 0.7;
     while (S.n >= 1) { S.n -= 1; const side = (rnd() - 0.5) * 2, back = 20 + 70 * rnd() + sp * 0.3, up = 110 + 190 * rnd() * (0.5 + sp / 220), out = 40 + 100 * rnd();
-      drop(ball.p.x - dx * ball.r * 0.7 - dz * side * ball.r * 0.5, y0, ball.p.z - dz * ball.r * 0.7 + dx * side * ball.r * 0.5, -dx * back - dz * side * out, up, -dz * back + dx * side * out, (wet ? 0.25 : 0.3) + 0.5 * rnd() * (0.5 + coat), wet && rnd() < 0.7); } };
+      drop(ball.p.x - dx * ball.r * 0.7 - dz * side * ball.r * 0.5, y0, ball.p.z - dz * ball.r * 0.7 + dx * side * ball.r * 0.5, -dx * back - dz * side * out, up, -dz * back + dx * side * out, (wet ? 0.45 : 0.55) + 0.9 * rnd() * rnd() * (0.6 + coat), wet && rnd() < 0.7); } };
 
   // a wall knock: e = the run's 'hit' event (x, y, z, speed, nx, nz: the wall's normal toward the ball)
   S.hit = (e, ball, coat) => { if (e.speed < 35 || coat < 0.08) return 0; const k = Math.min(1, (e.speed - 35) / 110) * Math.min(1, coat * 2.2), tx = -e.nz, tz = e.nx, ax = Math.abs(e.nx) > Math.abs(e.nz) ? (e.nx > 0 ? 1 : -1) : (e.nz > 0 ? 2 : -2);
