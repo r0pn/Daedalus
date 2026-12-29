@@ -14,7 +14,7 @@ const lin = (a, b) => (L) => a + (b - a) * (L - 1) / 22, geo = (a, b) => (L) => 
 export const RUNS = {
   1: { key: 'r1', name: 'Wood', acts: [1, 6, 12, 18], balls: [6, 6, 6, 6], ratio: 2.5, holeK: 0.625, time: lin(1, 7), first: (L) => 0.97 - 0.45 * (L - 1) / 22, centre: true, carry: true, wallShare: [1, 1, 1, 0.8],
     seq: ' .TTHTHTHTHTHTHTHTHHTHTH', kinds: { 4: 'over', 6: 'inside', 8: 'lane', 10: 'gate', 12: 'over', 14: 'side', 16: 'finish', 18: 'any', 19: 'gate', 21: 'any', 23: 'lane' } },
-  2: { key: 'r2', name: 'Smaller ball', acts: [1, 6, 12, 18], balls: [8, 5.6, 3.8, 2.4], ratio: 2.4, holeK: 0.5625, time: geo(3, 33), first: (L) => 0.92 - 0.5 * (L - 1) / 22, carry: true, wallShare: [1, 1, 1, 1],
+  2: { key: 'r2', name: 'Smaller ball', acts: [1, 6, 12, 18], balls: [6, 4.4, 3.1, 2.2], ratio: 2.4, holeK: 0.5625, time: geo(3, 33), many: true, first: (L) => 0.92 - 0.5 * (L - 1) / 22, carry: true, wallShare: [1, 1, 1, 1],
     seq: ' .THTHTHTHTHTHTHTHTHTHTH', kinds: {} },
   3: { key: 'r3', name: 'Weather (bare wood for now)', acts: [1, 6, 11, 16, 21], balls: [5, 5, 5, 5, 5], ratio: 2.8, holeK: 0.5625, time: lin(2.5, 9), first: (L) => 0.9 - 0.3 * (L - 1) / 22 - 0.04 * ((L - 1) % 5), carry: false, wallShare: [1, 1, 1, 1, 1], grounds: ['Mud', 'Sand', 'Ice', 'Snow', 'Mixed'],
     seq: ' .THTH.TTTT.THTH.THTH.TH', kinds: {} }, // sand boards count a filled hole as a turn: the sand act adds turns only
@@ -32,6 +32,7 @@ function makeAct(r, a) { const R = RUNS[r], L0 = R.acts[a], L1 = (R.acts[a + 1] 
     const f1 = R.first(L); // the share of players who should finish this level on their first try: the difficulty the generator steers to
     if (L === L0) { if (!(r === 1 && L === 1)) { fill(S, tgt * R.wallShare[a]); what = 'fresh board'; } // a fresh board, walled up to this level's time
       if (R.carry) { let n = 0; for (let q = 2; q <= L; q++) if (R.seq[q] === 'H') n++; for (let k = 0; k < n; k++) addHole(S, k === n - 1 && R.kinds[L] ? R.kinds[L] : 'any', 1 - (1 - f1) * (k + 1) / n, { pass: passOf(L) }); } }
+    else if (want === 'T' && R.many && S.A.t < tgt * 0.85) { const w0 = S.turns; fill(S, tgt * R.wallShare[a]); if (S.turns > w0) what = S.turns - w0 > 1 ? (S.turns - w0) + ' turns' : 'turn'; else if (addHole(S, 'any', f1, { pass: passOf(L) })) what = 'hole (no turn fitted)'; } // run 2's time climbs faster than one wall a level can follow (3 to 33 s): a turn level adds as many walls as the time asks
     else if (want === 'T') { if (addTurn(S, tgt * R.wallShare[a], { want: f1 })) what = 'turn'; else if (addHole(S, 'any', f1, { pass: passOf(L) })) what = 'hole (no turn fitted)'; }
     else if (want === 'H') { if (addHole(S, R.kinds[L] || 'any', f1, { pass: passOf(L) })) what = 'hole'; else if (addTurn(S, tgt * R.wallShare[a], { want: f1 })) what = 'turn (no hole fitted)'; }
     save(L, what); } }
