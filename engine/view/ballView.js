@@ -76,7 +76,7 @@ patch(ballMat, 'ball', bU, '', { head: 'uniform vec4 uDn[' + NDN + ']; uniform v
     float vn(vec3 p){ return sin(p.x * 1.7 + sin(p.y * 2.3)) * sin(p.z * 1.9 + sin(p.x * 1.3)) * .5 + .5; }
     float dentR(vec3 n){ float acc = 0.; for (int i = 0; i < ${NDN}; i++) { float h = uDn[i].w; if (h > 0.) { vec3 d = uDn[i].xyz, t3 = uDn2[i].xyz; float tl = length(t3); vec3 ns = tl > .01 ? normalize(n - t3 / tl * dot(n, t3 / tl) * tl) : n; /* a gouge: the same cut drawn out along t (an edge met the ball, not a flat wall) */ float c = dot(ns, d), rr = 0.;
         if (uDn2[i].w < .5) { float lim = 1. - h * (1. + .3 * (vn(n * 5. + d * 3.) - .5)); if (c > lim) { float e = 1. - lim / c; rr = e * e / (e + .25 * h); } }
-        else { float a = .42 + .9 * h, th = acos(clamp(c, -1., 1.)); if (th < a) { float q = 1. - th * th / (a * a); rr = h * q * q * (1. + .25 * (vn(n * 6.) - .5)); } }
+        else { bool dw = uDn2[i].w > 1.5; /* kind 2 (trial, pictures only): the dimple a round dowel leaves: small, deep, a clean bowl, drawn out along the dowel by t */ float a = dw ? .2 + 1.6 * h : .42 + .9 * h, th = acos(clamp(c, -1., 1.)); if (th < a) { float q = 1. - th * th / (a * a); rr = h * (dw ? .75 * q * q : q * q * (1. + .25 * (vn(n * 6.) - .5))); } }
         float r3 = rr * rr * rr; acc += r3 * r3; } } return 1. - pow(acc, 1. / 6.); }`,
   vnormal: `vec3 gn0 = normalize(position); float dR = dentR(gn0);
     if (dR < 1. || dentR(normalize(gn0 + vec3(.03, .02, -.025))) < 1.) { vec3 t1 = normalize(cross(gn0, abs(gn0.y) < .9 ? vec3(0., 1., 0.) : vec3(1., 0., 0.))), t2 = cross(gn0, t1);
