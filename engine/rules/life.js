@@ -6,12 +6,17 @@
 // a run. Picture only so far: the roll is not changed by dents (as in the frozen game). Its dice are its own.
 const NDN = 16, r3 = (a) => a.map((v) => +v.toFixed(3));
 
+// What the ball carries, as a shape: how far the stuck snow, mud or sand stands out from the bronze at each place on its
+// skin. The lumps are fixed to the ball (they turn with it), thicker the more it carries. The ground's rut is cut with this
+// (matter/loose.js O.lump), so a snowball leaves a wider, lumpier track whose pattern comes round once a turn.
+export function lumpFn(life, ball) { const C = life.coat, H = 1.3 * C[0] + 0.8 * C[1] + 0.25 * C[2]; if (H < 0.04) return null; const q = ball.q;
+  return (dx, dz, d2, RB) => { const d = toLocal(q, dx, -Math.sqrt(RB * RB - d2), dz), a = d[0] * 2.7, b = d[1] * 2.7, c = d[2] * 2.7, n = 0.5 + 0.5 * Math.sin(a * 2.3 + 1.3 * Math.sin(b * 1.9 + 2)) * Math.sin(c * 2.1 + 1.7 * Math.sin(a * 1.7 + 5)); return H * (0.25 + Math.max(0, (n - 0.4) / 0.6)); }; }
 export function makeLife(seed = 7) {
   return { dents: [], sc: [], coat: [0, 0, 0, 0] /* snow, mud, sand, wet */, frost: 0, age: [0, 0, 0] /* tarnish, verdigris, water marks */, stamps: [], sheds: [], acc: [0, 0, 0], accN: 0, rev: 0, redo: false, seed };
 }
 const rnd = (life) => (life.seed = (life.seed * 16807) % 2147483647) / 2147483647;
 // a direction in the room, as the ball's own skin sees it
-function toLocal(q, x, y, z) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3];
+export function toLocal(q, x, y, z) { const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const qx = -q[0], qy = -q[1], qz = -q[2], qw = q[3];
   const ix = qw * x + qy * z - qz * y, iy = qw * y + qz * x - qx * z, iz = qw * z + qx * y - qy * x, iw = -qx * x - qy * y - qz * z;
   return [ix * qw + iw * -qx + iy * -qz - iz * -qy, iy * qw + iw * -qy + iz * -qx - ix * -qz, iz * qw + iw * -qz + ix * -qy - iy * -qx]; }
 function perp(d, w) { const k = d[0] * w[0] + d[1] * w[1] + d[2] * w[2]; const x = w[0] - d[0] * k, y = w[1] - d[1] * k, z = w[2] - d[2] * k, l = Math.hypot(x, y, z); if (l < 1e-4) return perp(d, [d[1], d[2], d[0] + 0.5]); return [x / l, y / l, z / l]; }

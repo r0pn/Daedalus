@@ -9,7 +9,7 @@ function makeSheet(W, H) {
   const FL = new Float32Array(N), FR = new Float32Array(N), FU = new Float32Array(N), FD = new Float32Array(N);
   const tx = new Uint8Array(N * 4), tex = { needsUpdate: false }; /* the picture's small texture is made by the view from tx */ /* r depth, g damp, b/a flow speed x/z (Dec 25: the surface shader moves its ripples with the water) */
   tex.needsUpdate = true;
-  const O = { on: false, NX, NZ, N, D, B, tex, tdata: tx, X: (i) => X(i), Z: (j) => Z(j), gx: 0, gz: 0, rain: 0, vol: 0, spills: [], hold: .5 }; const HI = new Int16Array(N);
+  const O = { on: false, NX, NZ, N, D, B, tex, tdata: tx, X: (i) => X(i), Z: (j) => Z(j), gx: 0, gz: 0, rain: 0, vol: 0, spills: [], hold: .35 }; const HI = new Int16Array(N);
   const X = (i) => (i + .5) * cx - W / 2, Z = (j) => (j + .5) * cz - H / 2;
   // M: 0 water, 1 wall or hole (blocked), 3 a hole's rim (spills slowly)
   O.setup = (on, hAt, walls, holes, zones, opt = {}) => { O.on = on; D.fill(0); Wt.fill(0); FL.fill(0); FR.fill(0); FU.fill(0); FD.fill(0); tx.fill(0); for (let n = 0; n < N; n++) { tx[n * 4 + 2] = tx[n * 4 + 3] = 128; } tex.needsUpdate = true; if (!on) return;
@@ -37,13 +37,13 @@ function makeSheet(W, H) {
         const s = l + r + u + d; if (s > D[n] * .25) { const k = D[n] * .25 / s; l *= k; r *= k; u *= k; d *= k; } FL[n] = l; FR[n] = r; FU[n] = u; FD[n] = d; }
       for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; if (M[n] === 1) continue;
         const inn = FR[n - 1] + FL[n + 1] + FD[n - NX] + FU[n + NX]; let dd = D[n] + inn - (FL[n] + FR[n] + FU[n] + FD[n]);
-        if (M[n] === 3) { if (O.hold <= 0) dd *= .998; else if (dd > O.hold) { const t = (dd - O.hold) * .04; dd -= t; if (t > .0006 && O.spills.length < 40) O.spills.push(X(i), Z(j), t, HI[n]); } } /* robert Dec 27: "water should do its stuff with surface tension at the edge of the hole, rounding up, and if pushed, should fall in hole lightly": a rim cell holds its water as a bulging lip (capillary length of water ~2.7 mm, so a film under ~half a mm never tips over a sharp edge); only what is pushed above that spills, a little at a time, and each spill is reported so the picture can drop it. hold = 0: the old slow leak */ D[n] = dd; }
+        if (M[n] === 3) { if (O.hold <= 0) dd *= .998; else if (dd > O.hold) { const t = (dd - O.hold) * .22; /* robert Dec 29: 'water should actually fall in the hole like a drain and that reduces the volume in the maze': what stands above the lip now goes five times as fast (.04 before) */ dd -= t; if (t > .0006 && O.spills.length < 40) O.spills.push(X(i), Z(j), t, HI[n]); } } /* robert Dec 27: "water should do its stuff with surface tension at the edge of the hole, rounding up, and if pushed, should fall in hole lightly": a rim cell holds its water as a bulging lip (capillary length of water ~2.7 mm, so a film under ~half a mm never tips over a sharp edge); only what is pushed above that spills, a little at a time, and each spill is reported so the picture can drop it. hold = 0: the old slow leak */ D[n] = dd; }
       for (let j = 1, sz; j < NZ - 1; j++) { sz = gz * Z(j); for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; E[n] = B[n] + D[n] - gx * X(i) - sz; } } }
     let v = 0; for (let n = 0; n < N; n++) { if (M[n] === 1) continue; if (rainAdd) D[n] += rainAdd; D[n] = Math.max(0, D[n] - dt * 0.0006); /* a thin film evaporates */ v += D[n];
       const wet = Math.min(1, D[n] / 0.25); Wt[n] = Math.max(wet, Wt[n] - dt / 25); }
     O.vol = v;
     const vk = cx / h * 1.5; /* flux per substep -> mm/s, then x1.5 per byte step (about +-85 mm/s) */
-    for (let n = 0; n < N; n++) { const q = n * 4; tx[q] = Math.min(255, D[n] * 110); tx[q + 1] = Wt[n] * 255; let vx = 0, vz = 0;
+    for (let n = 0; n < N; n++) { const q = n * 4; tx[q] = Math.min(255, 255 * Math.sqrt(D[n] / 8)); /* depth as a square root, 0-8 mm: it was linear to 2.3 mm, so water piled 5 mm deep in a corner was drawn as thick as a 2.3 mm sheet (robert Dec 29: 'currently it doesn't change its thickness') and a thin film had 24 steps; the view squares it back */ tx[q + 1] = Wt[n] * 255; let vx = 0, vz = 0;
       if (M[n] !== 1 && D[n] > .02) { const dd = Math.max(D[n], .08); vx = ((FR[n] - FL[n]) + (n > 0 ? FR[n - 1] : 0) - (n + 1 < N ? FL[n + 1] : 0)) * .5 / dd * vk; vz = ((FD[n] - FU[n]) + (n >= NX ? FD[n - NX] : 0) - (n + NX < N ? FU[n + NX] : 0)) * .5 / dd * vk; }
       tx[q + 2] = Math.max(0, Math.min(255, 128 + vx)); tx[q + 3] = Math.max(0, Math.min(255, 128 + vz)); }
     for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; if (M[n] !== 1) continue; let m = 0; for (const k of [n - 1, n + 1, n - NX, n + NX]) if (M[k] !== 1) m = Math.max(m, tx[k * 4]); tx[n * 4] = m; } /* walls and holes: the depth of the water touching them, so the sheet meets a wall face, not a 1 mm stair */

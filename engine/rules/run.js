@@ -5,7 +5,7 @@ import { makeBoard } from '../core/board.js';
 import { makeBall, stepBall } from '../core/ball.js';
 import { makeLoose } from '../matter/loose.js';
 import { makeWater } from '../matter/water.js';
-import { lifeStep } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSpray } from '../matter/spray.js';
+import { lifeStep, lumpFn } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSpray } from '../matter/spray.js';
 import { WEATHER } from '../matter/weather.js';
 
 export const STEP = 1 / 240;                      // seconds per physics step
@@ -40,7 +40,7 @@ export function tick(run, tx, tz) {
   const pull = run.ball.r / 5.6; /* a smaller ball is pulled more gently by the same tilt, in step with its size, so a small ball on a small maze asks the same of the hand as the standard ball on a standard one (robert Dec 27: yes to gentler) */
   stepBall(run.ball, run.board, { x: G * sx * pull, y: -G * cy, z: G * sz * pull }, STEP, run.events);
   const A = run.board.water; if (A && run.n % 4 === 3) { A.step(4 * STEP, sx / cy, sz / cy, run.ball, run.t); } // water flows at 60 a second
-  const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) L.press(run.ball); if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
+  const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) { L.lump = run.life ? lumpFn(run.life, run.ball) : null; L.press(run.ball); } if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
   for (let n = n0; n < run.events.length; n++) { const e = run.events[n]; if (e.kind === 'rim') run.board.rims.wear(e.hole, e.sector, e.speed); /* leaning on a hole's edge rounds it there */ if (e.kind !== 'hit') continue; if (e.speed > 110) run.board.marks.add(e.x, Math.min(run.board.wallH - 1, e.y), e.z, Math.min(1, (e.speed - 110) / 450)); if (run.board.caps) run.board.caps.hit(e.x, e.z, e.speed, e.nx, e.nz); { const lost = run.board.spray.hit(e, run.ball, run.life); if (run.life) run.life.coat[1] *= 1 - lost; } } /* a knock throws off what the ball carries; a muddy ball leaves some of its mud on the wall */ // a hard knock bruises the wall and shakes the snow off it
   if (run.n % 4 === 2) { const Y = run.board.spray; Y.spray(run.ball, run.life, 4 * STEP); if (run.board.caps) Y.caps(run.board.caps, 4 * STEP); Y.step(4 * STEP, run.ball); } // what the ball throws up (mud, water, sand, snow) flies and lands at 60 a second
   if (run.board.caps && run.n % 4 === 1) run.board.caps.step(4 * STEP, sx, sz, run.ball, L, run.life); // snow on the walls lets go, slides and drops at 60 a second
