@@ -10,7 +10,7 @@ const NDN = 16, r3 = (a) => a.map((v) => +v.toFixed(3));
 // skin. The lumps are fixed to the ball (they turn with it), thicker the more it carries. The ground's rut is cut with this
 // (matter/loose.js O.lump), so a snowball leaves a wider, lumpier track whose pattern comes round once a turn.
 export function lumpFn(life, ball) { const C = life.coat, H = Math.min(1.5, 12 * C[0]) + Math.min(1.1, 2.5 * C[1]) + Math.min(0.4, 6 * C[2]); /* Mac on 1413: a ball that looks half white carries coat 0.07, so the first scale (1.3 mm at coat 1) cut nothing */ if (H < 0.04) return null; const q = ball.q;
-  return (dx, dz, d2, RB) => { const d = toLocal(q, dx, -Math.sqrt(RB * RB - d2), dz), a = d[0] * 2.7, b = d[1] * 2.7, c = d[2] * 2.7, n = 0.5 + 0.5 * Math.sin(a * 2.3 + 1.3 * Math.sin(b * 1.9 + 2)) * Math.sin(c * 2.1 + 1.7 * Math.sin(a * 1.7 + 5)); return H * (0.25 + Math.max(0, (n - 0.4) / 0.6)); }; }
+  return (dx, dz, d2, RB) => { const d = toLocal(q, dx, -Math.sqrt(RB * RB - d2), dz), a = d[0] * 5.5, b = d[1] * 5.5, c = d[2] * 5.5, n = 0.5 + 0.5 * Math.sin(a * 2.3 + 1.3 * Math.sin(b * 1.9 + 2)) * Math.sin(c * 2.1 + 1.7 * Math.sin(a * 1.7 + 5)); return H * 1.5 * Math.min(1, Math.max(0, (n - 0.6) / 0.3)); }; } /* lumps about 4 mm across, so the track's edge scallops every centimetre or so (Mac on 1455: with lumps 10 mm across there was one soft bump in a whole lane) */
 export function makeLife(seed = 7) {
   return { dents: [], sc: [], coat: [0, 0, 0, 0] /* snow, mud, sand, wet */, frost: 0, age: [0, 0, 0] /* tarnish, verdigris, water marks */, stamps: [], sheds: [], acc: [0, 0, 0], accN: 0, rev: 0, redo: false, seed };
 }
