@@ -1,604 +1,827 @@
 {
- "made": "2026-12-28T07:36:07.056Z",
+ "made": "2026-12-29T02:59:02.140Z",
  "ratio": 2.4,
  "levels": [
   {
    "id": "set-b-1",
-   "ballMm": 10.81,
-   "laneMm": 25.94,
-   "wallMm": 2.9,
-   "grid": "2 x 5",
-   "cellsUsed": "10 of 10",
-   "turns": 8,
+   "ballMm": 8.98,
+   "laneMm": 21.55,
+   "wallMm": 2.4,
+   "grid": "2 x 6",
+   "cellsUsed": "12 of 12",
+   "turns": 10,
+   "shape": {
+    "long": 0,
+    "hair": 9
+   },
    "holes": 0,
    "holesWanted": 0,
-   "pockets": 0,
-   "cornerHoles": 0,
-   "lineMm": 167,
-   "author": 2.16,
-   "ballsPerSecond": 7.18,
+   "holeKinds": {},
+   "easedForHand": 0,
+   "lineMm": 172,
+   "author": 2.66,
+   "ballsPerSecond": 7.22,
    "medals": {
-    "gold": 2.7,
-    "silver": 3.51,
-    "bronze": 5.26,
-    "author": 2.16
+    "gold": 2.87,
+    "silver": 3.73,
+    "bronze": 8.55,
+    "author": 2.66
    },
-   "expertClean": 2.44,
+   "handClean": {
+    "t": 2.69,
+    "rate": 1
+   },
    "formatCheck": "ok",
-   "ms": 2858,
-   "handGold": 2.44
+   "ms": 3272
   },
   {
    "id": "set-b-2",
-   "ballMm": 8.98,
-   "laneMm": 21.55,
-   "wallMm": 2.4,
-   "grid": "2 x 6",
-   "cellsUsed": "12 of 12",
-   "turns": 10,
-   "holes": 1,
-   "holesWanted": 1,
-   "pockets": 0,
-   "cornerHoles": 1,
-   "lineMm": 172,
-   "author": 3.06,
-   "ballsPerSecond": 6.28,
-   "medals": {
-    "gold": 3.83,
-    "silver": 4.98,
-    "bronze": 7.47,
-    "author": 3.06
-   },
-   "expertClean": 5.64,
-   "formatCheck": "ok",
-   "ms": 3627,
-   "handGold": 5.64
-  },
-  {
-   "id": "set-b-3",
-   "ballMm": 8.98,
-   "laneMm": 21.55,
-   "wallMm": 2.4,
-   "grid": "2 x 6",
-   "cellsUsed": "12 of 12",
-   "turns": 10,
-   "holes": 2,
-   "holesWanted": 2,
-   "pockets": 0,
-   "cornerHoles": 2,
-   "lineMm": 172,
-   "author": 3.06,
-   "ballsPerSecond": 6.28,
-   "medals": {
-    "gold": 3.83,
-    "silver": 4.98,
-    "bronze": 7.47,
-    "author": 3.06
-   },
-   "expertClean": 5.64,
-   "formatCheck": "ok",
-   "ms": 4401,
-   "handGold": 5.64
-  },
-  {
-   "id": "set-b-4",
    "ballMm": 7.68,
    "laneMm": 18.42,
    "wallMm": 2.06,
    "grid": "2 x 7",
    "cellsUsed": "14 of 14",
    "turns": 12,
-   "holes": 3,
-   "holesWanted": 3,
-   "pockets": 0,
-   "cornerHoles": 3,
+   "shape": {
+    "long": 0,
+    "hair": 11
+   },
+   "holes": 1,
+   "holesWanted": 1,
+   "holeKinds": {
+    "over": 1
+   },
+   "easedForHand": 0,
    "lineMm": 177,
-   "author": 3.74,
-   "ballsPerSecond": 6.17,
+   "author": 3.01,
+   "ballsPerSecond": 7.67,
    "medals": {
-    "gold": 4.68,
-    "silver": 6.08,
-    "bronze": 9.12,
-    "author": 3.74
+    "gold": 3.49,
+    "silver": 4.53,
+    "bronze": 9.69,
+    "author": 3.01
    },
-   "expertClean": 8.9,
+   "handClean": {
+    "t": 3.49,
+    "rate": 1
+   },
    "formatCheck": "ok",
-   "ms": 5590,
-   "handGold": 8.9
+   "ms": 4268
   },
   {
-   "id": "set-b-5",
+   "id": "set-b-3",
    "ballMm": 7.68,
    "laneMm": 20.17,
    "wallMm": 2.25,
    "grid": "3 x 5",
    "cellsUsed": "15 of 15",
    "turns": 9,
-   "holes": 4,
-   "holesWanted": 4,
-   "pockets": 0,
-   "cornerHoles": 4,
-   "lineMm": 262,
-   "author": 4.62,
-   "ballsPerSecond": 7.38,
-   "medals": {
-    "gold": 5.78,
-    "silver": 7.51,
-    "bronze": 11.27,
-    "author": 4.62
+   "shape": {
+    "long": 1,
+    "hair": 6
    },
-   "expertClean": 9.29,
+   "holes": 2,
+   "holesWanted": 2,
+   "holeKinds": {
+    "over": 1,
+    "wide": 1
+   },
+   "easedForHand": 0,
+   "lineMm": 239,
+   "author": 3.32,
+   "ballsPerSecond": 9.38,
+   "medals": {
+    "gold": 3.62,
+    "silver": 4.7,
+    "bronze": 7.05,
+    "author": 3.32
+   },
+   "handClean": {
+    "t": 3.62,
+    "rate": 1
+   },
    "formatCheck": "ok",
-   "ms": 6958,
-   "handGold": 9.29
+   "ms": 5593
   },
   {
-   "id": "set-b-6",
-   "ballMm": 7.68,
-   "laneMm": 20.17,
-   "wallMm": 2.25,
-   "grid": "3 x 5",
-   "cellsUsed": "15 of 15",
-   "turns": 9,
-   "holes": 5,
-   "holesWanted": 5,
-   "pockets": 0,
-   "cornerHoles": 5,
-   "lineMm": 240,
-   "author": 4.1,
-   "ballsPerSecond": 7.65,
-   "medals": {
-    "gold": 5.13,
-    "silver": 6.67,
-    "bronze": 10,
-    "author": 4.1
-   },
-   "expertClean": 9.55,
-   "formatCheck": "ok",
-   "ms": 8453,
-   "handGold": 9.55
-  },
-  {
-   "id": "set-b-7",
+   "id": "set-b-4",
    "ballMm": 7.68,
    "laneMm": 20.17,
    "wallMm": 2.25,
    "grid": "3 x 6",
    "cellsUsed": "18 of 18",
    "turns": 11,
-   "holes": 6,
-   "holesWanted": 6,
-   "pockets": 0,
-   "cornerHoles": 6,
-   "lineMm": 283,
-   "author": 5.29,
-   "ballsPerSecond": 6.97,
-   "medals": {
-    "gold": 6.61,
-    "silver": 8.59,
-    "bronze": 12.88,
-    "author": 5.29
+   "shape": {
+    "long": 1,
+    "hair": 9
    },
-   "expertClean": 10.49,
+   "holes": 3,
+   "holesWanted": 3,
+   "holeKinds": {
+    "over": 1,
+    "wide": 1,
+    "outer": 1
+   },
+   "easedForHand": 0,
+   "lineMm": 282,
+   "author": 3.71,
+   "ballsPerSecond": 9.92,
+   "medals": {
+    "gold": 4.74,
+    "silver": 6.16,
+    "bronze": 11.21,
+    "author": 3.71
+   },
+   "handClean": {
+    "t": 4.74,
+    "rate": 0.75
+   },
    "formatCheck": "ok",
-   "ms": 11743,
-   "handGold": 10.49
+   "ms": 11536
   },
   {
-   "id": "set-b-8",
+   "id": "set-b-5",
    "ballMm": 7.68,
    "laneMm": 18.42,
    "wallMm": 2.06,
    "grid": "3 x 7",
    "cellsUsed": "21 of 21",
    "turns": 13,
-   "holes": 7,
-   "holesWanted": 7,
-   "pockets": 0,
-   "cornerHoles": 7,
-   "lineMm": 299,
-   "author": 6.12,
-   "ballsPerSecond": 6.38,
-   "medals": {
-    "gold": 7.65,
-    "silver": 9.95,
-    "bronze": 14.92,
-    "author": 6.12
+   "shape": {
+    "long": 2,
+    "hair": 9
    },
-   "expertClean": 15.99,
+   "holes": 4,
+   "holesWanted": 4,
+   "holeKinds": {
+    "over": 1,
+    "wide": 1,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 300,
+   "author": 4.98,
+   "ballsPerSecond": 7.86,
+   "medals": {
+    "gold": 5.38,
+    "silver": 6.99,
+    "bronze": 10.49,
+    "author": 4.98
+   },
+   "handClean": {
+    "t": 4.81,
+    "rate": 0.75
+   },
    "formatCheck": "ok",
-   "ms": 15771,
-   "handGold": 15.99
+   "ms": 15319
   },
   {
-   "id": "set-b-9",
-   "ballMm": 7.68,
-   "laneMm": 18.42,
-   "wallMm": 2.06,
-   "grid": "3 x 7",
-   "cellsUsed": "21 of 21",
-   "turns": 13,
-   "holes": 8,
-   "holesWanted": 8,
-   "pockets": 0,
-   "cornerHoles": 8,
-   "lineMm": 294,
-   "author": 5.23,
-   "ballsPerSecond": 7.33,
-   "medals": {
-    "gold": 6.54,
-    "silver": 8.5,
-    "bronze": 12.75,
-    "author": 5.23
-   },
-   "expertClean": 10.92,
-   "formatCheck": "ok",
-   "ms": 12926,
-   "handGold": 10.92
-  },
-  {
-   "id": "set-b-10",
+   "id": "set-b-6",
    "ballMm": 6.7,
    "laneMm": 16.09,
    "wallMm": 1.8,
    "grid": "3 x 8",
    "cellsUsed": "24 of 24",
    "turns": 15,
-   "holes": 9,
-   "holesWanted": 9,
-   "pockets": 0,
-   "cornerHoles": 9,
-   "lineMm": 305,
-   "author": 6.67,
-   "ballsPerSecond": 6.82,
-   "medals": {
-    "gold": 8.34,
-    "silver": 10.84,
-    "bronze": 16.26,
-    "author": 6.67
+   "shape": {
+    "long": 3,
+    "hair": 11
    },
-   "expertClean": null,
+   "holes": 5,
+   "holesWanted": 5,
+   "holeKinds": {
+    "over": 2,
+    "wide": 2,
+    "outer": 1
+   },
+   "easedForHand": 0,
+   "lineMm": 306,
+   "author": 6.54,
+   "ballsPerSecond": 6.98,
+   "medals": {
+    "gold": 7.06,
+    "silver": 9.18,
+    "bronze": 13.77,
+    "author": 6.54
+   },
+   "handClean": {
+    "t": 5.54,
+    "rate": 0.25
+   },
    "formatCheck": "ok",
-   "ms": 23949,
-   "handGold": 8
+   "ms": 21948
   },
   {
-   "id": "set-b-11",
-   "ballMm": 6.25,
+   "id": "set-b-7",
+   "ballMm": 5.95,
+   "laneMm": 14.28,
+   "wallMm": 1.59,
+   "grid": "3 x 9",
+   "cellsUsed": "27 of 27",
+   "turns": 17,
+   "shape": {
+    "long": 3,
+    "hair": 12
+   },
+   "holes": 6,
+   "holesWanted": 6,
+   "holeKinds": {
+    "over": 2,
+    "wide": 2,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 310,
+   "author": 6.33,
+   "ballsPerSecond": 8.23,
+   "medals": {
+    "gold": 6.84,
+    "silver": 8.89,
+    "bronze": 13.33,
+    "author": 6.33
+   },
+   "handClean": {
+    "t": 6.27,
+    "rate": 0.25
+   },
+   "formatCheck": "ok",
+   "ms": 31886
+  },
+  {
+   "id": "set-b-8",
+   "ballMm": 5.95,
    "laneMm": 14.99,
    "wallMm": 1.67,
    "grid": "4 x 7",
    "cellsUsed": "28 of 28",
    "turns": 22,
-   "holes": 10,
-   "holesWanted": 10,
-   "pockets": 0,
-   "cornerHoles": 10,
-   "lineMm": 332,
-   "author": 8.3,
-   "ballsPerSecond": 6.4,
-   "medals": {
-    "gold": 10.38,
-    "silver": 13.49,
-    "bronze": 20.23,
-    "author": 8.3
+   "shape": {
+    "long": 1,
+    "hair": 19
    },
-   "expertClean": 21.6,
+   "holes": 7,
+   "holesWanted": 7,
+   "holeKinds": {
+    "over": 3,
+    "wide": 2,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 322,
+   "author": 6.86,
+   "ballsPerSecond": 7.9,
+   "medals": {
+    "gold": 7.54,
+    "silver": 9.8,
+    "bronze": 23.88,
+    "author": 6.86
+   },
+   "handClean": {
+    "t": 7.54,
+    "rate": 0.5
+   },
    "formatCheck": "ok",
-   "ms": 37296,
-   "handGold": 21.6
+   "ms": 38611
   },
   {
-   "id": "set-b-12",
-   "ballMm": 6.25,
-   "laneMm": 14.99,
-   "wallMm": 1.67,
-   "grid": "4 x 7",
-   "cellsUsed": "28 of 28",
-   "turns": 22,
-   "holes": 11,
-   "holesWanted": 11,
-   "pockets": 0,
-   "cornerHoles": 11,
-   "lineMm": 332,
-   "author": 8.3,
-   "ballsPerSecond": 6.4,
-   "medals": {
-    "gold": 10.38,
-    "silver": 13.49,
-    "bronze": 20.23,
-    "author": 8.3
-   },
-   "expertClean": 21.6,
-   "formatCheck": "ok",
-   "ms": 35408,
-   "handGold": 21.6
-  },
-  {
-   "id": "set-b-13",
-   "ballMm": 6.25,
+   "id": "set-b-9",
+   "ballMm": 5.95,
    "laneMm": 14.99,
    "wallMm": 1.67,
    "grid": "4 x 8",
    "cellsUsed": "32 of 32",
-   "turns": 26,
-   "holes": 12,
-   "holesWanted": 12,
-   "pockets": 0,
-   "cornerHoles": 12,
-   "lineMm": 349,
-   "author": 9.93,
-   "ballsPerSecond": 5.63,
-   "medals": {
-    "gold": 12.41,
-    "silver": 16.13,
-    "bronze": 24.2,
-    "author": 9.93
+   "turns": 25,
+   "shape": {
+    "long": 2,
+    "hair": 22
    },
-   "expertClean": 25.37,
+   "holes": 8,
+   "holesWanted": 8,
+   "holeKinds": {
+    "over": 3,
+    "wide": 3,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 351,
+   "author": 6.78,
+   "ballsPerSecond": 8.69,
+   "medals": {
+    "gold": 7.46,
+    "silver": 9.7,
+    "bronze": 20.96,
+    "author": 6.78
+   },
+   "handClean": {
+    "t": 7.46,
+    "rate": 0.5
+   },
    "formatCheck": "ok",
-   "ms": 41854,
-   "handGold": 25.37
+   "ms": 48664
   },
   {
-   "id": "set-b-14",
+   "id": "set-b-10",
    "ballMm": 5.95,
    "laneMm": 14.28,
    "wallMm": 1.59,
    "grid": "4 x 9",
-   "cellsUsed": "36 of 36",
-   "turns": 28,
-   "holes": 13,
-   "holesWanted": 13,
-   "pockets": 0,
-   "cornerHoles": 13,
-   "lineMm": 372,
-   "author": 10.7,
-   "ballsPerSecond": 5.84,
-   "medals": {
-    "gold": 13.38,
-    "silver": 17.39,
-    "bronze": 26.09,
-    "author": 10.7
+   "cellsUsed": "35 of 36",
+   "turns": 30,
+   "shape": {
+    "long": 1,
+    "hair": 28
    },
-   "expertClean": 22.09,
+   "holes": 9,
+   "holesWanted": 9,
+   "holeKinds": {
+    "over": 4,
+    "wide": 3,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 349,
+   "author": 7.44,
+   "ballsPerSecond": 7.89,
+   "medals": {
+    "gold": 8.04,
+    "silver": 10.45,
+    "bronze": 19.56,
+    "author": 7.44
+   },
+   "handClean": {
+    "t": 7.43,
+    "rate": 0.5
+   },
    "formatCheck": "ok",
-   "ms": 54208,
-   "handGold": 22.09
+   "ms": 62051
   },
   {
-   "id": "set-b-15",
+   "id": "set-b-11",
    "ballMm": 5.35,
    "laneMm": 12.84,
    "wallMm": 1.43,
    "grid": "4 x 10",
-   "cellsUsed": "39 of 40",
-   "turns": 32,
-   "holes": 14,
-   "holesWanted": 14,
-   "pockets": 0,
-   "cornerHoles": 14,
-   "lineMm": 368,
-   "author": 12.47,
-   "ballsPerSecond": 5.52,
-   "medals": {
-    "gold": 15.59,
-    "silver": 20.27,
-    "bronze": 30.41,
-    "author": 12.47
+   "cellsUsed": "40 of 40",
+   "turns": 30,
+   "shape": {
+    "long": 3,
+    "hair": 25
    },
-   "expertClean": 32.51,
+   "holes": 10,
+   "holesWanted": 10,
+   "holeKinds": {
+    "over": 4,
+    "wide": 4,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 393,
+   "author": 8.3,
+   "ballsPerSecond": 8.84,
+   "medals": {
+    "gold": 11.43,
+    "silver": 14.86,
+    "bronze": 34.03,
+    "author": 8.3
+   },
+   "handClean": {
+    "t": 11.43,
+    "rate": 0.5
+   },
    "formatCheck": "ok",
-   "ms": 27568,
-   "handGold": 32.51
+   "ms": 35162
   },
   {
-   "id": "set-b-16",
-   "ballMm": 4.97,
-   "laneMm": 11.93,
-   "wallMm": 1.33,
-   "grid": "5 x 9",
-   "cellsUsed": "45 of 45",
-   "turns": 33,
-   "holes": 15,
-   "holesWanted": 15,
-   "pockets": 0,
-   "cornerHoles": 15,
-   "lineMm": 426,
-   "author": 14.88,
-   "ballsPerSecond": 5.76,
-   "medals": {
-    "gold": 18.6,
-    "silver": 24.18,
-    "bronze": 36.27,
-    "author": 14.88
+   "id": "set-b-12",
+   "ballMm": 4.86,
+   "laneMm": 11.66,
+   "wallMm": 1.3,
+   "grid": "4 x 11",
+   "cellsUsed": "44 of 44",
+   "turns": 37,
+   "shape": {
+    "long": 1,
+    "hair": 33
    },
-   "expertClean": null,
+   "holes": 11,
+   "holesWanted": 11,
+   "holeKinds": {
+    "over": 5,
+    "wide": 4,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 382,
+   "author": 9.83,
+   "ballsPerSecond": 8,
+   "medals": {
+    "gold": 11.13,
+    "silver": 14.47,
+    "bronze": 21.7,
+    "author": 9.83
+   },
+   "handClean": {
+    "t": 11.13,
+    "rate": 0.25
+   },
    "formatCheck": "ok",
-   "ms": 16594,
-   "handGold": 17.86
+   "ms": 38322
   },
   {
-   "id": "set-b-17",
-   "ballMm": 4.97,
+   "id": "set-b-13",
+   "ballMm": 4.86,
    "laneMm": 11.93,
    "wallMm": 1.33,
    "grid": "5 x 10",
    "cellsUsed": "49 of 50",
-   "turns": 36,
-   "holes": 16,
-   "holesWanted": 16,
-   "pockets": 0,
-   "cornerHoles": 16,
-   "lineMm": 464,
-   "author": 15,
-   "ballsPerSecond": 6.23,
-   "medals": {
-    "gold": 18.75,
-    "silver": 24.38,
-    "bronze": 36.57,
-    "author": 15
+   "turns": 37,
+   "shape": {
+    "long": 4,
+    "hair": 31
    },
-   "expertClean": null,
+   "holes": 12,
+   "holesWanted": 12,
+   "holeKinds": {
+    "over": 5,
+    "wide": 4,
+    "outer": 3
+   },
+   "easedForHand": 0,
+   "lineMm": 454,
+   "author": 10.71,
+   "ballsPerSecond": 8.73,
+   "medals": {
+    "gold": 14,
+    "silver": 18.19,
+    "bronze": 27.29,
+    "author": 10.71
+   },
+   "handClean": {
+    "t": 14,
+    "rate": 1
+   },
    "formatCheck": "ok",
-   "ms": 20752,
-   "handGold": 18
+   "ms": 48909
   },
   {
-   "id": "set-b-18",
+   "id": "set-b-14",
    "ballMm": 4.86,
    "laneMm": 11.66,
    "wallMm": 1.3,
    "grid": "5 x 11",
-   "cellsUsed": "54 of 55",
+   "cellsUsed": "53 of 55",
    "turns": 39,
-   "holes": 17,
-   "holesWanted": 17,
-   "pockets": 0,
-   "cornerHoles": 17,
-   "lineMm": 473,
-   "author": 18.45,
-   "ballsPerSecond": 5.28,
-   "medals": {
-    "gold": 23.06,
-    "silver": 29.98,
-    "bronze": 44.97,
-    "author": 18.45
+   "shape": {
+    "long": 3,
+    "hair": 32
    },
-   "expertClean": null,
+   "holes": 13,
+   "holesWanted": 13,
+   "holeKinds": {
+    "over": 6,
+    "wide": 5,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 467,
+   "author": 11.53,
+   "ballsPerSecond": 8.34,
+   "medals": {
+    "gold": 14.75,
+    "silver": 19.18,
+    "bronze": 28.77,
+    "author": 11.53
+   },
+   "handClean": {
+    "t": 14.75,
+    "rate": 0.75
+   },
    "formatCheck": "ok",
-   "ms": 25746,
-   "handGold": 22.14
+   "ms": 30413
   },
   {
-   "id": "set-b-19",
+   "id": "set-b-15",
    "ballMm": 4.45,
    "laneMm": 10.68,
    "wallMm": 1.19,
    "grid": "5 x 12",
    "cellsUsed": "58 of 60",
-   "turns": 43,
-   "holes": 18,
-   "holesWanted": 18,
-   "pockets": 0,
-   "cornerHoles": 18,
-   "lineMm": 474,
-   "author": 19.5,
-   "ballsPerSecond": 5.46,
-   "medals": {
-    "gold": 24.38,
-    "silver": 31.69,
-    "bronze": 47.54,
-    "author": 19.5
+   "turns": 42,
+   "shape": {
+    "long": 4,
+    "hair": 34
    },
-   "expertClean": null,
+   "holes": 14,
+   "holesWanted": 14,
+   "holeKinds": {
+    "over": 7,
+    "wide": 5,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 475,
+   "author": 12.94,
+   "ballsPerSecond": 8.25,
+   "medals": {
+    "gold": 14.29,
+    "silver": 18.58,
+    "bronze": 27.87,
+    "author": 12.94
+   },
+   "handClean": {
+    "t": 14.29,
+    "rate": 0.75
+   },
    "formatCheck": "ok",
-   "ms": 30478,
-   "handGold": 23.4
+   "ms": 68881
   },
   {
-   "id": "set-b-20",
-   "ballMm": 4.11,
-   "laneMm": 9.85,
-   "wallMm": 1.1,
-   "grid": "5 x 13",
-   "cellsUsed": "62 of 65",
-   "turns": 44,
-   "holes": 19,
-   "holesWanted": 19,
-   "pockets": 0,
-   "cornerHoles": 19,
-   "lineMm": 485,
-   "author": 22.07,
-   "ballsPerSecond": 5.35,
-   "medals": {
-    "gold": 27.59,
-    "silver": 35.87,
-    "bronze": 53.8,
-    "author": 22.07
-   },
-   "expertClean": null,
-   "formatCheck": "ok",
-   "ms": 35572,
-   "handGold": 26.48
-  },
-  {
-   "id": "set-b-21",
-   "ballMm": 4.11,
+   "id": "set-b-16",
+   "ballMm": 4.13,
    "laneMm": 9.91,
    "wallMm": 1.11,
-   "grid": "6 x 12",
-   "cellsUsed": "70 of 72",
-   "turns": 54,
-   "holes": 20,
-   "holesWanted": 20,
-   "pockets": 0,
-   "cornerHoles": 20,
-   "lineMm": 536,
-   "author": 23.28,
-   "ballsPerSecond": 5.61,
-   "medals": {
-    "gold": 29.1,
-    "silver": 37.83,
-    "bronze": 56.74,
-    "author": 23.28
+   "grid": "6 x 11",
+   "cellsUsed": "61 of 66",
+   "turns": 50,
+   "shape": {
+    "long": 2,
+    "hair": 44
    },
-   "expertClean": null,
+   "holes": 15,
+   "holesWanted": 15,
+   "holeKinds": {
+    "over": 7,
+    "wide": 5,
+    "outer": 3
+   },
+   "easedForHand": 0,
+   "lineMm": 484,
+   "author": 13.12,
+   "ballsPerSecond": 8.94,
+   "medals": {
+    "gold": 14.79,
+    "silver": 19.23,
+    "bronze": 28.84,
+    "author": 13.12
+   },
+   "handClean": {
+    "t": 14.79,
+    "rate": 0.25
+   },
    "formatCheck": "ok",
-   "ms": 43788,
-   "handGold": 27.94
+   "ms": 101068
   },
   {
-   "id": "set-b-22",
+   "id": "set-b-17",
    "ballMm": 4.11,
    "laneMm": 9.85,
    "wallMm": 1.1,
    "grid": "6 x 13",
-   "cellsUsed": "74 of 78",
-   "turns": 61,
+   "cellsUsed": "73 of 78",
+   "turns": 50,
+   "shape": {
+    "long": 5,
+    "hair": 37
+   },
+   "holes": 16,
+   "holesWanted": 16,
+   "holeKinds": {
+    "over": 8,
+    "wide": 6,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 568,
+   "author": 15.36,
+   "ballsPerSecond": 9.01,
+   "medals": {
+    "gold": 19.62,
+    "silver": 25.51,
+    "bronze": 38.27,
+    "author": 15.36
+   },
+   "handClean": {
+    "t": 19.62,
+    "rate": 0.75
+   },
+   "formatCheck": "ok",
+   "ms": 126277
+  },
+  {
+   "id": "set-b-18",
+   "ballMm": 3.81,
+   "laneMm": 9.15,
+   "wallMm": 1.02,
+   "grid": "6 x 14",
+   "cellsUsed": "76 of 84",
+   "turns": 60,
+   "shape": {
+    "long": 3,
+    "hair": 51
+   },
+   "holes": 17,
+   "holesWanted": 17,
+   "holeKinds": {
+    "over": 9,
+    "wide": 6,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 521,
+   "author": 15.45,
+   "ballsPerSecond": 8.85,
+   "medals": {
+    "gold": 18.33,
+    "silver": 23.83,
+    "bronze": 35.75,
+    "author": 15.45
+   },
+   "handClean": {
+    "t": 18.33,
+    "rate": 0.75
+   },
+   "formatCheck": "ok",
+   "ms": 132142
+  },
+  {
+   "id": "set-b-19",
+   "ballMm": 3.53,
+   "laneMm": 8.47,
+   "wallMm": 0.95,
+   "grid": "7 x 14",
+   "cellsUsed": "91 of 98",
+   "turns": 65,
+   "shape": {
+    "long": 5,
+    "hair": 49
+   },
+   "holes": 18,
+   "holesWanted": 18,
+   "holeKinds": {
+    "over": 10,
+    "wide": 6,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 610,
+   "author": 19.88,
+   "ballsPerSecond": 8.69,
+   "medals": {
+    "gold": 21.47,
+    "silver": 27.91,
+    "bronze": 41.87,
+    "author": 19.88
+   },
+   "handClean": {
+    "t": 19.8,
+    "rate": 0.25
+   },
+   "formatCheck": "ok",
+   "ms": 87346
+  },
+  {
+   "id": "set-b-20",
+   "ballMm": 3.53,
+   "laneMm": 8.47,
+   "wallMm": 0.95,
+   "grid": "7 x 15",
+   "cellsUsed": "96 of 105",
+   "turns": 76,
+   "shape": {
+    "long": 3,
+    "hair": 64
+   },
+   "holes": 19,
+   "holesWanted": 19,
+   "holeKinds": {
+    "over": 10,
+    "wide": 7,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 611,
+   "author": 20.19,
+   "ballsPerSecond": 8.57,
+   "medals": {
+    "gold": 22.35,
+    "silver": 29.05,
+    "bronze": 43.57,
+    "author": 20.19
+   },
+   "handClean": {
+    "t": 22.35,
+    "rate": 1
+   },
+   "formatCheck": "ok",
+   "ms": 89494
+  },
+  {
+   "id": "set-b-21",
+   "ballMm": 3.13,
+   "laneMm": 7.52,
+   "wallMm": 0.84,
+   "grid": "7 x 17",
+   "cellsUsed": "105 of 119",
+   "turns": 78,
+   "shape": {
+    "long": 5,
+    "hair": 61
+   },
+   "holes": 20,
+   "holesWanted": 20,
+   "holeKinds": {
+    "over": 11,
+    "wide": 7,
+    "outer": 2
+   },
+   "easedForHand": 0,
+   "lineMm": 618,
+   "author": 23.1,
+   "ballsPerSecond": 8.54,
+   "medals": {
+    "gold": 26.75,
+    "silver": 34.77,
+    "bronze": 52.15,
+    "author": 23.1
+   },
+   "handClean": {
+    "t": 26.75,
+    "rate": 0.5
+   },
+   "formatCheck": "ok",
+   "ms": 110822
+  },
+  {
+   "id": "set-b-22",
+   "ballMm": 3.08,
+   "laneMm": 7.4,
+   "wallMm": 0.83,
+   "grid": "8 x 17",
+   "cellsUsed": "120 of 136",
+   "turns": 94,
+   "shape": {
+    "long": 4,
+    "hair": 78
+   },
    "holes": 21,
    "holesWanted": 21,
-   "pockets": 0,
-   "cornerHoles": 21,
-   "lineMm": 527,
-   "author": 25.92,
-   "ballsPerSecond": 4.95,
-   "medals": {
-    "gold": 32.4,
-    "silver": 42.12,
-    "bronze": 63.18,
-    "author": 25.92
+   "holeKinds": {
+    "over": 12,
+    "wide": 7,
+    "outer": 2
    },
-   "expertClean": null,
+   "easedForHand": 0,
+   "lineMm": 670,
+   "author": 25.44,
+   "ballsPerSecond": 8.54,
+   "medals": {
+    "gold": 29.58,
+    "silver": 38.45,
+    "bronze": 57.68,
+    "author": 25.44
+   },
+   "handClean": {
+    "t": 29.58,
+    "rate": 1
+   },
    "formatCheck": "ok",
-   "ms": 55242,
-   "handGold": 31.1
+   "ms": 148784
   },
   {
    "id": "set-b-23",
-   "ballMm": 3.55,
-   "laneMm": 8.53,
-   "wallMm": 0.95,
-   "grid": "6 x 15",
-   "cellsUsed": "81 of 90",
-   "turns": 66,
+   "ballMm": 2.8,
+   "laneMm": 6.73,
+   "wallMm": 0.75,
+   "grid": "8 x 19",
+   "cellsUsed": "134 of 152",
+   "turns": 99,
+   "shape": {
+    "long": 8,
+    "hair": 77
+   },
    "holes": 22,
    "holesWanted": 22,
-   "pockets": 0,
-   "cornerHoles": 22,
-   "lineMm": 527,
-   "author": 30.94,
-   "ballsPerSecond": 4.79,
-   "medals": {
-    "gold": 38.68,
-    "silver": 50.28,
-    "bronze": 75.42,
-    "author": 30.94
+   "holeKinds": {
+    "over": 13,
+    "wide": 8,
+    "outer": 1
    },
-   "expertClean": null,
+   "easedForHand": 0,
+   "lineMm": 708,
+   "author": 27.38,
+   "ballsPerSecond": 9.23,
+   "medals": {
+    "gold": 30.19,
+    "silver": 39.24,
+    "bronze": 58.87,
+    "author": 27.38
+   },
+   "handClean": {
+    "t": 30.19,
+    "rate": 0.5
+   },
    "formatCheck": "ok",
-   "ms": 73604,
-   "handGold": 37.13
+   "ms": 212883
   }
  ]
 }

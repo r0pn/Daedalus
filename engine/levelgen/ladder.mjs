@@ -37,7 +37,9 @@ function make(k) { const G = gridK(k), s = G.s, t0 = Date.now(), want = k - 1, c
   // The mix follows the level: always at least one overshoot hole (at the end of the longest straight: it teaches braking), their
   // share growing from a quarter to 60% over the set; about a third on the wide side; the rest in far corners.
   const nOver = want ? Math.max(1, Math.round(want * (0.25 + 0.35 * (k - 1) / Math.max(1, K - 1)))) : 0, nWide = Math.round(want * 0.35);
-  const place = (kinds, upTo) => { for (const tn of turns) { if (corner.length >= upTo || Date.now() - t0 > budget) break; if (corner.some((c) => c[0] === tn.turn)) continue; for (const kind of kinds) if (tryAdd([[tn.turn, kind]])) break; } };
+  // proven four at a time (one bot run for the group); a group the bot cannot pass clean is tried again hole by hole
+  const place = (kinds, upTo) => { const free = turns.filter((tn) => !corner.some((c) => c[0] === tn.turn)); while (free.length && corner.length < upTo && Date.now() - t0 < budget) { const grp = free.splice(0, Math.min(4, upTo - corner.length));
+      if (grp.length > 1 && tryAdd(grp.map((tn) => [tn.turn, kinds[0]]))) continue; for (const tn of grp) { if (corner.length >= upTo) break; for (const kind of kinds) if (tryAdd([[tn.turn, kind]])) break; } } };
   place(['over'], nOver); place(['wide'], Math.min(want, nOver + nWide)); place(['outer', 'wide'], want); place(['over'], want);
   // a hand, not only the bot: the simulated expert must get through clean at least once in four tries at some pace. If not, the
   // dearest holes are moved to the cheap far corner, a third at a time, until a hand run exists.
