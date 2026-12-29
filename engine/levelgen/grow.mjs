@@ -106,7 +106,7 @@ export function quick(S, n = 40, tries = 3) { const L = toLevel(S), LN = lines(L
 // One more hole. Candidates on a fine grid; each is given what it is (its place relative to the author line) and how often the
 // hands' balls would have rolled over it. kind picks the family, hit the share of first tries it should catch; the bot must still
 // have a clean run and at least `pass` of the quick crowd must finish within three tries.
-export function addHole(S, kind = 'any', want = 0.8, o = {}) { if (S.f1 == null) S.f1 = quick(S).f1; const hit = Math.max(0.03, S.f1 - want); // want: the share of players who should still finish first try after this hole; hit: what the hole has to catch
+function holeCands(S, kind, hit, o = {}) {
   const G = S.G, R = G.r, rh = G.hole, s = G.s, L = toLevel(S), B = makeBoard(L), g = S.A.g, T = traces(S, o.n ?? 20), step = Math.max(1.5, rh * 0.6), cands = [];
   const sx = cx(G, S.start[0]), sz = cz(G, S.start[1]), ex = cx(G, S.end[0]), ez = cz(G, S.end[1]), lane = Math.min(G.wx, G.wz);
   for (let x = -W / 2 + rh + 1; x <= W / 2 - rh - 1; x += step) for (let z = -H / 2 + rh + 1; z <= H / 2 - rh - 1; z += step) {
@@ -120,6 +120,19 @@ export function addHole(S, kind = 'any', want = 0.8, o = {}) { if (S.f1 == null)
     let is = 'any'; if (clear < 0.5 * s) is = free >= 2 * R + 3 * s ? 'lane' : 'block'; else if (bend && inside) is = 'inside'; else if (bend) is = 'over'; else if (Math.hypot(x - ex, z - ez) < 2.2 * lane) is = 'finish'; else is = 'side';
     if (is === 'block') continue; if (near < 2 * rh + 2 * R + 6 * s && near < 1e8) is = kind === 'gate' ? 'gate' : is; if (kind === 'finish' && Math.hypot(x - ex, z - ez) < 2.2 * lane) is = 'finish';
     const fam = kind === 'any' || is === kind ? 0 : 1; cands.push({ x, z, is, got, clear, score: fam * 10 + Math.abs(got - hit) * 3 + (is === 'lane' ? 0 : Math.max(0, clear - 4 * s) / lane) + 0.05 * S.rnd() }); }
+  return cands; }
+// Many holes at once (run 2: holes multiply as the ball shrinks). Batches of holes where the simulated hands' balls actually go
+// (in the lanes with room to pass, outside bends, pairs to thread), each batch proven by the bot; a batch the bot or the crowd
+// cannot live with is halved. o.pass: the share of a small crowd that must still finish within three tries.
+export function addHoles(S, k, o = {}) { const G = S.G, need = 2 * G.hole + 2 * G.r + 3 * G.s, pass = o.pass ?? 0.25, f1min = o.f1min ?? 0, ban = []; let added = 0, fails = 0;
+  while (added < k && fails < 8) { const C = holeCands(S, 'any', 0.3, o).filter((c) => (c.is !== 'side' || c.got > 0.02) && ban.every((b) => Math.hypot(b.x - c.x, b.z - c.z) > G.hole)); C.sort((a, b) => (b.got + 0.4 * (b.is === 'lane' || b.is === 'over') + 0.2 * S.rnd()) - (a.got + 0.4 * (a.is === 'lane' || a.is === 'over') + 0.2 * S.rnd()));
+    const batch = [], want = Math.min(k - added, o.batch ?? 6); for (const c of C) { if (batch.length >= want) break; if (batch.every((b) => Math.hypot(b.x - c.x, b.z - c.z) >= need)) batch.push(c); }
+    if (!batch.length) break; const keep = S.A; let n = batch.length, ok = false;
+    while (n > 0 && !ok) { for (let q = 0; q < n; q++) S.holes.push([batch[q].x, batch[q].z]); const A = prove(S); if (A && A.t < keep.t * 1.5 + 1) { S.A = A; const q = quick(S, 24); if (q.f3 >= pass && q.f1 >= f1min) ok = true; } if (!ok) { S.A = keep; S.holes.length -= n; n = n >> 1; } }
+    if (!ok) { fails++; ban.push(batch[0]); continue; } added += n; /* the spot that broke the batch is not tried again */ S.f1 = null; S.log.push({ add: 'holes', n, t: r2(S.A.t) }); }
+  return added; }
+export function addHole(S, kind = 'any', want = 0.8, o = {}) { if (S.f1 == null) S.f1 = quick(S).f1; const hit = Math.max(0.03, S.f1 - want); // want: the share of players who should still finish first try after this hole; hit: what the hole has to catch
+  const cands = holeCands(S, kind, hit, o);
   cands.sort((a, b) => a.score - b.score); const pass = o.pass ?? 0.5, K = o.tries ?? (S.A.t > 8 ? 3 : 6), keep = S.A; let tried = 0, best = null;
   for (const c of cands) { if (tried >= K) break; S.holes.push([c.x, c.z]); const A = prove(S); if (A && A.t < keep.t * 1.6 + 1) { tried++; S.A = A; const q = quick(S), err = Math.abs(q.f1 - want) + (q.f3 < pass ? 1 : 0) + (kind !== 'any' && c.is !== kind ? 0.1 : 0); if (!best || err < best.err) best = { c, A, q, err }; S.A = keep; } S.holes.pop(); if (best && best.err < 0.05) break; }
   if (!best) return false; S.holes.push([best.c.x, best.c.z]); S.A = best.A; S.f1 = best.q.f1; S.log.push({ add: 'hole', kind: best.c.is, asked: kind, would: r2(best.c.got), t: r2(best.A.t), f1: best.q.f1, f3: best.q.f3, want: r2(want) }); return true; }
