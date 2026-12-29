@@ -14,7 +14,8 @@ import { lines, session, zOf } from './crowd.mjs';
 const W = 65, H = 141.3, r2 = (v) => +v.toFixed(2);
 export const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
 
-export function gridFor(ball, ratio = 2.4, holeK = 0.5625, tMin = 0.8) { const t = Math.max(tMin, 3 * ball / 11.2), nx = Math.max(2, Math.floor((W + t) / (ball * ratio + t) + 1e-6)), wx = (W - (nx - 1) * t) / nx, nz = Math.max(3, Math.round((H + t) / (wx + t))), wz = (H - (nz - 1) * t) / nz;
+export function gridFor(ball, ratio = 2.4, holeK = 0.5625, tMin = 0.8, wall = 0) { const t = wall || Math.max(tMin, 3 * ball / 11.2), // wall: a set wall thickness (big balls: thinner than to scale, to leave floor)
+  nx = Math.max(2, Math.floor((W + t) / (ball * ratio + t) + 1e-6)), wx = (W - (nx - 1) * t) / nx, nz = Math.max(3, Math.round((H + t) / (wx + t))), wz = (H - (nz - 1) * t) / nz;
   return { nx, nz, t, wx, wz, r: ball / 2, ball, hole: holeK * ball, s: ball / 11.2 }; }
 export function blank(G, seed = 1, o = {}) { const rnd = rng((seed * 2654435761) >>> 0), mid = (G.nx - 1) >> 1, col = () => o.centre ? mid : (rnd() * G.nx) | 0; let a = col(), b = col(); if (!o.centre && G.nx > 2 && a === b) b = (b + 1 + ((rnd() * (G.nx - 1)) | 0)) % G.nx;
   return { G, seed, rnd, v: new Uint8Array((G.nx - 1) * G.nz), h: new Uint8Array(G.nx * (G.nz - 1)), start: [a, G.nz - 1], end: [b, 0], holes: [], turns: 0, log: [], A: null }; }
@@ -51,7 +52,8 @@ function tied(S, [k, l, a, b]) { const { nx, nz } = S.G; if (k === 'v') return a
 // Every wall that could be laid now, with the run time it should give. Checked on the lane grid (finish reachable, every cell
 // reachable, no dead-end corridor), then measured on the engine's own road (rules/route.js): the real way round, not lane steps.
 const roadLen = (S) => { const p = route(makeBoard(toLevel({ ...S, A: null }))); return p ? routeLength(p) : Infinity; };
-const onHole = (S) => { const need = S.G.hole + 0.8 * S.G.s; for (const w of wallRects(S)) for (const h of S.holes) if (Math.hypot(h[0] - Math.max(w[0], Math.min(w[1], h[0])), h[1] - Math.max(w[2], Math.min(w[3], h[1]))) < need) return true; return false; }; // a wall is never laid over a hole
+const gap = (G) => Math.max(1.5, 0.3 * G.ball); // clear floor between a hole's rim and any wall: the rim's rounded edge and ring must never touch a wall (robert Dec 29: walls never cross holes)
+const onHole = (S) => { const need = S.G.hole + gap(S.G); for (const w of wallRects(S)) for (const h of S.holes) if (Math.hypot(h[0] - Math.max(w[0], Math.min(w[1], h[0])), h[1] - Math.max(w[2], Math.min(w[3], h[1]))) < need) return true; return false; }; // a wall is never laid over a hole
 // how lopsided the walls are: + when most run across the box, - when most run along it (a board of only cross walls is a plain zigzag)
 const lean = (S) => { let v = 0, h = 0; for (const x of S.v) v += x; for (const x of S.h) h += x; return (h - v) / Math.max(4, h + v); };
 function rank(S, target, gain = 0.6) { const base = way(S), len0 = roadLen(S), kg = S.A.t / Math.max(1, base.cost); let pool = [];
@@ -86,8 +88,9 @@ export function addTurn(S, target, o = {}) { let R0 = rank(S, target); if (!R0.l
 // A fresh board for the start of an act: walls until the clean run reaches the target. Fewest walls first (the biggest step that
 // does not overshoot), ranked on the grid, proven by the bot every few walls.
 export function fill(S, target, o = {}) { if (!S.A) S.A = prove(S); if (!S.A) return false; let guard = 0, stuck = 0;
-  while (S.A.t < target * 0.93 && guard++ < 60 && stuck < 3) { const batch = []; let len0 = roadLen(S), est = S.A.t; const t0 = S.A.t;
-    while (est < target * 0.95 && batch.length < (o.batch ?? (est < 6 ? 1 : 6))) { let pick = null; const keep = S.A; S.A = { ...keep, t: est };
+  const from = S.turns, most = o.max ?? 1e9; // o.max: at most this many walls (a big ball's fresh board stays light)
+  while (S.A.t < target * 0.93 && guard++ < 60 && stuck < 3 && S.turns - from < most) { const batch = []; let len0 = roadLen(S), est = S.A.t; const t0 = S.A.t;
+    while (est < target * 0.95 && batch.length < Math.min(most - (S.turns - from), o.batch ?? (est < 6 ? 1 : 6))) { let pick = null; const keep = S.A; S.A = { ...keep, t: est };
       let pool = rank(S, target); if (!pool.length) pool = rank(S, target, 0.25); // nothing left that lengthens the road by most of a lane: take smaller gains
       for (const { c, est: e, idle } of pool) { const over = e > target * 1.08, sc = 0.3 * idle + (over ? 2 + (e - target) / target : (target - e) / target) + (tied(S, c) ? 0 : 0.2) + 0.1 * S.rnd() + 0.3 * lean(S) * (c[0] === 'h' ? 1 : -1); if (!pick || sc < pick.sc) pick = { c, sc, est: e }; }
       S.A = keep; if (!pick) break; lay(S, pick.c, 1); batch.push(pick.c); est = pick.est; }
@@ -107,7 +110,7 @@ export function addHole(S, kind = 'any', want = 0.8, o = {}) { if (S.f1 == null)
   const G = S.G, R = G.r, rh = G.hole, s = G.s, L = toLevel(S), B = makeBoard(L), g = S.A.g, T = traces(S, o.n ?? 20), step = Math.max(1.5, rh * 0.6), cands = [];
   const sx = cx(G, S.start[0]), sz = cz(G, S.start[1]), ex = cx(G, S.end[0]), ez = cz(G, S.end[1]), lane = Math.min(G.wx, G.wz);
   for (let x = -W / 2 + rh + 1; x <= W / 2 - rh - 1; x += step) for (let z = -H / 2 + rh + 1; z <= H / 2 - rh - 1; z += step) {
-    let dw = 1e9; for (const w of B.walls) dw = Math.min(dw, Math.hypot(x - Math.max(w.x0, Math.min(w.x1, x)), z - Math.max(w.z0, Math.min(w.z1, z)))); if (dw < rh + 0.6 * s) continue; // the whole hole on open floor
+    let dw = 1e9; for (const w of B.walls) dw = Math.min(dw, Math.hypot(x - Math.max(w.x0, Math.min(w.x1, x)), z - Math.max(w.z0, Math.min(w.z1, z)))); if (dw < rh + gap(G)) continue; // the whole hole on open floor, clear of every wall
     if (Math.hypot(x - sx, z - sz) < rh + 2.6 * R || Math.hypot(x - ex, z - ez) < 2 * rh + 2 * R + 2 * s) continue;
     let near = 1e9; for (const h of S.holes) near = Math.min(near, Math.hypot(x - h[0], z - h[1])); if (near < 2 * rh + 2 * R + 3 * s && near < 1e8 && !(kind === 'gate' && near >= 2 * rh + 2 * R + 2.5 * s)) continue; // a ball can pass between two holes
     let d = 1e9, at = 0; for (let i = 0; i < g.p.length; i++) { const q = Math.hypot(x - g.p[i][0], z - g.p[i][1]); if (q < d) { d = q; at = i; } } const clear = d - rh; // room between the author line and the rim

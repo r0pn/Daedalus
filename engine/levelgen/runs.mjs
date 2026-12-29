@@ -12,29 +12,29 @@ const lin = (a, b) => (L) => a + (b - a) * (L - 1) / 22, geo = (a, b) => (L) => 
 // seq: what each level adds (index = level; T a turn, H a hole). kinds: the family of each level's hole. carry: a fresh act board
 // starts with the holes the run has shown so far (run 1, 2) or with none (run 3: each ground starts over).
 export const RUNS = {
-  1: { key: 'r1', name: 'Wood', acts: [1, 6, 12, 18], balls: [6, 6, 6, 6], ratio: 2.5, holeK: 0.625, time: lin(1, 7), first: (L) => 0.97 - 0.45 * (L - 1) / 22, centre: true, carry: true, wallShare: [1, 1, 1, 0.8],
-    seq: ' .TTHTHTHTHTHTHTHTHHTHTH', kinds: { 4: 'over', 6: 'inside', 8: 'lane', 10: 'gate', 12: 'over', 14: 'side', 16: 'finish', 18: 'any', 19: 'gate', 21: 'any', 23: 'lane' } },
-  2: { key: 'r2', name: 'Smaller ball', acts: [1, 6, 12, 18], balls: [6, 4.4, 3.1, 2.2], ratio: 2.4, holeK: 0.5625, time: geo(3, 33), many: true, first: (L) => 0.92 - 0.5 * (L - 1) / 22, carry: true, wallShare: [1, 1, 1, 1],
-    seq: ' .THTHTHTHTHTHTHTHTHTHTH', kinds: {} },
-  3: { key: 'r3', name: 'Weather (bare wood for now)', acts: [1, 6, 11, 16, 21], balls: [5, 5, 5, 5, 5], ratio: 2.8, holeK: 0.5625, time: lin(2.5, 9), first: (L) => 0.9 - 0.3 * (L - 1) / 22 - 0.04 * ((L - 1) % 5), carry: false, wallShare: [1, 1, 1, 1, 1], grounds: ['Mud', 'Sand', 'Ice', 'Snow', 'Mixed'],
+  1: { key: 'r1', name: 'Wood', acts: [1, 6, 12, 18], balls: [13, 13, 13, 13], ratio: 1.5, wall: 2, holeK: 0.53, carryN: [0, 0, 1, 1], freshWalls: [0, 2, 2, 2], time: lin(0.8, 3), first: (L) => 0.97 - 0.45 * (L - 1) / 22, centre: true, carry: true, wallShare: [1, 1, 1, 1],
+    seq: ' .TTHTHTHTHTHTHTHTHHTHTH', kinds: {} }, // robert Dec 29: a big ball (13 to 17 mm) so the shrink in run 2 surprises; tight is fine. The box holds about 8 things, so each act starts light and builds up again
+  2: { key: 'r2', name: 'Smaller ball', acts: [1, 4, 7, 10, 13, 16, 19, 22], balls: [13, 10.5, 8.6, 6.9, 5.6, 4.6, 3.7, 3], ratio: [1.5, 1.7, 1.9, 2.1, 2.3, 2.5, 2.75, 3], wall: [2, 0, 0, 0, 0, 0, 0, 0], holeK: 0.53, carryN: [0, 1, 2, 3, 4, 6, 8, 10], holesPer: [1, 1, 1, 1, 1, 1, 2, 2], time: geo(1, 20), many: true, first: (L) => 0.92 - 0.5 * (L - 1) / 22, carry: true, wallShare: [1, 1, 1, 1, 1, 1, 1, 1],
+    seq: ' .THTHTHTHTHTHTHTHTHTHTH', kinds: {} }, // robert Dec 29: starts on run 1's ball, then scale and lane width change as it goes: every three levels a smaller ball on wider lanes
+  3: { key: 'r3', name: 'Weather (bare wood for now)', acts: [1, 6, 11, 16, 21], balls: [9, 7, 5, 6, 5], ratio: [2.2, 2.2, 2.6, 2.4, 2.6], holeK: 0.53, time: lin(1.2, 7), first: (L) => 0.9 - 0.3 * (L - 1) / 22 - 0.04 * ((L - 1) % 5), carry: false, wallShare: [0.7, 0.6, 0.75, 0.7, 0.85], grounds: ['Mud', 'Sand', 'Ice', 'Snow', 'Mixed'],
     seq: ' .THTH.TTTT.THTH.THTH.TH', kinds: {} }, // sand boards count a filled hole as a turn: the sand act adds turns only
 };
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, dir = (r) => new URL(`./out/run-${r}/`, import.meta.url), f2 = (x) => +x.toFixed(2), log = (...a) => console.error(...a);
 const actOf = (R, L) => { let a = 0; for (let i = 0; i < R.acts.length; i++) if (L >= R.acts[i]) a = i; return a; };
 const passOf = (L) => 0.9 - 0.35 * (L - 1) / 22; // the share of the quick crowd that must finish within three tries falls as the run goes on
 
-function makeAct(r, a) { const R = RUNS[r], L0 = R.acts[a], L1 = (R.acts[a + 1] || 24) - 1, G = gridFor(R.balls[a], R.ratio, R.holeK), seed = +arg('seed', r * 100 + a * 7 + 1), t0 = Date.now();
+function makeAct(r, a) { const R = RUNS[r], L0 = R.acts[a], L1 = (R.acts[a + 1] || 24) - 1, G = gridFor(R.balls[a], Array.isArray(R.ratio) ? R.ratio[a] : R.ratio, R.holeK, 0.8, (Array.isArray(R.wall) ? R.wall[a] : R.wall) || 0), seed = +arg('seed', r * 100 + a * 7 + 1), t0 = Date.now();
   fs.mkdirSync(dir(r), { recursive: true }); const S = blank(G, seed, { centre: R.centre && L0 === 1 }); S.A = prove(S, false); if (!S.A) throw new Error('empty box not proven');
   const save = (L, what) => { const name = R.grounds ? `${R.grounds[a]} ${L - L0 + 1}` : `${R.name} ${L}`, level = toLevel(S, `${R.key}-${String(L).padStart(2, '0')}`, name), bad = checkLevel(level); if (bad.length) throw new Error(level.id + ': ' + bad.join('; '));
     const info = { run: r, level: L, act: a + 1, adds: what, target: f2(R.time(L)), author: f2(S.A.t), vTop: Math.round(S.A.vTop), bends: bends(S.A), walls: level.walls.length, holes: level.holes.length, ball: G.ball, grid: G.nx + 'x' + G.nz, lane: f2(Math.min(G.wx, G.wz)), seed, wantFirst: f2(R.first(L)), log: S.log.slice(-3) };
     fs.writeFileSync(new URL(`level-${L}.json`, dir(r)), JSON.stringify({ level, info })); log(`run ${r} L${L} ${what}: author ${info.author}s (aim ${info.target}) walls ${info.walls} holes ${info.holes} bends ${info.bends} top ${info.vTop} mm/s  [${((Date.now() - t0) / 1000).toFixed(0)}s]`); };
   for (let L = L0; L <= L1; L++) { const want = R.seq[L], tgt = R.time(L); let what = 'nothing';
     const f1 = R.first(L); // the share of players who should finish this level on their first try: the difficulty the generator steers to
-    if (L === L0) { if (!(r === 1 && L === 1)) { fill(S, tgt * R.wallShare[a]); what = 'fresh board'; } // a fresh board, walled up to this level's time
-      if (R.carry) { let n = 0; for (let q = 2; q <= L; q++) if (R.seq[q] === 'H') n++; for (let k = 0; k < n; k++) addHole(S, k === n - 1 && R.kinds[L] ? R.kinds[L] : 'any', 1 - (1 - f1) * (k + 1) / n, { pass: passOf(L) }); } }
+    if (L === L0) { if (!(R.centre && L === 1)) { fill(S, tgt * R.wallShare[a], R.freshWalls ? { max: R.freshWalls[a] } : {}); what = 'fresh board'; } // a fresh board, walled up to this level's time
+      if (R.carry) { let n = 0; for (let q = 2; q <= L; q++) if (R.seq[q] === 'H') n++; n = R.carryN ? R.carryN[a] : Math.round(n * (R.carryShare || 1)); /* a big ball's box holds few things: its fresh boards carry a set, small number of holes and each act builds up again */ for (let k = 0; k < n; k++) addHole(S, k === n - 1 && R.kinds[L] ? R.kinds[L] : 'any', 1 - (1 - f1) * (k + 1) / n, { pass: passOf(L) }); } }
     else if (want === 'T' && R.many && S.A.t < tgt * 0.85) { const w0 = S.turns; fill(S, tgt * R.wallShare[a]); if (S.turns > w0) what = S.turns - w0 > 1 ? (S.turns - w0) + ' turns' : 'turn'; else if (addHole(S, 'any', f1, { pass: passOf(L) })) what = 'hole (no turn fitted)'; } // run 2's time climbs faster than one wall a level can follow (3 to 33 s): a turn level adds as many walls as the time asks
     else if (want === 'T') { if (addTurn(S, tgt * R.wallShare[a], { want: f1 })) what = 'turn'; else if (addHole(S, 'any', f1, { pass: passOf(L) })) what = 'hole (no turn fitted)'; }
-    else if (want === 'H') { if (addHole(S, R.kinds[L] || 'any', f1, { pass: passOf(L) })) what = 'hole'; else if (addTurn(S, tgt * R.wallShare[a], { want: f1 })) what = 'turn (no hole fitted)'; }
+    else if (want === 'H') { if (addHole(S, R.kinds[L] || 'any', f1, { pass: passOf(L) })) { what = 'hole'; for (let k = 1; k < (R.holesPer ? R.holesPer[a] : 1); k++) if (addHole(S, 'any', f1, { pass: passOf(L) })) what = (k + 1) + ' holes'; } else if (addTurn(S, tgt * R.wallShare[a], { want: f1 })) what = 'turn (no hole fitted)'; }
     save(L, what); } }
 
 function crowdPart(r, part) { const [k, n] = part.split('/').map(Number);
