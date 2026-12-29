@@ -155,4 +155,11 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   reset(a); const dry = a.board.water.volume(); a.board.water.set(m); start(a); for (let i = 0; i < 10; i++) tick(a, 0, 0);
   ok(v0 > 1 && Math.abs(dry / v0 - 1) > 0.1 && Math.abs(a.board.water.volume() / v0 - 1) < 0.02 && a.board.water.rainK >= k0, `retry in rain: ${v0.toFixed(0)} mm3 of water on the board is still there after the retry (a plain reset starts over at ${dry.toFixed(0)}), rain strength ${k0.toFixed(2)} carries on`);
 }
+{ // 20 mud thrown by the ball: a fast roll through mud throws a tail of drops, a muddy ball knocking a wall stains it, a clean or slow one does not, and the same run repeats
+  const { makeLife } = await import('../rules/life.js'); const lv = { ...open, cover: { mat: 'mud' }, walls: [] }, go = (coat, tilt) => { const a = makeRun(lv); a.life = makeLife(); start(a); let most = 0; for (let i = 0; i < 240 * 4 && a.state === 'play'; i++) { if (coat !== null) a.life.coat[1] = coat; tick(a, tilt, 0); most = Math.max(most, a.board.splat.drops.length); } return { most, stains: a.board.splat.stains.length, left: a.board.splat.drops.length, sig: JSON.stringify(a.board.splat.stains) }; };
+  const fast = go(0.6, TILT_MAX), again = go(0.6, TILT_MAX), slow = go(0.6, TILT_MAX * 0.15), clean = go(0, TILT_MAX);
+  ok(fast.most >= 3 && fast.stains >= 1 && slow.most === 0 && slow.stains === 0, `mud spray: at full lean up to ${fast.most} drops in the air and ${fast.stains} stains on the wall it ran into; at a crawl ${slow.most} drops, ${slow.stains} stains`);
+  ok(clean.stains < fast.stains && fast.sig === again.sig, `mud splatter: a muddy ball leaves ${fast.stains} stains on the wall it knocks, a ball kept clean only the ${clean.stains} its tail throws there; the same run twice leaves the same stains`);
+  const b = makeRun({ ...open, walls: [] }); ok(!b.board.splat, 'a board without mud has no splatter');
+}
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
