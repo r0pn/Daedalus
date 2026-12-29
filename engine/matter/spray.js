@@ -22,7 +22,7 @@ export function makeSpray(board) {
   const S = { ps: [], marks: [], mk: 0, t: 0, acc: {}, fired: [] }, P = S.ps;
   const put = (k, x, y, z, vx, vy, vz, r, s = 0, mu = 0, gy = y - 0.3) => { if (P.length >= NP) return null; const d = { k, x, y, z, vx, vy, vz, r, s, mu, age: 0, gy, cut: 0, st: 0, sd: rnd(), life: KIND[k].life * (0.6 + 0.4 * rnd()) }; P.push(d); return d; };
   // a strand: n beads leave one spot, each a little slower than the one before, so the thread draws out and breaks
-  const thread = (k, n, x, y, z, vx, vy, vz, r, spread, mu, gy) => { const id = ++strand; for (let j = 0; j < n; j++) { const f = 1 - spread * j / Math.max(1, n - 1); const w = 0.03 * Math.hypot(vx, vz); put(k, x, y, z, vx * f + w * sym(), vy * (f + 0.08 * sym()), vz * f + w * sym(), r * (j === 0 ? 1 : 0.6 + 0.35 * rnd()) * (1 - 0.45 * j / Math.max(1, n - 1)), id, mu, gy); } };
+  const thread = (k, n, x, y, z, vx, vy, vz, r, spread, mu, gy) => { const id = ++strand; for (let j = 0; j < n; j++) { const f = 1 - spread * j / Math.max(1, n - 1); const w = 0.012 * Math.hypot(vx, vz); put(k, x, y, z, vx * f + w * sym(), vy * (1 - 0.5 * spread * j / Math.max(1, n - 1)), vz * f + w * sym(), r * (j === 0 ? 1 : 0.6 + 0.35 * rnd()) * (1 - 0.45 * j / Math.max(1, n - 1)), id, mu, gy); } };
   // a mark where something landed on wood. ax: 0 on a top or the floor; 1 / -1 on a face looking along +x / -x; 2 / -2 along +z / -z
   const mark = (x, y, z, ax, r, th, wet, dx = 0, dz = 0, len = 0) => { S.marks.push([+x.toFixed(2), +y.toFixed(2), +z.toFixed(2), ax, +r.toFixed(3), +th.toFixed(2), +wet.toFixed(2), +dx.toFixed(2), +dz.toFixed(2), +len.toFixed(2), +rnd().toFixed(3)]); S.mk++; if (S.marks.length > 400) S.marks.shift(); };
   const take = (key, n) => { const a = (S.acc[key] || 0) + n, w = Math.floor(a); S.acc[key] = a - w; return w; };
@@ -43,7 +43,7 @@ export function makeSpray(board) {
     if (deep > 0.12 && sp > 60) fling(WATER, take('wf', dt * (sp - 60) * 1.3), 0.06, 0.13, 1.15, 10, 0); /* a wet film (rain on wood): only a fine mist at speed */
     if (kind === 'mud') { const c1 = coat[1], k = Math.min(1.5, (sp - 22) / 80);
       for (let n = take('ml', dt * (sp - 22) * 0.9); n > 0; n--) { const side = rnd() < 0.5 ? -1 : 1, f = -0.2 + 0.9 * rnd(), q = a * (1.45 + 0.5 * rnd()), px = x + ux * a * f + sx * side * q, pz = z + uz * a * f + sz * side * q, out = (0.3 + 0.6 * rnd()) * sp, fw = (0.2 + 0.5 * rnd()) * sp; /* squeezed out along the banks of its rut, beside the ball: a strand that draws out and breaks */
-        thread(MUD, 5 + Math.floor(4 * rnd()), px, ground(px, pz) + 0.1, pz, sx * side * out + ux * fw, 55 + 75 * rnd() * (0.5 + k), sz * side * out + uz * fw, 0.5 + 0.35 * rnd() ** 2, 0.4, 0); } /* a tongue a millimetre or so wide at its root; drawn out it is a thread, then beads */
+        thread(MUD, 6 + Math.floor(4 * rnd()), px, ground(px, pz) + 0.1, pz, sx * side * out + ux * fw, 65 + 80 * rnd() * (0.5 + k), sz * side * out + uz * fw, 0.5 + 0.35 * rnd() ** 2, 0.28, 0); } /* a tongue a millimetre or so wide at its root; drawn out it is a thread, then beads */
       fling(MUD, take('mf', dt * (sp - 22) * 1.4 * (0.35 + c1)), 0.13, 0.34, 1.15, 16, 0); /* off the turning skin: the muddier the ball, the more */
       if (life && life.dents.length) life.dents.forEach((o, i) => { const w = rotq(ball.q, o.d[0], o.d[1], o.d[2]), back = -(w[0] * ux + w[2] * uz); /* a dent holds a clot of mud; it lets go as it comes up out of the ground behind the ball */
         if (w[1] > 0.5) S.fired[i] = 0; else if (!S.fired[i] && back > 0.45 && w[1] > -0.75 && w[1] < 0.1) { S.fired[i] = 1; const dk = Math.min(1, o.h / 0.04), l = Math.max(-0.8, Math.min(0.8, w[0] * sx + w[2] * sz)), th = Math.acos(Math.max(-1, Math.min(1, -w[1]))), p = skin(th, l);
@@ -86,7 +86,7 @@ export function makeSpray(board) {
       const f = Math.max(0, 1 - K.drag * dt); d.vx *= f; d.vz *= f; d.vy = d.vy * f - K.g * dt;
       if (d.k === SNOW) { const w = 200 * dt; d.vx += Math.sin(d.z * 1.3 + S.t * 4.1 + d.sd * 20) * w; d.vz += Math.cos(d.x * 1.3 - S.t * 3.7 + d.sd * 31) * w; d.vy += Math.sin(d.x * 0.9 + d.z * 1.1 + S.t * 5 + d.sd * 9) * w * 0.6; } /* the air carries powder: it billows */
       d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-      if (d.s && !d.cut && i + 1 < P.length) { const n = P[i + 1]; if (n.s !== d.s || Math.hypot(n.x - d.x, n.y - d.y, n.z - d.z) > (d.r + n.r) * (d.k === WATER ? 2 : 4.2)) d.cut = 1; } /* a thread drawn out too thin breaks; water sooner than mud */
+      if (d.s && !d.cut && i + 1 < P.length) { const n = P[i + 1]; if (n.s !== d.s || Math.hypot(n.x - d.x, n.y - d.y, n.z - d.z) > (d.r + n.r) * (d.k === WATER ? 2 : 2.7)) d.cut = 1; } /* a thread drawn out too thin breaks; water sooner than mud */
       if (!gone && d.age > 0.04 && (d.x - bx) ** 2 + (d.y - by) ** 2 + (d.z - bz) ** 2 < R2) gone = true; /* it came down on the ball */
       if (!gone) for (const w of W) { if (d.x < w.x0 || d.x > w.x1 || d.z < w.z0 || d.z > w.z1) continue; const h = (w.h !== undefined ? w.h : board.wallH) - (w.outer ? 0 : 1.5); if (d.y > h) continue;
         const side = x0 < w.x0 ? -1 : x0 > w.x1 ? 1 : z0 < w.z0 ? -2 : z0 > w.z1 ? 2 : 0, hv = Math.hypot(d.vx, d.vz) || 1;

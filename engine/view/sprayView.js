@@ -15,7 +15,7 @@ const VERT = `attribute vec4 aA, aB, aK; uniform float uShadow, uPx; uniform vec
     vec4 av = modelViewMatrix * vec4(a, 1.), bv = modelViewMatrix * vec4(b, 1.); vec2 ax = bv.xy - av.xy; float len = length(ax); vec2 dir = len > 1e-4 ? ax / len : vec2(1., 0.), pp = vec2(-dir.y, dir.x);
     float mm = uPx * projectionMatrix[1][1] * .5 / -av.z, rmin = .62 / mm, big = max(r0, r1), sc = max(1., rmin / big); /* never thinner than a pixel and a bit: a finer bead is drawn that wide and fainter instead */
     r0 *= sc; r1 *= sc; al *= max(.3, 1. / (sc * sc)); big *= sc;
-    float neck = clamp(1.8 * (r0 + r1) / max(len, 1e-4), .36, 1.); /* a thread keeps its matter: drawn out longer, it gets thinner */
+    float neck = clamp(3.4 * (r0 + r1) / max(len, 1e-4), .72, 1.); /* a thread keeps its matter: drawn out longer, it gets thinner */
     vec3 c = mix(av.xyz, bv.xyz, position.x * .5 + .5); c.xy += dir * position.x * big * 1.05 + pp * position.y * big * 1.05;
     vP = vec2(position.x > 0. ? len + big * 1.05 : -big * 1.05, position.y * big * 1.05); vDir = dir; vR = vec4(r0, r1, len, neck); vK = aK; vA = al; vSunV = normalize(mat3(viewMatrix) * uSun);
     gl_Position = projectionMatrix * vec4(c, 1.); }`;
@@ -54,7 +54,7 @@ export function makeSprayView(group, opts) {
     sync(S) { const P = S ? S.ps : [], n = Math.min(P.length, NP), a = A.array, b = B.array, k = K.array; g.instanceCount = n; shade.visible = body.visible = n > 0; if (!n) return; U.uT.value = S.t; U.uPx.value = opts.height(); U.uSunny.value = opts.sunny();
       for (let i = 0; i < n; i++) { const d = P[i], o = i * 4, nx = !d.cut && d.s && i + 1 < n && P[i + 1].s === d.s ? P[i + 1] : null; a[o] = d.x; a[o + 1] = d.y; a[o + 2] = d.z; a[o + 3] = d.r;
         if (nx) { b[o] = nx.x; b[o + 1] = nx.y; b[o + 2] = nx.z; b[o + 3] = nx.r; } /* still joined to the next bead of its thread */
-        else { const tail = d.k === MUD ? 0.005 : d.k === WATER ? 0.0015 : 0; b[o] = d.x - d.vx * tail; b[o + 1] = d.y - d.vy * tail; b[o + 2] = d.z - d.vz * tail; b[o + 3] = d.r * (tail ? 0.8 : 1); } /* a liquid drop is drawn out a little along its flight; a grain or a flake is not */
+        else { const tail = d.s ? 0 : d.k === MUD ? 0.005 : d.k === WATER ? 0.0015 : 0; /* the last bead of a thread is drawn round: a tail along its own flight bent the thread's end into a hook (Mac, spray-1229-1300) */ b[o] = d.x - d.vx * tail; b[o + 1] = d.y - d.vy * tail; b[o + 2] = d.z - d.vz * tail; b[o + 3] = d.r * (tail ? 0.8 : 1); } /* a liquid drop is drawn out a little along its flight; a grain or a flake is not */
         k[o] = d.k + (d.k === WATER ? d.mu * 0.4 : 0); k[o + 1] = d.k === SNOW ? Math.min(1, (d.life - d.age) / 0.25) : d.st === 1 ? Math.min(1, (d.life - d.age) / 0.1) : 1; k[o + 2] = d.sd; k[o + 3] = d.gy; }
       for (const t of [A, B, K]) { t.clearUpdateRanges(); t.addUpdateRange(0, n * 4); t.needsUpdate = true; } },
     clear() { for (const m of [shade, body]) { group.remove(m); m.material.dispose(); } g.dispose(); } };

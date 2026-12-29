@@ -15,7 +15,7 @@ const NST = 96; // marks stamped in one go
 export function makeStainView(renderer, board, opts) {
   const T = 6.4, x0 = -board.W / 2 - T, z0 = -board.H / 2 - T, w = board.W + 2 * T, h = board.H + 2 * T, pw = Math.round(w * K), ph = Math.round(h * K);
   const rt = () => { const t = new THREE.WebGLRenderTarget(pw, ph, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.UnsignedByteType }); t.texture.generateMipmaps = false; return t; };
-  let a = rt(), b = rt(), seen = 0, of = null, live = 0, wait = 0;
+  let a = rt(), b = rt(), seen = 0, of = null, live = 0, wait = 0, lastT = 0;
   const U = { uStn: { value: a.texture }, uStnR: { value: new THREE.Vector4(x0, z0, 1 / w, 1 / h) }, uStnC: { value: new THREE.Vector3(...opts.color) }, uStnDry: { value: opts.dryTone }, uStnF: { value: opts.face }, uStnE: { value: new THREE.Vector2(1 / pw, 1 / ph) } };
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), scene = new THREE.Scene(), quad = new THREE.PlaneGeometry(2, 2);
   // the stamp: aM = centre x, z (mm), half size (mm), turn; aN = radius, thickness, wetness, length; aS = seed
@@ -46,8 +46,8 @@ export function makeStainView(renderer, board, opts) {
   const wipe = () => { const cc = new THREE.Color(), ca = renderer.getClearAlpha(); renderer.getClearColor(cc); for (const t of [a, b]) { const t0 = renderer.getRenderTarget(); renderer.setRenderTarget(t); renderer.setClearColor(0x000000, 0); renderer.clear(true, false, false); renderer.setRenderTarget(t0); } renderer.setClearColor(cc, ca); }; wipe();
   const F = opts.face;
   return { U,
-    // S: the board's spray; dt: seconds since the last frame; sx, sz: the board's lean (sines), + = downhill toward +x / +z
-    sync(S, dt, sx, sz) { if (S !== of) { of = S; seen = S ? S.mk - S.marks.length : 0; wipe(); live = 0; } if (!S) return;
+    // S: the board's spray; sx, sz: the board's lean (sines), + = downhill toward +x / +z
+    sync(S, sx, sz) { if (S !== of) { of = S; seen = S ? S.mk - S.marks.length : 0; wipe(); live = 0; lastT = S ? S.t : 0; } if (!S) return; const dt = Math.max(0, Math.min(0.5, S.t - lastT)); lastT = S.t; /* the marks dry on the run's own clock, so a run stepped by a test dries as a played one does */
       if (S.mk > seen) { const M = S.marks, first = Math.max(0, M.length - (S.mk - seen), M.length - NST); let n = 0;
         for (let i = first; i < M.length; i++) { const [x, y, z, ax, r, th, wet, dx, dz, len, sd] = M[i]; let px = x, pz = z, c = dx, s = dz; /* a mark on a face is kept folded out onto the floor at the wall's foot: along the wall stays along the wall, up the wall becomes away from it */
           if (ax === 1 || ax === -1) { const g = Math.sign(ax); px = x + g * (0.3 + y * F); c = g * dz; s = dx; } else if (ax === 2 || ax === -2) { const g = Math.sign(ax); pz = z + g * (0.3 + y * F); c = dx; s = g * dz; }
