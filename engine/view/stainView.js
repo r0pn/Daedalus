@@ -66,7 +66,7 @@ export function makeStainView(renderer, board, opts) {
             float stCov = smoothstep(.03, .45, stn.r) * .92, stWet = smoothstep(.06, .4, stn.g), stSh = max(stCov, stWet);
             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.74, .7, .64), stWet * (1. - stCov)); /* wet wood is darker */
             diffuseColor.rgb = mix(diffuseColor.rgb, uStnC * mix(uStnDry, 1., stWet), stCov);`)
-          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.82, .07, stWet), stSh);')
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(.82, .2, stWet), stSh);')
           .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * vec3(-stX, 0., -stZ) * (2.6 * stTop * stSh));'); };
       m.customProgramCacheKey = () => key + '|stain'; m.needsUpdate = true; },
     clear() { a.dispose(); b.dispose(); sg.dispose(); quad.dispose(); stampMat.dispose(); simMat.dispose(); } };

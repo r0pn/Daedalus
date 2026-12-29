@@ -22,7 +22,7 @@ export function makeSpray(board) {
   const S = { ps: [], marks: [], mk: 0, t: 0, acc: {}, fired: [] }, P = S.ps;
   const put = (k, x, y, z, vx, vy, vz, r, s = 0, mu = 0, gy = y - 0.3) => { if (P.length >= NP) return null; const d = { k, x, y, z, vx, vy, vz, r, s, mu, age: 0, gy, cut: 0, st: 0, sd: rnd(), life: KIND[k].life * (0.6 + 0.4 * rnd()) }; P.push(d); return d; };
   // a strand: n beads leave one spot, each a little slower than the one before, so the thread draws out and breaks
-  const thread = (k, n, x, y, z, vx, vy, vz, r, spread, mu, gy) => { const id = ++strand; for (let j = 0; j < n; j++) { const f = 1 - spread * j / Math.max(1, n - 1); const w = 0.012 * Math.hypot(vx, vz); put(k, x, y, z, vx * f + w * sym(), vy * (1 - 0.5 * spread * j / Math.max(1, n - 1)), vz * f + w * sym(), r * (j === 0 ? 1 : 0.6 + 0.35 * rnd()) * (1 - 0.45 * j / Math.max(1, n - 1)), id, mu, gy); } };
+  const thread = (k, n, x, y, z, vx, vy, vz, r, spread, mu, gy) => { const id = ++strand; for (let j = 0; j < n; j++) { const f = 1 - spread * j / Math.max(1, n - 1); const w = 0.012 * Math.hypot(vx, vz); put(k, x, y, z, vx * f + w * sym(), vy * (1 - 0.5 * spread * j / Math.max(1, n - 1)), vz * f + w * sym(), r * (1 - 0.74 * (j / Math.max(1, n - 1)) ** 0.7) * (0.94 + 0.12 * rnd()), id, mu, gy); } };
   // a mark where something landed on wood. ax: 0 on a top or the floor; 1 / -1 on a face looking along +x / -x; 2 / -2 along +z / -z
   const mark = (x, y, z, ax, r, th, wet, dx = 0, dz = 0, len = 0) => { S.marks.push([+x.toFixed(2), +y.toFixed(2), +z.toFixed(2), ax, +r.toFixed(3), +th.toFixed(2), +wet.toFixed(2), +dx.toFixed(2), +dz.toFixed(2), +len.toFixed(2), +rnd().toFixed(3)]); S.mk++; if (S.marks.length > 400) S.marks.shift(); };
   const take = (key, n) => { const a = (S.acc[key] || 0) + n, w = Math.floor(a); S.acc[key] = a - w; return w; };
@@ -66,7 +66,7 @@ export function makeSpray(board) {
     let lost = 0;
     if (coat[1] > 0.08) { const k = kv * Math.min(1, coat[1] * 2.2), yc = Math.max(0.6, Math.min(board.wallH - 0.8, R * (0.6 + 0.5 * rnd()))); burst(MUD, Math.round(2 + 7 * k), 0.06, 0.2, 150, 0);
       for (let q = Math.round(k * 1.6); q > 0; q--) thread(MUD, 3 + Math.floor(3 * rnd()), e.x, yc, e.z, tx * sym() * e.speed * 0.7 + e.nx * e.speed * 0.5, 70 + 80 * rnd(), tz * sym() * e.speed * 0.7 + e.nz * e.speed * 0.5, 0.14 + 0.14 * rnd(), 0.55, 0);
-      mark(e.x, yc, e.z, ax, (0.35 + 0.5 * k) * (0.75 + 0.5 * rnd()), 0.9, 1); /* where the muddy skin met the wood: one small blot, and specks thrown along the wall away from it */
+      mark(e.x, yc, e.z, ax, (0.26 + 0.34 * k) * (0.75 + 0.5 * rnd()), 0.6, 1); /* where the muddy skin met the wood: one small blot, and specks thrown along the wall away from it */
       for (let q = Math.round(2 + 4 * k); q > 0; q--) { const al = sym(), d = 0.8 + 4.5 * Math.abs(al) * (0.4 + k), up = sym() * 1.6; mark(e.x + tx * d * Math.sign(al), Math.max(0.4, Math.min(board.wallH - 0.6, yc + up)), e.z + tz * d * Math.sign(al), ax, 0.07 + 0.2 * rnd() ** 2, 0.7, 1, Math.sign(al), up * 0.3, 0.6 + 1.8 * rnd()); }
       lost = 0.12 * k; }
     if (e.speed > 50) { if (kind === 'snow' || coat[0] > 0.15) burst(SNOW, Math.round(8 + 26 * kv), 0.04, 0.1, 130, 0); if (kind === 'sand' || coat[2] > 0.15) burst(SAND, Math.round(5 + 16 * kv), 0.05, 0.12, 120, 0);
