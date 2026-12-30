@@ -22,6 +22,7 @@ export const GR = {
   crr: 0.012, drag: 1.7e-5, // rolling resistance (share of g) and air (per mm)
   ease: 700,              // mm over which a bend's curvature comes in and goes out
   side: 4.5,              // per second: how fast motion across the track dies down (the ball scrubs sideways)
+  launch: 1500,           // mm/s the ball is sent off with
   boardScrub: 1.5,        // per second: what rubbing along a flat board costs in speed (a curl carries the ball, a board drags on it)
   offTime: 0.8, back: 700, backSpeed: 0.6, // over the edge: seconds lost, how far back the ball is set, the share of its speed it keeps
   ds: 2,                  // the track is sampled every 2 mm
@@ -54,7 +55,7 @@ const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3
 export function makeGRun(track) { const run = { gravity: true, track, ball: { r: GR.r, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, q: [0, 0, 0, 1], contact: true, hole: null }, events: [], fx: [], state: 'ready', t: 0, acc: 0, i: 0, gate: 0, splits: [], phi: 0, air: 0, airT: 0, top: 0, offs: 0, hits: 0, brakeT: 0, phiMax: 0, lean: 0, n: 0, gateV: [], u: 0, h: 0, ul: 0, wallT: 0, boardT: 0, ride: 0, rideMax: 0 }; place(run, 4, 0); return run; }
 export function place(run, i, speed, u = 0) { const s = run.track.S[i], b = run.ball, h = GR.r; u = Math.max(-GR.W, Math.min(GR.W, u)); b.p.x = s.x + s.B[0] * h + s.N[0] * u; b.p.y = s.y + s.B[1] * h + s.N[1] * u; b.p.z = s.z + s.B[2] * h + s.N[2] * u; b.v.x = s.T[0] * speed; b.v.y = s.T[1] * speed; b.v.z = s.T[2] * speed; run.i = i; run.phi = 0; run.ride = 0; run.u = u; run.h = h; run.ul = 0; run.air = 0; b.contact = true; }
 export function restartG(run) { run.state = 'ready'; run.t = 0; run.acc = 0; run.gate = 0; run.splits = []; run.top = 0; run.offs = 0; run.brakeT = 0; run.phiMax = 0; run.airT = 0; run.wallT = 0; run.boardT = 0; run.rideMax = 0; run.gateV = []; run.fx.length = 0; place(run, 4, 0); }
-export function releaseG(run) { if (run.state === 'ready') { run.state = 'play'; run.fx.push({ kind: 'go' }); } }
+export function releaseG(run) { if (run.state === 'ready') { run.state = 'play'; const s = run.track.S[run.i], b = run.ball; b.v.x = s.T[0] * GR.launch; b.v.y = s.T[1] * GR.launch; b.v.z = s.T[2] * GR.launch; run.fx.push({ kind: 'go' }); } } // the ball is sent off at speed: the opening straight is for trying the lean, not for waiting (studio review, Dec 30: 'the first 2 s crawl')
 
 // lean: -1 (left) .. 1 (right). brake: true or false.
 export function gTick(run, lean, brake) { const b = run.ball, S = run.track.S, N = S.length, dt = STEP, G = GR; run.n++; lean = Math.max(-1, Math.min(1, lean || 0)); run.lean = lean;
