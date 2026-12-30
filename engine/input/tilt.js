@@ -3,9 +3,9 @@
 import { TILT_MAX } from '../rules/run.js';
 const DEAD = 1.5, CURVE = 1.8, DRAG_PX = 170, DRAG_MAX = 4 * Math.PI / 180; // a finger reaches 4 degrees after 170 px (old feel)
 export function makeTilt(onStatus = () => {}) {
-  const t = { x: 0, z: 0, src: 'none', full: 35 }, keys = {}; let drag = null;
+  const t = { x: 0, z: 0, src: 'none', full: 35, mode: 'tilt' /* 'drag' = the settings screen turned the phone's angle off */ }, keys = {}; let drag = null;
   const phone = (deg) => { const a = Math.max(0, Math.abs(deg) - DEAD), u = Math.min(1, a / (t.full - DEAD)); return Math.sign(deg) * TILT_MAX * Math.pow(u, CURVE); };
-  const onOri = (e) => { if (e.beta == null) return; if (t.src !== 'phone') { t.src = 'phone'; onStatus('tilt: phone'); } t.x = phone(e.gamma); t.z = phone(e.beta); };
+  const onOri = (e) => { if (e.beta == null || t.mode === 'drag') return; if (t.src !== 'phone') { t.src = 'phone'; onStatus('tilt: phone'); } t.x = phone(e.gamma); t.z = phone(e.beta); };
   // must be called from a tap: iPhone asks the player for motion access
   t.ask = async () => {
     const DOE = window.DeviceOrientationEvent; if (!DOE) { onStatus('no tilt on this device: drag to tilt'); return true; }
@@ -16,7 +16,7 @@ export function makeTilt(onStatus = () => {}) {
   addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; });
   // A held finger made iPhone show its magnifying glass over the board (robert's recording, Dec 28: a glass bubble near a hole): a touch on the board is ours alone. Buttons keep their taps.
   addEventListener('touchstart', (e) => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('selectstart', (e) => e.preventDefault());
-  addEventListener('pointermove', (e) => { if (!drag || t.src === 'phone') return; t.src = 'drag'; t.x = curve(e.clientX - drag.x); t.z = curve(e.clientY - drag.y); });
+  addEventListener('pointermove', (e) => { if (!drag || (t.src === 'phone' && t.mode !== 'drag')) return; t.src = 'drag'; t.x = curve(e.clientX - drag.x); t.z = curve(e.clientY - drag.y); });
   addEventListener('pointerup', () => { drag = null; if (t.src === 'drag') { t.x = 0; t.z = 0; } });
   addEventListener('keydown', (e) => { keys[e.key] = 1; }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
   t.read = () => { const k = TILT_MAX; let x = t.x, z = t.z; if (keys.ArrowLeft) x = -k; if (keys.ArrowRight) x = k; if (keys.ArrowUp) z = -k; if (keys.ArrowDown) z = k; return [x, z]; };

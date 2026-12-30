@@ -1,0 +1,134 @@
+// The game with its screens: title over a board the author bot keeps rolling, runs, boards, loading, play with pause,
+// result, end of run, records, settings and credits. The boards are the generator's runs 1 to 3 (bare wood for now);
+// run 4 (rally) shows shut until its gravity track exists. Screens live in shell/screens.js, the save in shell/save.js.
+// Address: ?run=N&level=N (go straight to that board), ?all (every board open), ?manual (tests step it), ?screen=name.
+import * as THREE from 'three';
+import { GEN as R1 } from '../levelgen/out/run-1.js';
+import { GEN as R2 } from '../levelgen/out/run-2.js';
+import { GEN as R3 } from '../levelgen/out/run-3.js';
+import { INFO } from '../levelgen/out/runs-info.js';
+import { checkLevel } from '../levels/check.js';
+import { makeRun, reset, start, advance, tick, STEP, TILT_MAX } from '../rules/run.js';
+import { makeBot } from '../rules/bot.js';
+import { makeLife } from '../rules/life.js';
+import { makeStage } from '../view/stage.js';
+import { makeBoardView } from '../view/boardView.js';
+import { makeTilt } from '../input/tilt.js';
+import { makeSound } from '../matter/sound.js';
+import { makeGovernor } from '../view/governor.js';
+import { makeSave, MEDALS } from '../shell/save.js';
+import { makeScreens } from '../shell/screens.js';
+
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3 };
+const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball gets smaller at every act.', 3: 'Mud, sand, ice and snow boards (bare wood for now).' };
+{ const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden'; document.body.appendChild(pr);
+  if (!pr.offsetHeight && (Q.has('safe') || navigator.standalone || window.Capacitor || matchMedia('(display-mode: standalone)').matches)) { document.documentElement.style.setProperty('--top', '59px'); document.documentElement.style.setProperty('--bot', '34px'); } pr.remove(); } /* Mac 1430: pause under the Dynamic Island when no inset is reported */
+const save = makeSave(), set = save.set; if (Q.has('all')) set.openAll = true;
+const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 4000); }), sound = makeSound(), life = makeLife();
+const apply = () => { tilt.full = set.sens; tilt.mode = set.control; sound.setVolume(set.sound); window.__dHaptics = !!set.haptics; /* the iPhone app's haptics read this */ }; apply();
+
+let rn = 1, at = 0, run = null, view = null, bot = null, mode = 'menu', paused = false, busy = false, endT = 0, top = 0, asked = false, loaded = '';
+const L = () => RUNS[rn][at], info = (r = rn, i = at) => (INFO[r] && INFO[r].levels[i]) || {}, label = (r = rn, i = at) => `Run ${r} · Board ${i + 1}`;
+const shareUnder = (t, r = rn, i = at) => { const c = info(r, i).crowd && info(r, i).crowd.curve; if (!c || !t) return null; let s = 0; for (const [p, v] of c) if (v !== null && v <= t) s = p; return s / 100; };
+const topOf = (t, r, i) => { const s = shareUnder(t, r, i); return s === null ? '' : 'top ' + Math.max(1, Math.round(s * 100)) + '%'; };
+
+// ---- the board under the screens
+async function load(r, i, look) { const B = look ? Object.assign({}, RUNS[r][i], look) : RUNS[r][i], key = B.id + (look ? '@menu' : ''); rn = r; at = i; if (loaded === key && run) { fresh(); return; }
+  busy = true; const bad = checkLevel(B); if (bad.length) throw new Error(B.id + ': ' + bad.join('; '));
+  if (view) view.clear(); run = makeRun(B, stage.resize(false)); life.coat.fill(0); life.frost = 0; life.ice = 0; life.stamps.length = life.sheds.length = 0; run.life = life;
+  await stage.setWeather(B.weather, B.sun); view = await makeBoardView(stage.scene, run.board); ghostLine(); bot = makeBot(run.board);
+  for (let k = 0; k < 2; k++) { view.sync(run); stage.frame(run.up); } loaded = key; endT = 0; top = 0; busy = false; }
+function fresh() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); if (bot) bot.reset(); endT = 0; top = 0; }
+
+// ---- the author bot's line as a ghost, played in the bot's own time (as on the runs page)
+const ghost = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.38, depthWrite: false })); ghost.visible = false; stage.scene.add(ghost); let gT = [];
+function ghostLine() { const ln = L().line || [], zs = run.board.zs; gT = []; let t = 0; for (let i = 0; i < ln.length; i++) { if (i) t += 2 * Math.hypot(ln[i][0] - ln[i - 1][0], (ln[i][1] - ln[i - 1][1]) * zs) / Math.max(8, ln[i][2] + ln[i - 1][2]); gT.push([t, ln[i][0], ln[i][1] * zs]); }
+  const a = L().medals && L().medals.author; if (a && t > 0) for (const g of gT) g[0] *= a / t; ghost.scale.setScalar(run.ball.r); }
+function ghostAt(t) { if (mode !== 'play' || set.ghost !== 'bot' || !gT.length || run.state === 'ready') { ghost.visible = false; return; } let i = 1; while (i < gT.length - 1 && gT[i][0] < t) i++; const a = gT[i - 1], b = gT[i], f = Math.max(0, Math.min(1, (t - a[0]) / ((b[0] - a[0]) || 1))); ghost.visible = t <= gT[gT.length - 1][0] + 0.05; ghost.position.set(a[1] + (b[1] - a[1]) * f, run.ball.r, a[2] + (b[2] - a[2]) * f); }
+
+// ---- what the title offers: the board after the last one finished, or the last one played
+function nextBoard() { let { run: r, at: i } = save.last; if (!RUNS[r]) { r = 1; i = 0; } if (save.best(RUNS[r][i].id) && i + 1 < RUNS[r].length && save.isOpen(RUNS, r, i + 1)) i++; else if (save.best(RUNS[r][i].id) && i + 1 === RUNS[r].length && RUNS[r + 1] && save.isOpen(RUNS, r + 1, 0)) { r++; i = 0; } return [r, i]; }
+function titleInfo() { const [r, i] = nextBoard(), any = Object.keys(RUNS).some((k) => RUNS[k].some((b) => save.level(b.id))); return { label: any ? 'Continue' : 'New game', sub: `${label(r, i)} · ${RUNS[r][i].name}`, tip: tilt.src === 'phone' ? '' : 'Tilt the phone, the board answers. Tap here first if it stays still.' }; }
+
+const credits = ['DAEDALUS', '', 'Created and directed by|robert', 'Code, boards, look and sound|Claude (Anthropic), working for robert', 'Studio panel reviews|the team roles of the Daedalus studio', '', 'Boards|grown by the level generator, proven by the author bot', 'Players in the records|100 simulated players, ten tries each, until real times come in', 'Sound|made live while you play, no recordings', '', '3D engine|three.js, by the three.js authors (MIT License)', 'Built with|esbuild', 'Played and tested on|iPhone 17 Pro', '', '', 'Thank you for playing', '', '', ''];
+
+// ---- screens and what their taps do
+const CB = {
+  go(n, from) { if (n === 'title') { menuMode(); scr.title(titleInfo()); }
+    else if (n === 'runs') scr.runs(runCards());
+    else if (n === 'levels') scr.levels(rn, INFO[rn].name, RUNS[rn].map((b, i) => ({ open: save.isOpen(RUNS, rn, i), medal: (save.level(b.id) || {}).medal, best: save.best(b.id), here: i === at })));
+    else if (n === 'records') this.records(rn, 'Mine');
+    else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.');
+    else if (n === 'credits') scr.credits(credits);
+    else if (n === 'pause') scr.pause(label() + ' · ' + L().name); },
+  records(r, scope) { scr.records([1, 2, 3, 4].map((n) => ({ n, open: !!RUNS[n] })), r, RUNS[r].map((b, i) => ({ name: b.name, best: save.best(b.id), medal: (save.level(b.id) || {}).medal, top: topOf(save.best(b.id), r, i), open: save.isOpen(RUNS, r, i) })), save.tally(RUNS, r), scope); },
+  pickRun(r) { if (!RUNS[r]) return; rn = r; const i = RUNS[r].findIndex((b, k) => save.isOpen(RUNS, r, k) && !save.best(b.id)); at = i < 0 ? 0 : i; this.go('levels'); },
+  pickLevel(r, i) { play(r, i); }, play() { const [r, i] = nextBoard(); play(r, i); },
+  set(k, v) { save.setting(k, v); apply(); if (k === 'saver') gov.reset(); if (k === 'control' && v === 'tilt') askTilt(); }, wipe() { save.wipe(); },
+  resume() { paused = false; sound.pause(false); scr.show(null); last = performance.now(); },
+  restart() { this.resume(); fresh(); start(run); },
+  quit(to) { paused = false; sound.pause(false); mode = 'menu'; fresh(); this.go(to); },
+  again() { scr.show(null); fresh(); start(run); },
+  next() { if (at + 1 < RUNS[rn].length) play(rn, at + 1); else if (save.runDone(RUNS, rn)) runEnd(); else this.quit('levels'); },
+};
+const scr = makeScreens(CB);
+function runCards() { const c = [1, 2, 3].map((n) => { const t = save.tally(RUNS, n), open = save.isOpen(RUNS, n, 0); return { n, name: INFO[n].name, about: ABOUT[n], done: t.done, count: RUNS[n].length, gold: t.medals[4] + t.medals[5], open, why: `Finish run ${n - 1} to open` }; });
+  c.push({ n: 4, name: 'Rally', about: 'A wooden marble track, speed from height.', done: 0, count: 23, gold: 0, open: false, why: 'Being built: the gravity track comes first' }); return c; }
+function runEnd() { const t = save.tally(RUNS, rn), nx = RUNS[rn + 1]; mode = 'menu'; scr.runend({ rn, name: INFO[rn].name, total: t.total || t.sum, medals: t.medals, opens: nx ? `Run ${rn + 1} · ${INFO[rn + 1].name} is open` : rn === 3 ? 'Run 4, the rally, is still being built' : '', opensRun: !!nx }); }
+
+// ---- the board as a menu background: the author bot rolls it, again and again
+const MENU_LOOK = { weather: 'dusk' }, SHOW = [1, 17]; /* the title's board: one with turns and holes (Wood 18), lit at dusk for the menu */
+async function menuMode() { mode = 'menu'; paused = false; at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; felt = false; if (busy) return; if (loaded !== RUNS[SHOW[0]][SHOW[1]].id + '@menu') { const keep = [rn, at]; await load(SHOW[0], SHOW[1], MENU_LOOK); [rn, at] = keep; } fresh(); start(run); at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; }
+async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (!asked) { asked = true; sound.unlock(); askTilt(); }
+  const B = RUNS[r][i], M = B.medals, same = loaded === B.id;
+  if (!same) scr.loading({ run: label(r, i), name: B.name, adds: info(r, i).adds && info(r, i).adds !== 'nothing' ? '+ ' + info(r, i).adds : '', medals: M ? [[4, M.gold], [3, M.silver], [2, M.bronze]] : null, best: save.best(B.id) });
+  if (!same) await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); /* paint the loading card before the board build holds the page (Mac 1430: never seen) */
+  const t0 = performance.now(); await load(r, i); if (!same) await new Promise((ok) => setTimeout(ok, Math.max(0, 900 - (performance.now() - t0)))); /* the card stays long enough to read its name */
+  fresh(); save.played(r, i); mode = 'play'; swoop = 1; paused = false; $('chip').textContent = `${r} · ${i + 1}`; scr.show(null); start(run); last = performance.now(); }
+const askTilt = async () => { if (set.control === 'drag') return; const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; };
+$('allow').onclick = askTilt; $('s-title').addEventListener('click', () => { if (!asked) { asked = true; sound.unlock(); askTilt(); } }); addEventListener('click', () => sound.unlock(), { capture: true }); /* sound may only start from a tap: any tap on any screen */ $('pz').onclick = () => { if (mode !== 'play' || paused || run.state !== 'play') return; paused = true; sound.pause(true); CB.go('pause'); };
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused && run && run.state === 'play') $('pz').onclick(); });
+
+function won() { const B = L(), M = B.medals, r = save.finish(B.id, run.t, M), ord = [[2, 'bronze', M && M.bronze], [3, 'silver', M && M.silver], [4, 'gold', M && M.gold], [5, 'the author bot', M && M.author]];
+  const nm = ord.find((o) => o[0] > r.got && o[2]); const s = shareUnder(run.t);
+  scr.result({ label: label() + ' · ' + B.name, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next board' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1]} at ${nm[2].toFixed(2)} s` : '', share: s !== null ? `quicker than ${Math.round((1 - s) * 100)}% of simulated players` : '' }); }
+
+// ---- the loop
+let last = performance.now(); const GOV = !Q.has('manual') && !Q.has('nogov');
+const gov = makeGovernor(stage, { say: (g) => { const e = $('gov'); if (e) e.textContent = (g.pace === 2 ? '30' : '60') + ' · ' + stage.px; } });
+const OPAQUE = { loading: 1 }; /* the other screens are see-through: the board keeps living behind them */
+function frame(now) {
+  if (!Q.has('manual')) requestAnimationFrame(frame);
+  if (!run || busy || paused || OPAQUE[scr.cur]) { last = now; return; } /* nothing moves behind a full screen or a pause: the phone rests */
+  if (set.saver && now - last < 29) return; if (GOV && gov.skip(now)) return;
+  const dt = Math.min(0.1, (now - last) / 1000); last = now; step(dt); if (GOV) gov.drawn(now);
+}
+// the title's ball: the author's line replayed in its own time (no physics: the rules bot is not the author and falls in),
+// rolling about the right axis, sinking into the end hole, then again
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ax = new THREE.Vector3(); let at0 = 0;
+function attract(dt) { const b = run.ball, end = gT.length ? gT[gT.length - 1][0] : 0; if (!end) return; at0 += dt; const t = Math.min(at0, end);
+  let i = 1; while (i < gT.length - 1 && gT[i][0] < t) i++; const A = gT[i - 1], B = gT[i], f = Math.max(0, Math.min(1, (t - A[0]) / ((B[0] - A[0]) || 1))), x = A[1] + (B[1] - A[1]) * f, z = A[2] + (B[2] - A[2]) * f;
+  const dx = x - b.p.x, dz = z - b.p.z, d = Math.hypot(dx, dz); if (d > 1e-4 && d < 20) { ax.set(dz / d, 0, -dx / d); qb.setFromAxisAngle(ax, d / b.r); qa.set(b.q[0], b.q[1], b.q[2], b.q[3]).premultiply(qb).normalize(); b.q[0] = qa.x; b.q[1] = qa.y; b.q[2] = qa.z; b.q[3] = qa.w; }
+  b.p.x = x; b.p.z = z; b.v.x = dx / Math.max(dt, 1e-3); b.v.z = dz / Math.max(dt, 1e-3); b.p.y = b.r - (at0 > end ? Math.min(2.2 * b.r, (at0 - end) * 40) : 0);
+  if (at0 > end + 1.6) { fresh(); at0 = end * 0.4; } } /* the loop starts part way down the line: the first part rolls under the menu text, out of sight (Mac 1430: no ball seen) */
+function step(dt) {
+  const [tx, tz] = tilt.read(), ui = document.documentElement.style; ui.setProperty('--tx', (-tx / TILT_MAX * 9).toFixed(1) + 'px'); ui.setProperty('--tz', (-tz / TILT_MAX * 7).toFixed(1) + 'px'); /* the menu leans a little against the tilt */
+  if (mode === 'menu') { if (!felt && tilt.src !== 'none' && Math.abs(tx) + Math.abs(tz) > 0.004) { felt = true; if (run.state !== 'play') { fresh(); start(run); } }
+    if (!felt) attract(dt); else { advance(run, dt, tx, tz); if (run.state !== 'play') { endT += dt; if (endT > (run.state === 'won' ? 1.4 : 0.9)) { fresh(); start(run); } } } }
+  else { sound.frame(run, advance(run, dt, tx, tz), dt);
+    if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = set.clock ? run.t.toFixed(2) + ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''; }
+    if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.state === 'won') won(); else save.fell(L().id); }
+    if (endT && run.state === 'lost' && performance.now() - endT > 900) { fresh(); start(run); } }
+  ghostAt(run.t); view.sync(run); stage.frame(run.up, eyeFor(dt));
+}
+// the menu's eye: low over the near end of the board, drifting slowly; a board that starts swoops down to the playing view
+let felt = false, swoop = 0, drift = 0; const EK = { y: 0.75, z: 0.55, lz: -0.08, fov: 50 }, EYE = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 46 };
+function eyeFor(dt) { drift += dt; if (mode === 'play') { swoop = Math.max(0, swoop - dt / 0.9); if (!swoop) return null; } const W = stage.W, H = stage.H, a = Math.sin(drift * 0.11) * 0.5, k = mode === 'play' ? swoop * swoop * (3 - 2 * swoop) : 1;
+  EYE.k = k; EYE.pos[0] = Math.sin(a) * W * 0.55; EYE.pos[1] = H * EK.y + Math.sin(drift * 0.07) * H * 0.03; EYE.pos[2] = H * EK.z; EYE.look[0] = Math.sin(a) * W * 0.12; EYE.look[1] = 0; EYE.look[2] = H * EK.lz; EYE.fov = EK.fov; return EYE; }
+addEventListener('resize', () => { if (!busy && run) { loaded = ''; load(rn, at).then(() => { if (mode === 'menu') { fresh(); start(run); } }); } });
+
+// ---- start: the last board played rolls under the title (or the address's board starts at once)
+{ const [r, i] = nextBoard(), qr = RUNS[+Q.get('run')] ? +Q.get('run') : 0, ql = Math.max(0, (+Q.get('level') || 1) - 1);
+  if (qr || Q.has('level')) { await load(qr || r, ql); play(qr || r, ql); } else { await load(SHOW[0], SHOW[1], MENU_LOOK); CB.go(Q.get('screen') || 'title'); } }
+window.D = { EK,  get run() { return run; }, get mode() { return mode; }, get screen() { return scr.cur; }, save, set, stage, RUNS, INFO, STEP, play, step, scr, win: () => { const e = L().end; run.ball.p.x = e[0]; run.ball.p.z = e[1] * run.board.zs; run.ball.v.x = run.ball.v.z = 0; for (let i = 0; i < 2400 && run.state === 'play'; i++) tick(run, 0, 0); return run.state; }, bot: (n) => { for (let i = 0; i < n && run.state === 'play'; i++) { const [tx, tz] = bot.tilt(run.ball); tick(run, tx, tz); } }, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, draw: () => { view.sync(run); stage.frame(run.up); } };
+requestAnimationFrame(frame);
