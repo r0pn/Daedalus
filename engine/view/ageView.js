@@ -49,11 +49,11 @@ export function makeAgeView(mat, board) {
           diffuseColor.rgb *= mix(vec3(1.), vec3(1.16, 1.12, 1.02), ch * (1. - smoothstep(.45, .85, w))); gAgG += rd * ch * .35;
           /* the scoop through the plies */
           float sc = smoothstep(.3, .9, w), s = sz * 2.3 * sc * (.9 + .2 * nz);
-          if (s > .03 && dp < s) { float t = 1. - dp / s, dep = sz * 1.2 * sc * pow(t, 1.5), on = smoothstep(0., .14, t - .05 * nf);
+          if (s > .03 && dp < s) { float t = 1. - dp / s, dep = sz * 1.2 * sc * pow(t, 1.5), on = smoothstep(0., .3, t - .05 * nf);
             float v = dep / .3 + .1 * (agN(P * .7 + float(i)) - .5), fw = fwidth(v), bv = 1. - smoothstep(.3, .8, fw), b = fract(v);
             vec3 ply = mix(vec3(1.04, .90, .66), vec3(.88, .68, .45), smoothstep(.15, 1., t)); /* one smooth bowl: raw pale wood at its rim, deepening to a darker inner lip (the Mac on 1938: stepped bands read as a water ring) */
             ply *= 1. - .10 * (1. - smoothstep(0., .05 + fw, min(b, 1. - b))) * bv * smoothstep(.25, .6, t); /* the glue lines of the plies, hair thin and faint, only deep in the bowl */
-            ply = mix(ply, vec3(.78, .52, .30), smoothstep(0., .1, t) * (1. - smoothstep(.1, .3, t)) * .35 * (.6 + .4 * nf)); /* its burnished outer lip */
+            ply = mix(ply, vec3(.78, .52, .30), smoothstep(0., .1, t) * (1. - smoothstep(.1, .3, t)) * .15 * (.6 + .4 * nf)); /* its burnished outer lip */
             diffuseColor.rgb *= mix(vec3(1.), ply * (1. - .12 * t * sc), on);
             gAgG += rd * on * (.28 * sz * 1.2 * sc * 1.5 * sqrt(t) / s ); gAgR += .1 * on; } } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gAgR, .06, 1.);')
@@ -86,7 +86,7 @@ export function makeWallAgeView(mat) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAgW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvAgW = (modelMatrix * vec4(transformed, 1.)).xyz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vAgW; uniform vec4 uAgM[${NMK}]; uniform float uAgWK; vec3 gAgWN = vec3(0.); float gAgWR = 0.; ${AGN}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 p = vAgW, fn = normalize(cross(dFdx(p), dFdy(p))), tg = normalize(vec3(-fn.z, 0., fn.x) + vec3(1e-5, 0., 0.)); float lum0 = dot(diffuseColor.rgb, vec3(.3, .55, .15));
+      { vec3 p = vAgW, fn = normalize((vec4(normalize(vNormal), 0.) * viewMatrix).xyz), /* the wall's own smooth normal: taken from the facets, a knock on a rounded wall end came out blocky (Mac on 1953) */ tg = normalize(vec3(-fn.z, 0., fn.x) + vec3(1e-5, 0., 0.)); float lum0 = dot(diffuseColor.rgb, vec3(.3, .55, .15));
         for (int i = 0; i < ${NMK}; i++) { vec4 m = uAgM[i]; if (m.w <= 0.) continue; vec3 q = p - m.xyz; if (dot(q, q) > 12.) continue;
           float a = dot(q, tg), b = q.y, c = dot(q, fn), rr = uAgWK * (.5 + .9 * m.w) * (.85 + .3 * agN(vec2(float(i) * 3.7, 1.))), dd = sqrt(a * a / 2.4 + b * b + c * c * 4.) / rr; if (dd > 1.5) continue;
           float u = clamp(dd, 0., 1.), bowl = 1. - u * u * (3. - 2. * u), k = min(1., .45 + .8 * m.w);
