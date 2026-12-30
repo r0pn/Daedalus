@@ -22,12 +22,13 @@ import { makeSave, MEDALS } from '../shell/save.js';
 import { makeScreens } from '../shell/screens.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3.filter((b) => b.floor !== 'ice') /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
-const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball gets smaller at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
+const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball shrinks at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
 { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden'; document.body.appendChild(pr);
   if (!pr.offsetHeight && (Q.has('safe') || navigator.standalone || window.Capacitor || matchMedia('(display-mode: standalone)').matches)) { document.documentElement.style.setProperty('--top', '59px'); document.documentElement.style.setProperty('--bot', '34px'); } pr.remove(); } /* Mac 1430: pause under the Dynamic Island when no inset is reported */
 const save = makeSave(), set = save.set; if (Q.has('all')) set.openAll = true;
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 4000); }), sound = makeSound(), life = makeLife(), menuLife = makeLife();
-const runName = (r) => ({ 3: 'Grounds', 4: 'Gravity' })[r] || (INFO[r] && INFO[r].name) || 'Run ' + r;
+const runName = (r) => ({ 1: 'WOOD', 2: 'RAIN', 3: 'WEATHER', 4: 'RALLY' })[r] || 'Run ' + r; /* Kenji's words (ui-spec-kojima-1230) */
+const word = (r) => runName(r).charAt(0) + runName(r).slice(1).toLowerCase(), boardName = (r, i) => { const n = ((RUNS[r] && RUNS[r][i] && RUNS[r][i].name) || '').replace(/^R\d+\s+/, ''); return `Board ${i + 1} · ${n && !/\d$/.test(n) ? n : word(r)}`; }; /* a board's own name ("Board 2 · Rail"); numbered placeholder names fall back to the run's word */
 // the ball is one ball for the whole game: its dents, scratches and ageing are kept on this phone between sessions (robert: marks on the ball are permanent)
 const BALL_KEY = 'daedalus-ball-1'; function keepBall() { try { localStorage.setItem(BALL_KEY, JSON.stringify({ dents: life.dents, sc: life.sc, age: life.age, seed: life.seed })); } catch (e) { /* private mode */ } }
 { try { const k = JSON.parse(localStorage.getItem(BALL_KEY) || 'null'); if (k && Array.isArray(k.dents) && Array.isArray(k.sc)) { life.dents = k.dents; life.sc = k.sc; if (Array.isArray(k.age)) life.age = k.age; if (k.seed) life.seed = k.seed; life.redo = true; life.rev++; } } catch (e) { /* a broken save starts a new ball */ } }
@@ -54,9 +55,9 @@ function ghostAt(t) { if (mode !== 'play' || set.ghost !== 'bot' || !gT.length |
 
 // ---- what the title offers: the board after the last one finished, or the last one played
 function nextBoard() { let { run: r, at: i } = save.last; if (!RUNS[r]) { r = 1; i = 0; } if (save.best(RUNS[r][i].id) && i + 1 < RUNS[r].length && save.isOpen(RUNS, r, i + 1)) i++; else if (save.best(RUNS[r][i].id) && i + 1 === RUNS[r].length && RUNS[r + 1] && save.isOpen(RUNS, r + 1, 0)) { r++; i = 0; } return [r, i]; }
-function titleInfo() { const [r, i] = nextBoard(), any = Object.keys(RUNS).some((k) => RUNS[k].some((b) => save.level(b.id))); return { label: any ? 'Continue' : 'New game', sub: `${label(r, i)} · ${RUNS[r][i].name}`, tip: tilt.src === 'phone' ? '' : 'Tilt the phone, the board answers. Tap here first if it stays still.' }; }
+function titleInfo() { const [r, i] = nextBoard(), any = Object.keys(RUNS).some((k) => RUNS[k].some((b) => save.level(b.id))); return { label: any ? 'Continue' : 'New game', sub: `Run ${r} · ${boardName(r, i)}`, tip: tilt.src === 'phone' ? '' : 'Tilt the phone. Tap once if the board stays still.' }; }
 
-const credits = ['DAEDALUS', '', 'Created and directed by|r0berto', 'Code, boards, look and sound|Claude (Anthropic), working for r0berto', 'Studio panel reviews|the team roles of the Daedalus studio', '', 'Boards|grown by the level generator, proven by the author bot', 'Players in the records|100 simulated players, ten tries each, until real times come in', 'Sound|made live while you play, no recordings', '', '3D engine|three.js, by the three.js authors (MIT License)', 'Built with|esbuild', 'Played and tested on|iPhone 17 Pro', '', '', 'Thank you for playing', '', '', ''];
+const credits = ['DAEDALUS', '', 'Created and directed by|r0berto', 'Code, boards, look and sound|Claude (Anthropic)', 'Studio reviews|the Daedalus studio', '', 'Sound|made live while you play, no recordings', '3D engine|three.js, by the three.js authors (MIT License)', 'Built with|esbuild', 'Played and tested on|iPhone 17 Pro', '', '', 'Thank you for playing', '', '', ''];
 
 // ---- screens and what their taps do
 const CB = {
@@ -66,7 +67,7 @@ const CB = {
     else if (n === 'records') this.records(rn, 'Mine');
     else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.');
     else if (n === 'credits') scr.credits(credits);
-    else if (n === 'pause') scr.pause(label() + ' · ' + L().name); },
+    else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`); },
   records(r, scope) { scr.records([1, 2, 3, 4].map((n) => ({ n, open: !!RUNS[n] })), r, RUNS[r].map((b, i) => ({ name: b.name, best: save.best(b.id), medal: (save.level(b.id) || {}).medal, top: topOf(save.best(b.id), r, i), open: save.isOpen(RUNS, r, i) })), save.tally(RUNS, r), scope); },
   pickRun(r) { if (!RUNS[r]) return; rn = r; const i = RUNS[r].findIndex((b, k) => save.isOpen(RUNS, r, k) && !save.best(b.id)); at = i < 0 ? 0 : i; this.go('levels'); },
   pickLevel(r, i) { play(r, i); }, play() { const [r, i] = nextBoard(); play(r, i); },
@@ -87,17 +88,18 @@ const MENU_LOOK = { weather: 'dusk' }, SHOW = [1, 17]; /* the title's board: one
 async function menuMode() { mode = 'menu'; paused = false; at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; felt = false; if (busy) return; if (loaded !== RUNS[SHOW[0]][SHOW[1]].id + '@menu') { const keep = [rn, at]; await load(SHOW[0], SHOW[1], MENU_LOOK); [rn, at] = keep; } fresh(); start(run); at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; }
 async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r > TOP) { save.played(r, i); keepBall(); location.href = 'run4.html?track=' + (i + 1) + '&from=game'; return; } if (!asked) { asked = true; sound.unlock(); askTilt(); }
   const B = RUNS[r][i], M = B.medals, same = loaded === B.id;
-  if (!same) scr.loading({ run: label(r, i), name: B.name, adds: info(r, i).adds && info(r, i).adds !== 'nothing' ? '+ ' + info(r, i).adds : '', medals: M ? [[4, M.gold], [3, M.silver], [2, M.bronze]] : null, best: save.best(B.id) });
+  if (!same) scr.loading({ name: boardName(r, i) });
   if (!same) await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); /* paint the loading card before the board build holds the page (Mac 1430: never seen) */
   const t0 = performance.now(); await load(r, i); if (!same) await new Promise((ok) => setTimeout(ok, Math.max(0, 900 - (performance.now() - t0)))); /* the card stays long enough to read its name */
-  fresh(); save.played(r, i); mode = 'play'; swoop = 1; paused = false; $('chip').textContent = `${r} · ${i + 1}`; scr.show(null); start(run); last = performance.now(); }
+  if (i === 0) await new Promise((ok) => scr.card1('RUN ' + r, runName(r), ok)); /* a run opens like a chapter (Hana, accepted by Kenji) */
+  fresh(); save.played(r, i); mode = 'play'; swoop = 1; paused = false; $('chip').textContent = boardName(r, i); scr.show(null); start(run); last = performance.now(); }
 const askTilt = async () => { if (set.control === 'drag') return; const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; };
 $('allow').onclick = askTilt; $('s-title').addEventListener('click', () => { if (!asked) { asked = true; sound.unlock(); askTilt(); } }); addEventListener('click', () => sound.unlock(), { capture: true }); /* sound may only start from a tap: any tap on any screen */ $('pz').onclick = () => { if (mode !== 'play' || paused || run.state !== 'play') return; paused = true; sound.pause(true); CB.go('pause'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepBall(); if (document.hidden && mode === 'play' && !paused && run && run.state === 'play') $('pz').onclick(); });
 
-function won() { const B = L(), M = B.medals, r = save.finish(B.id, run.t, M), ord = [[2, 'bronze', M && M.bronze], [3, 'silver', M && M.silver], [4, 'gold', M && M.gold], [5, 'the author bot', M && M.author]];
-  const nm = ord.find((o) => o[0] > r.got && o[2]); const s = shareUnder(run.t);
-  scr.result({ label: label() + ' · ' + B.name, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next board' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1]} at ${nm[2].toFixed(2)} s` : '', share: s !== null ? `quicker than ${Math.round((1 - s) * 100)}% of simulated players` : '' }); }
+function won() { const B = L(), M = B.medals, r = save.finish(B.id, run.t, M), ord = [[2, 'bronze', M && M.bronze], [3, 'silver', M && M.silver], [4, 'gold', M && M.gold], [5, 'author', M && M.author]];
+  const nm = ord.find((o) => o[0] > r.got && o[2]);
+  scr.result({ label: `Run ${rn} · ${boardName(rn, at)}`, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1][0].toUpperCase() + nm[1].slice(1)} at ${nm[2].toFixed(2)} s` : '' }); }
 
 // ---- the loop
 let last = performance.now(); const GOV = !Q.has('manual') && !Q.has('nogov');
@@ -122,7 +124,7 @@ function step(dt) {
   if (mode === 'menu') { if (!felt && tilt.src !== 'none' && Math.abs(tx) + Math.abs(tz) > 0.004) { felt = true; if (run.state !== 'play') { fresh(); start(run); } }
     if (!felt) attract(dt); else { advance(run, dt, tx, tz); if (run.state !== 'play') { endT += dt; if (endT > (run.state === 'won' ? 1.4 : 0.9)) { fresh(); start(run); } } } }
   else { sound.frame(run, advance(run, dt, tx, tz), dt);
-    if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = set.clock ? run.t.toFixed(2) + ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''; }
+    if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = run.t.toFixed(2) + (set.clock ? ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''); }
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.state === 'won') won(); else save.fell(L().id); keepBall(); }
     if (endT && run.state === 'lost' && performance.now() - endT > 900) { fresh(); start(run); } }
   ghostAt(run.t); view.sync(run); stage.frame(run.up, eyeFor(dt));
