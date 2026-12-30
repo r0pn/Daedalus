@@ -1,5 +1,5 @@
 // The four runs as the generator sees them (run rules: https://claude.ai/artifact/LKhtqNK8P4dZegNLZmSKCm). Runs 1 to 3 are
-// top-down boards grown by grow.mjs; run 4 is rally tracks (rallygen.mjs). Bare: wood only, weather goes on later.
+// top-down boards grown by grow.mjs; run 1 and run 3 are hand-composed sets (big18.mjs, run3.mjs on hand.mjs), run 2 from level 10 is composed (composer.mjs), run 4 is the gravity run (gravgen.mjs).
 //   node levelgen/runs.mjs make --run 1 --act 2      grow one act (acts are independent: run them side by side)
 //   node levelgen/runs.mjs crowd --run 1 --part 0/4  the player crowd on every board of a run (medals, shares), in parts
 //   node levelgen/runs.mjs weather --run R --part k/n   put the run's weather on its dry boards, re-proven by the bot

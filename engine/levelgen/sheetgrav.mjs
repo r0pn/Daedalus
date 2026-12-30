@@ -1,0 +1,12 @@
+// A picture sheet of run 4's tracks: each in plan, coloured from start (pale) to the line (dark) by height lost, gates as ticks.
+//   node levelgen/sheetgrav.mjs > sheet.svg
+import fs from 'fs';
+import { buildTrack, GR } from '../road/gravity/api.js';
+const T = JSON.parse(fs.readFileSync(new URL('./out/run-4-report.json', import.meta.url))), { GEN4 } = await import('./out/run-4.js');
+const CW = 300, CH = 330, COLS = 6, rows = Math.ceil(GEN4.length / COLS); let out = `<svg xmlns="http://www.w3.org/2000/svg" width="${COLS * CW + 20}" height="${rows * CH + 20}" font-family="Helvetica, Arial, sans-serif"><rect width="100%" height="100%" fill="#f6efe0"/>`;
+GEN4.forEach((g, i) => { const tr = buildTrack(g.spec), S = tr.S, info = T[i], ox = 10 + (i % COLS) * CW, oy = 10 + Math.floor(i / COLS) * CH; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of S) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); }
+  const k = Math.min((CW - 30) / (x1 - x0 + 400), (CH - 80) / (z1 - z0 + 400)), px = (p) => (ox + CW / 2 + (p.x - (x0 + x1) / 2) * k).toFixed(1), pz = (p) => (oy + 62 + (CH - 72) / 2 + (p.z - (z0 + z1) / 2) * k).toFixed(1), yTop = S[0].y, yLow = S[S.length - 1].y;
+  out += `<text x="${ox + 6}" y="${oy + 20}" font-size="15" font-weight="700" fill="#2a2118">${i + 1} · ${(info.length / 1000).toFixed(0)} m, drop ${(info.drop / 1000).toFixed(1)} m</text><text x="${ox + 6}" y="${oy + 37}" font-size="11" fill="#5b4a37">bot ${g.medals.author} s · top ${(info.top / 1000).toFixed(1)} m/s · do-nothing bot ${info.novice.time} s, off ${info.novice.offs}x</text><text x="${ox + 6}" y="${oy + 51}" font-size="10" fill="#7a6853">${[...new Set(info.pieces)].join(', ')}</text>`;
+  for (let j = 0; j + 40 < S.length; j += 40) { const a = S[j], b = S[Math.min(S.length - 1, j + 40)], t = (yTop - a.y) / (yTop - yLow || 1), c = `rgb(${Math.round(222 - 150 * t)},${Math.round(178 - 120 * t)},${Math.round(110 - 80 * t)})`; out += `<line x1="${px(a)}" y1="${pz(a)}" x2="${px(b)}" y2="${pz(b)}" stroke="${c}" stroke-width="${Math.max(2.2, 2 * GR.W * k).toFixed(1)}" stroke-linecap="round"/>`; }
+  out += `<circle cx="${px(S[0])}" cy="${pz(S[0])}" r="4.5" fill="#2e7d32"/><circle cx="${px(S[S.length - 1])}" cy="${pz(S[S.length - 1])}" r="4.5" fill="#b3261e"/>`; for (const gt of tr.gates.slice(1)) { const p = S[gt]; out += `<circle cx="${px(p)}" cy="${pz(p)}" r="3" fill="#fff" stroke="#2a2118"/>`; } });
+console.log(out + '</svg>');

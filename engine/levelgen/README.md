@@ -27,7 +27,7 @@ engine scales the pull with the ball; test boards at 6 / 5 / 4 / 3 mm for robert
 
 ## The four runs (Dec 29: robert asked for a bare version of every run, to judge the fun)
 
-Run rules: https://claude.ai/artifact/LKhtqNK8P4dZegNLZmSKCm . One generator for the top-down runs, a second (draft) for the rally.
+Run rules: https://claude.ai/artifact/LKhtqNK8P4dZegNLZmSKCm . Top-down runs 1 to 3, and the gravity run 4.
 
 ```
 node levelgen/runs.mjs make --run 1 --act 2      grow one act (acts are independent: run them side by side); out/run-N/level-L.json
@@ -35,7 +35,12 @@ node levelgen/runs.mjs crowd --run 1 [--part k/n] the player crowd on every boar
 node levelgen/runs.mjs join                      out/run-N.js (boards), out/runs-info.js (page), out/runs-report.json
 node levelgen/sheetruns.mjs 1                    out/run-1-sheet.svg: every board, line coloured by speed, bot and crowd numbers
 bash tools/build.sh runs   (V=runs-MMDD-HHMM)    the bare play page pages/runs.js: runs 1 to 3, medals with player shares, bot ghost
-node levelgen/rallygen.mjs make | join           run 4 DRAFT on the flat rally of Dec 29 (parked: run 4 is being redesigned as a gravity run)
+node levelgen/big18.mjs                           run 1: 23 hand-composed boards at 18 mm (hand.mjs kit) -> out/run-18, copied to out/run-1
+node levelgen/composer.mjs --run 2 --from 10 --to 23   run 2 from level 10: boards composed from named pieces
+node levelgen/runs.mjs weather --run 2 --part k/4      put the run's weather (rain) on its boards, re-proven by the bot
+node levelgen/run3.mjs --part k/4                run 3: the designers' 23 weather boards on mud, sand, ice, snow -> out/run-3
+node levelgen/gravgen.mjs                        run 4: 23 gravity tracks on road/gravity/api.js -> out/run-4.js (GEN4), out/run-4-report.json
+node levelgen/sheetgrav.mjs > sheet.svg          run 4 picture sheet
 ```
 
 - grow.mjs: the growing board. An open box on a lane grid; level 1 is empty. A "turn" is one straight wall on grid lines (free end or
