@@ -7,10 +7,14 @@
 //   author(level)        the quickest run that touches nothing, robust to a small start and tilt error
 //   cleanPace(level, k)  the pace at which a simulated expert / regular / casual hand runs clean half the time
 import { G, mat } from '../core/materials.js';
-import { makeBoard } from '../core/board.js';
+import { makeBoard as coreBoard } from '../core/board.js';
 import { makeRun, start, tick, STEP, TILT_MAX } from '../rules/run.js';
 import { route } from '../rules/route.js';
-export { makeBoard };
+// The generator's screen. The engine fits the box to the player's screen: positions stretch along z with it while holes, rings and walls keep their size
+// (core/board.js). A board must therefore be designed and proven on the SHORTEST screen the engine allows (aspect 1.6): a taller one only adds room.
+// (Dec 30: run 1 was designed at the box's own shape and reached robert's Safari 26% shorter: rings over holes, walls over rings.)
+export const SCREEN = { aspect: 1.6, tall: 2.17 }, BOXH = 141.3, BOXW = 65, squeeze = (aspect = SCREEN.aspect) => BOXW * Math.max(1.6, aspect) / BOXH;
+export const makeBoard = (level, aspect = SCREEN.aspect) => coreBoard(level, aspect);
 export const A = (5 / 7) * G, AMAX = A * Math.sin(TILT_MAX), LAG = 0.052;
 
 // free room for a ball centred here: [ball's edge to the nearest wall, centre to the nearest hazard rim]
@@ -73,9 +77,9 @@ export function profile(g, opt = {}) { const n = g.p.length, am = AMAX * (opt.pu
 // Roll the line on the engine's run. The hand moves 60 times a second; the run steps 240.
 // opt.noise (t) -> [dx, dz] tilt error in radians; opt.lag: seconds the corrections run behind (a hand); opt.offset [x, z] start error
 export function drive(level, g, pr, opt = {}) {
-  const run = makeRun(level), B = run.board, b = run.ball, n = g.p.length, dt = 4 * STEP, TL = LAG + dt / 2, kp = opt.kp ?? 150, kd = opt.kd ?? 22, fr = mat(level.floor).roll * G, lagN = Math.round((opt.lag ?? 0) / dt), hist = [], P = b.r / 5.6; // P: the engine's own pull rule (rules/run.js: gravity along the board x ball.r / 5.6). The driver does not scale tilt itself any more (it did until Dec 28, and the pull was then counted twice)
+  const run = makeRun(level, SCREEN.aspect), B = run.board, b = run.ball, n = g.p.length, dt = 4 * STEP, TL = LAG + dt / 2, kp = opt.kp ?? 150, kd = opt.kd ?? 22, fr = mat(level.floor).roll * G, lagN = Math.round((opt.lag ?? 0) / dt), hist = [], P = b.r / 5.6; // P: the engine's own pull rule (rules/run.js: gravity along the board x ball.r / 5.6). The driver does not scale tilt itself any more (it did until Dec 28, and the pull was then counted twice)
   if (opt.offset) { b.p.x += opt.offset[0]; b.p.z += opt.offset[1]; } start(run);
-  let i0 = 0, touches = 0, hard = 0, rim = 0, vTop = 0, cx0 = 0, cz0 = 0, minW = 1e9, minH = 1e9; const tr = [];
+  let i0 = 0, touches = 0, hard = 0, rim = 0, vTop = 0, cx0 = 0, cz0 = 0, minW = 1e9, minH = 1e9, stuck = 0; const tr = [];
   const idx = (s) => { let i = i0; while (i < n - 1 && g.s[i] < s) i++; return i; };
   while (run.state === 'play' && run.t < (opt.maxT ?? 40)) { const p = b.p, v = b.v;
     let best = 1e9, bi = i0; for (let i = Math.max(0, i0 - 3); i < Math.min(n, i0 + 40); i++) { const d = (p.x - g.p[i][0]) ** 2 + (p.z - g.p[i][1]) ** 2; if (d < best) { best = d; bi = i; } } i0 = Math.max(i0, bi);
@@ -92,6 +96,7 @@ export function drive(level, g, pr, opt = {}) {
     const cx = cl(Math.asin(Math.max(-1, Math.min(1, ax / (A * P))))), cz = cl(Math.asin(Math.max(-1, Math.min(1, az / (A * P)))));
     let ux = cx + (cx - cx0) * (LAG / dt) * 0.8, uz = cz + (cz - cz0) * (LAG / dt) * 0.8; cx0 = cx; cz0 = cz; // lead: the board follows the hand late
     if (opt.noise) { const [nx, nz] = opt.noise(run.t); ux += nx; uz += nz; } // a hand's tilt error is the same in degrees whatever the ball
+    stuck = sp < 5 && run.t > 0.3 ? stuck + dt : Math.max(0, stuck - 2 * dt); if (stuck > 0.4) { const lean = Math.min(TM, (stuck - 0.4) * 2 * Math.PI / 180 * 3); ux += lean * g.tx[i0]; uz += lean * g.tz[i0]; } /* a ball that will not move: any hand leans harder along the way it wants to go, 6 degrees more each second (mud that holds a stopped ball, Dec 30) */
     ux = cl(ux); uz = cl(uz); vTop = Math.max(vTop, sp);
     for (let k = 0; k < 4 && run.state === 'play'; k++) { run.events.length = 0; tick(run, ux, uz);
       for (const e of run.events) { if (e.kind === 'hit') { touches++; if (e.speed > 140) hard++; } else if (e.kind === 'rim' && !e.hole.end) rim += STEP; } }

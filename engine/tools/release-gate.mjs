@@ -3,12 +3,12 @@
 const E = process.argv[2], RUN = +process.argv[3], [pk, pn] = (process.argv[4] || '0/1').split('/').map(Number);
 const { GEN } = await import(E + `/levelgen/out/run-${RUN}.js`);
 const { checkLevel } = await import(E + '/levels/check.js');
-const { author } = await import(E + '/levelgen/flow.mjs');
+const { author, squeeze } = await import(E + '/levelgen/flow.mjs'); const ZS = +(process.env.ZS || squeeze()); /* geometry on the shortest screen the engine allows (z squeezed), like the generator's proof */
 const rd = (a, b) => { const dx = Math.max(a[0] - b[1], b[0] - a[1], 0), dz = Math.max(a[2] - b[3], b[2] - a[3], 0); return Math.hypot(dx, dz); };
 const hw = (h, w) => { const dx = Math.max(w[0] - h[0], 0, h[0] - w[1]), dz = Math.max(w[2] - h[1], 0, h[1] - w[3]); return Math.hypot(dx, dz) - h[2]; };
 for (let i = 0; i < GEN.length; i++) { if (i % pn !== pk) continue; const L = GEN[i], r = L.ball ? L.ball.r : 5.6, out = { id: L.id, name: L.name, ball: 2 * r, cover: L.cover && L.cover.mat || L.floor, wx: L.weather, flags: [] };
   const bad = checkLevel(L); if (bad.length) out.flags.push('check: ' + bad.join('; '));
-  const H = L.holes || [], W = L.walls || [], end = L.end, ring = 3.1 * Math.max(0.4, Math.min(1, r / 9));
+  const H = (L.holes || []).map(([x, z, r]) => [x, z * ZS, r]), W = (L.walls || []).map(([a, b, c, d]) => [a, b, c * ZS, d * ZS]), end = [L.end[0], L.end[1] * ZS, L.end[2]], ring = 3.1 * Math.max(0.4, Math.min(1, r / 9));
   for (let a = 0; a < H.length; a++) { for (let b = a + 1; b < H.length; b++) { const d = Math.hypot(H[a][0] - H[b][0], H[a][1] - H[b][1]) - H[a][2] - H[b][2]; if (d < 0.3) out.flags.push(`holes ${a},${b} overlap (${d.toFixed(2)} mm)`); }
     const de = Math.hypot(H[a][0] - end[0], H[a][1] - end[1]) - H[a][2] - end[2]; if (de < ring + 1) out.flags.push(`hole ${a} ${de.toFixed(2)} mm from the finish (ring ${ring.toFixed(1)})`);
     for (let w = 0; w < W.length; w++) { const g = hw(H[a], W[w]); if (g < Math.max(1.5, 0.3 * r * 2) - 0.01) out.flags.push(`hole ${a} ${g.toFixed(2)} mm from wall ${w}`); } }
