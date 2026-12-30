@@ -18,9 +18,9 @@ export function makeSave(store = globalThis.localStorage) {
     best: (id) => (d.lv[id] && d.lv[id].best) || 0,
     // a finished run of a board: keeps the best time and medal, counts tries. Returns { best, medal, isBest, was }
     finish(id, t, M) { const r = d.lv[id] || (d.lv[id] = { best: 0, medal: 0, tries: 0, done: 0 }), was = r.best, m = medalOf(t, M);
-      r.tries++; r.done++; const isBest = !was || t < was; if (isBest) r.best = +t.toFixed(3); r.medal = Math.max(r.medal, m); write(); return { best: r.best, medal: r.medal, isBest, was, got: m }; },
+      r.tries++; r.done++; if (d.last) d.last.done = true; /* Continue moves on only after a real finish (robert Dec 30: a refresh skipped an unfinished board) */ const isBest = !was || t < was; if (isBest) r.best = +t.toFixed(3); r.medal = Math.max(r.medal, m); write(); return { best: r.best, medal: r.medal, isBest, was, got: m }; },
     fell(id) { const r = d.lv[id] || (d.lv[id] = { best: 0, medal: 0, tries: 0, done: 0 }); r.tries++; write(); },
-    played(run, at) { d.last = { run, at }; write(); },
+    played(run, at) { d.last = { run, at, done: false }; write(); },
     // a board is open when the board before it was finished; board 1 of a run is open when the run before it is done
     isOpen(runs, rn, at) { if (d.set.openAll) return true; const L = runs[rn]; if (!L) return false; if (at > 0) return !!S.best(L[at - 1].id); return rn === 1 || S.runDone(runs, rn - 1); },
     runDone: (runs, rn) => !!runs[rn] && runs[rn].every((L) => S.best(L.id) > 0),
