@@ -29,6 +29,7 @@ async function load(i) {
   let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover === 'ice') L.floor = 'ice'; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
   if (Q.get('bag')) L = { ...L, bags: Q.get('bag').split(';').map((b) => b.split(',').map(Number)) }; if (Q.get('damage')) L = { ...L, damage: Q.get('damage') }; /* for trying: ?bag=x0,x1,z0,z1 pads a wall with an impact bag, ?damage=none|light|full */
   L = fairWeather(L); /* no rain on snow */
+  if (Q.get('guide')) L = { ...L, guide: Q.get('guide') }; else if (L.guide === undefined && i < 3) L = { ...L, guide: 'line' }; /* the painted line teaches on the first three boards of a list; every bare board has its numbers. A level may say its own (guide: line | numbers | none); ?guide= tries one */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();

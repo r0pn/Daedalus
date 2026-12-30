@@ -19,6 +19,7 @@ export function makeAgeView(mat, board) {
   const { W, H } = board, NH = Math.min(16, board.holes.length), f = (v) => v.toFixed(3);
   const sec = new THREE.DataTexture(new Uint8Array(AS * 16), AS, 16, THREE.RedFormat, THREE.UnsignedByteType); sec.magFilter = sec.minFilter = THREE.LinearFilter; sec.wrapS = THREE.RepeatWrapping; sec.needsUpdate = true;
   const flo = new THREE.DataTexture(new Uint8Array(AW * AH), AW, AH, THREE.RedFormat, THREE.UnsignedByteType); flo.magFilter = flo.minFilter = THREE.LinearFilter; flo.needsUpdate = true;
+  const pnt = new THREE.DataTexture(new Uint8Array(AW * AH), AW, AH, THREE.RedFormat, THREE.UnsignedByteType); pnt.magFilter = pnt.minFilter = THREE.LinearFilter; pnt.needsUpdate = true;
   const U = { uAgS: { value: sec }, uAgF: { value: flo }, uAgK: { value: new THREE.Vector4(1, 1, 1, 0) }, uAgH: { value: Array.from({ length: 16 }, (_, i) => { const h = board.holes[i]; return h ? new THREE.Vector3(h.x, h.z, h.r) : new THREE.Vector3(0, 0, -1); }) } };
   const before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, U);
@@ -30,8 +31,8 @@ export function makeAgeView(mat, board) {
       { vec2 P = vAgP.xz; float grain = agN(P * vec2(2.4, .2));
         /* the floor, where many runs crossed */
         float fa = texture2D(uAgF, (P + vec2(${f(W / 2)}, ${f(H / 2)})) / vec2(${f(W)}, ${f(H)})).r, fm = clamp(fa * (.7 + .6 * grain), 0., 1.) * uAgK.z;
-        diffuseColor.rgb *= mix(vec3(1.), vec3(.90, .76, .58), fm * .7); /* warmer, hardly darker: a darkened lane once read as a stray shadow (robert on 1635) */
-        diffuseColor.rgb *= 1. - .14 * fm * smoothstep(.5, .85, agN(P * vec2(5., .35) + 3.)); /* the grain lifts and darkens, like a handled stair rail */
+        diffuseColor.rgb *= mix(vec3(1.), vec3(.88, .73, .54), fm * .62); /* warmer, hardly darker: a darkened lane once read as a stray shadow (robert on 1635) */
+        diffuseColor.rgb *= 1. - .09 * fm * smoothstep(.5, .85, agN(P * vec2(5., .35) + 3.)); /* the grain lifts and darkens, like a handled stair rail */
         gAgR -= .3 * fm; /* satin first */
         /* the holes */
         for (int i = 0; i < ${NH}; i++) { vec3 o = uAgH[i]; vec2 dv = P - o.xy; float rl = length(dv), d = rl - o.z, sz = uAgK.x * o.z / 6.3;
@@ -65,14 +66,16 @@ export function makeAgeView(mat, board) {
       const d = sec.image.data; for (let h = 0; h < A.NH; h++) { let a = A.lean.subarray(h * AS, h * AS + AS), b = tmp;
         for (let p = 0; p < 2; p++) { const src = p ? tmp : a, out = p ? null : tmp; for (let k = 0; k < AS; k++) { const v = (src[(k + AS - 1) % AS] + 2 * src[k] + src[(k + 1) % AS]) / 4; if (out) out[k] = v; else d[h * AS + k] = Math.round(255 * Math.min(1, v)); } } }
       sec.needsUpdate = true;
-      // floor: the run counts, eased over their neighbours, then shown from the 4th run crossing a place to the 24th
+      // floor: the run counts, eased over their neighbours, then shown from about the 3rd run crossing a place, full near the 15th
       const { CW, CH, runs } = A, g = new Float32Array(CW * CH), g2 = new Float32Array(CW * CH), at = (s, i, j) => s[Math.max(0, Math.min(CH - 1, j)) * CW + Math.max(0, Math.min(CW - 1, i))];
       for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) g[j * CW + i] = (at(runs, i - 1, j) + 2 * at(runs, i, j) + at(runs, i + 1, j)) / 4;
       for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) g2[j * CW + i] = (at(g, i, j - 1) + 2 * at(g, i, j) + at(g, i, j + 1)) / 4;
       const o = flo.image.data; for (let j = 0; j < AH; j++) for (let i = 0; i < AW; i++) { const x = (i + 0.5) / AW * CW - 0.5, y = (j + 0.5) / AH * CH - 0.5, i0 = Math.floor(x), j0 = Math.floor(y); let fx = x - i0, fy = y - j0; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-        const c = (at(g2, i0, j0) * (1 - fx) + at(g2, i0 + 1, j0) * fx) * (1 - fy) + (at(g2, i0, j0 + 1) * (1 - fx) + at(g2, i0 + 1, j0 + 1) * fx) * fy, u = Math.max(0, Math.min(1, (c - 3) / 21)); o[j * AW + i] = Math.round(255 * u * u * (3 - 2 * u)); }
-      flo.needsUpdate = true; },
-    clear() { sec.dispose(); flo.dispose(); },
+        const c = (at(g2, i0, j0) * (1 - fx) + at(g2, i0 + 1, j0) * fx) * (1 - fy) + (at(g2, i0, j0 + 1) * (1 - fx) + at(g2, i0 + 1, j0 + 1) * fx) * fy, u = Math.max(0, Math.min(1, (c - 2.5) / 12)); o[j * AW + i] = Math.round(255 * u * u * (3 - 2 * u)); }
+      flo.needsUpdate = true; { const q = pnt.image.data, P = A.paint; for (let k = 0; k < q.length; k++) q[k] = Math.round(255 * P[k]); pnt.needsUpdate = true; } },
+    // for view/guideView.js: the painted line goes where the ball has rubbed it, in flakes (a fine noise against the rub), not by fading
+    paintWear: { uniforms: { uAgP: { value: pnt } }, head: `uniform sampler2D uAgP; float gdWorn(vec2 p, float fine){ float r = texture2D(uAgP, (p + vec2(${f(W / 2)}, ${f(H / 2)})) / vec2(${f(W)}, ${f(H)})).r; return smoothstep(-.08, .08, r * 1.25 - .04 - fine); }` },
+    clear() { sec.dispose(); flo.dispose(); pnt.dispose(); },
   };
 }
 
@@ -87,7 +90,7 @@ export function makeWallAgeView(mat) {
         for (int i = 0; i < ${NMK}; i++) { vec4 m = uAgM[i]; if (m.w <= 0.) continue; vec3 q = p - m.xyz; if (dot(q, q) > 12.) continue;
           float a = dot(q, tg), b = q.y, c = dot(q, fn), rr = uAgWK * (.34 + .8 * m.w) * (.85 + .3 * agN(vec2(float(i) * 3.7, 1.))), dd = sqrt(a * a / 2.4 + b * b + c * c * 4.) / rr; if (dd > 1.5) continue;
           float u = clamp(dd, 0., 1.), bowl = 1. - u * u * (3. - 2. * u), k = min(1., .45 + .8 * m.w);
-          diffuseColor.rgb *= 1. - .30 * bowl * k; diffuseColor.rgb *= mix(vec3(1.), vec3(1., .88, .72), bowl * k * .5); /* pressed fibres: darker and warmer, never orange */
+          diffuseColor.rgb *= 1. - .42 * bowl * k; diffuseColor.rgb *= mix(vec3(1.), vec3(1., .88, .72), bowl * k * .5); /* pressed fibres: darker and warmer, never orange */
           float chip = smoothstep(.72, .95, dd) * (1. - smoothstep(1., 1.3, dd)) * smoothstep(.45, .85, m.w) * smoothstep(.35, .6, agN(vec2(atan(b, a) * 2.2, float(i) * 5.))) ;
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum0) * vec3(1.45, 1.32, 1.08), chip * .55); /* the hardest knocks lift a pale splinter of raw wood on the lip */
           gAgWN += (tg * a / 2.4 + vec3(0., b, 0.)) / max(rr * rr * max(dd, .05), 1e-3) * (-6. * u * (1. - u)) * .55 * k * rr; gAgWR -= .25 * bowl * k; /* the bowl's slope, and pressed wood shines a little */ } }`)

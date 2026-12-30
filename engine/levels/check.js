@@ -19,7 +19,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -52,6 +52,7 @@ export function checkLevel(L) {
   if (L.rim !== undefined && !(L.rim >= 6 && L.rim <= 40)) bad.push('rim must be a height from 6 to 40 mm');
   if (L.acts !== undefined && !(Array.isArray(L.acts) && L.acts.every((a) => a && typeof a === 'object' && typeof a.kind === 'string'))) bad.push('acts must be a list of { kind, ... } (each act is checked by engine/act)');
   if (L.turns !== undefined && !Number.isInteger(L.turns)) bad.push('turns must be an integer');
+  if (L.guide !== undefined && !['line', 'numbers', 'none'].includes(L.guide)) bad.push('guide must be line, numbers or none');
   if (L.line !== undefined && !(Array.isArray(L.line) && L.line.length > 1 && L.line.every((p) => num(p, 3)))) bad.push('line must be [[x, z, v], ...]');
   if (L.splits !== undefined && !(Array.isArray(L.splits) && L.splits.every(Number.isFinite))) bad.push('splits must be numbers');
   if (L.play !== undefined) { const p = L.play; if (!p || ![p.road, p.gold, p.gate].every(Number.isFinite)) bad.push('play must be { road, gold, gate }'); else if (p.road < p.gate) bad.push('lane narrower than its gate: ' + p.road + ' < ' + p.gate); }
