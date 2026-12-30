@@ -2,7 +2,8 @@
 // the speed it has gathered). Two ways to lean behind a switch, as he chose: thumbs or tilt.
 import { GR, buildTrack, makeGRun, restartG, releaseG, gAdvance, gTick, makeGBot } from './rules.js';
 import { TRACKS } from './tracks.js';
-import { GEN4 } from './gen4.js';
+import { GEN4 as GEN23 } from './gen4.js';
+import { TRIAL4 } from './trial4.js';
 import { makeGView } from './view.js';
 import { makeGCam } from './cam.js';
 import { makeTilt } from '../../input/tilt.js';
@@ -12,6 +13,8 @@ import { STEP, TILT_MAX } from '../../rules/run.js';
 // Tracks: ?track=1..23 = the generator's run 4 (gen4.js); ?track=h1, h2 = the hand-made ones. A track is loaded in place (picker,
 // Next on the finish card): the page is not reloaded, so the sound and the phone's tilt, once allowed, carry on.
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
+// the trial of Dec 30 (low edges, a fall = back to the last gate): a build named ...trial..., or ?trial, shows its four tracks instead of the 23
+const TRIAL = Q.has('trial') || /trial/.test($('build').textContent), GEN4 = TRIAL ? TRIAL4 : GEN23;
 const tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound(); tilt.full = 28;
 const KMODE = 'gravity-mode-v2'; let mode = Q.get('mode') || (() => { try { return localStorage.getItem(KMODE); } catch (e) { return null; } })() || 'tilt'; /* robert on the first track: 'i think tilt is fine' */
 let HAND, gi, GEN, TID, MED, track, run, view, cam, bot, best, KEY, eye = null, started = false, wonAt = 0;
@@ -20,10 +23,10 @@ const showBest = () => { $('best').textContent = best ? 'BEST ' + fmt(best.t) + 
 function load(qt) { HAND = qt[0] === 'h' && TRACKS[qt.slice(1)]; gi = Math.max(1, Math.min(GEN4.length, parseInt(qt, 10) || 1)); GEN = HAND ? null : GEN4[gi - 1]; TID = HAND ? qt : GEN.id; MED = GEN ? GEN.medals : null;
   if (view) view.dispose(); track = buildTrack(HAND || GEN.spec); run = makeGRun(track); run.board = { floorName: 'birch' }; view = makeGView($('view'), track); cam = makeGCam(run); view.resize(); cam.aspect = view.aspect;
   bot = Q.has('bot') ? makeGBot(track, Q.get('bot') === 'none' ? { none: true } : {}) : null; KEY = 'gravity-best-v2-' + TID; best = null; try { best = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} showBest();
-  $('tname').textContent = GEN ? 'TRACK ' + gi + ' OF ' + GEN4.length : 'HAND-MADE TRACK'; for (const bt of $('tracks').children) bt.className = GEN && +bt.textContent === gi ? 'on' : '';
+  $('tname').textContent = GEN ? (TRIAL ? 'TRIAL: TRACK ' + GEN.n + ', LOW EDGES' : 'TRACK ' + gi + ' OF ' + GEN4.length) : 'HAND-MADE TRACK'; for (const bt of $('tracks').children) bt.className = GEN && +bt.dataset.k === gi ? 'on' : '';
   try { const q = new URLSearchParams(location.search); q.set('track', HAND ? qt : String(gi)); history.replaceState(null, '', '?' + q.toString()); } catch (e) {}
   $('card').classList.remove('show'); $('delta').style.opacity = 0; restartG(run); eye = cam.update(run, 0); }
-GEN4.forEach((g, k) => { const bt = document.createElement('button'); bt.textContent = String(k + 1); bt.addEventListener('click', () => load(String(k + 1))); $('tracks').appendChild(bt); });
+GEN4.forEach((g, k) => { const bt = document.createElement('button'); bt.textContent = String(g.n || k + 1); bt.dataset.k = k + 1; bt.addEventListener('click', () => load(String(k + 1))); $('tracks').appendChild(bt); });
 const setMode = (m) => { mode = m; try { localStorage.setItem(KMODE, m); } catch (e) {} $('pt').className = m === 'thumbs' ? 'on' : ''; $('pp').className = m === 'tilt' ? 'on' : ''; $('mode').textContent = m === 'thumbs' ? 'THUMBS' : 'TILT';
   $('how').textContent = m === 'thumbs' ? 'Hold the left or right side of the screen to lean. Both sides together brake. (Keys: arrows, space.)' : 'Lean the phone left or right. Touch anywhere to brake.'; $('hl').textContent = m === 'thumbs' ? 'LEAN LEFT' : ''; $('hr').textContent = m === 'thumbs' ? 'LEAN RIGHT' : 'TOUCH = BRAKE'; };
 setMode(mode === 'thumbs' ? 'thumbs' : 'tilt'); $('pt').onclick = () => setMode('thumbs'); $('pp').onclick = () => setMode('tilt'); $('mode').onclick = async () => { setMode(mode === 'thumbs' ? 'tilt' : 'thumbs'); if (mode === 'tilt') await tilt.ask(); };
@@ -47,7 +50,7 @@ function fx() { for (const f of run.fx) {
   else if (f.kind === 'off') call('OVER THE EDGE'); else if (f.kind === 'land' && f.air > 0.25) call('AIR ' + f.air.toFixed(1) + ' s');
   else if (f.kind === 'won') { wonAt = performance.now(); const first = !best, pb = !best || run.t < best.t, m = medal(run.t), COL = { AUTHOR: '#8FB3A0', GOLD: '#D9A93F', SILVER: '#C9C7C2', BRONZE: '#A8693A' }, cap = (s) => s[0] + s.slice(1).toLowerCase();
     // the result, as the UI spec has it: the time, the medal reached, the time needed for the next one; Again and Next. The author's time is a hidden medal: named only when beaten.
-    $('clabel').textContent = GEN ? 'TRACK ' + gi : 'HAND-MADE TRACK'; $('cnum').textContent = fmt(run.t); $('cmedal').textContent = m ? cap(m) : MED ? 'No medal' : ''; $('cmedal').style.color = m ? COL[m] : '#B3A794';
+    $('clabel').textContent = GEN ? 'TRACK ' + (GEN.n || gi) : 'HAND-MADE TRACK'; $('cnum').textContent = fmt(run.t); $('cmedal').textContent = m ? cap(m) : MED ? 'No medal' : ''; $('cmedal').style.color = m ? COL[m] : '#B3A794';
     const nx = !MED || m === 'AUTHOR' || m === 'GOLD' ? null : m === 'SILVER' ? ['Gold', MED.gold] : m === 'BRONZE' ? ['Silver', MED.silver] : ['Bronze', MED.bronze]; $('cnext').textContent = nx ? nx[0] + ' at ' + fmt(nx[1]) + ' s' : '';
     $('cbest').textContent = (pb ? (first ? 'First time set' : 'New best, ' + (best.t - run.t).toFixed(2) + ' s quicker') : 'Best ' + fmt(best.t) + ' s') + (run.offs ? ' \u00b7 over the edge ' + run.offs + (run.offs > 1 ? ' times' : ' time') : '');
     const more = !!GEN && gi < GEN4.length; $('next').style.display = more ? '' : 'none'; $('next').className = 'main'; $('again').className = more ? '' : 'main';
