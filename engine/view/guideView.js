@@ -5,7 +5,7 @@
 // Drawn once per board into a board-space canvas; the floor's material mixes it into the wood colour, so the paint takes the
 // board's light and shadows. level.guide: 'line' (line and numbers), 'numbers' (default on bare wood), 'none'.
 import * as THREE from 'three'; import { DIGITS, DIGIT_W } from './guideDigits.js'; import { route } from '../rules/route.js';
-const K = 16, LINE = 0.85, GAP = 0.6, NUM = 5.4, SHY = 3.2; /* SHY: the line stops this far before every hole's edge (robert Dec 29: 'it should end before the holes') */ // px per mm; stroke mm; clear wood kept round holes, start and walls; digit cell mm (figures ~3 mm tall: 2 mm could not be read at phone size)
+const K = 16, LINE = 0.85, GAP = 0.6, NUM0 = 5.4, SHY = 3.2; /* SHY: the line stops this far before every hole's edge (robert Dec 29: 'it should end before the holes') */ // px per mm; stroke mm; clear wood kept round holes, start and walls; digit cell mm (figures ~3 mm tall: 2 mm could not be read at phone size)
 let img = null; const digits = () => img || (img = new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = DIGITS; }));
 function rdp(p, eps) { if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]]; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; let dm = 0, im = 0;
   for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((p[i][0] - a[0]) * dz - (p[i][1] - a[1]) * dx) / L; if (d > dm) { dm = d; im = i; } }
@@ -29,6 +29,7 @@ export function makeGuideView(mat, board) {
   mat.customProgramCacheKey = () => key + '|guide'; mat.needsUpdate = true;
   const o = { W, H, drawLine: mode === 'line', holes: board.holes, walls: board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), start: [board.start.x, board.start.z], R: board.ball.r,
     line: (board.level.line && board.level.line.map((p) => [p[0], p[1] * board.zs])) || route(board) };
+  const NUM = NUM0 * Math.max(.55, Math.min(1, Math.pow(board.ball.r / 5.6, .6))); /* robert Dec 29: 'the numbers should scale down as well': with the ball, but never under 3 mm a figure cell (about 1.7 mm tall): smaller could not be read on the phone */
   digits().then((im) => { const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(K, 0, 0, K, W / 2 * K, H / 2 * K); // board mm, x right, z down the screen
   const pts = o.line ? chaikin(rdp(o.line, 2.5), 5) : []; 
   g.strokeStyle = '#fff'; g.lineWidth = LINE; g.lineCap = 'round'; g.lineJoin = 'round';
