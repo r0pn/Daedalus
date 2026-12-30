@@ -24,7 +24,7 @@ export function paintIce(board) {
     const wx = x + 9 * vn(x * .05 + 3, z * .05), wz = z + 9 * vn(x * .05, z * .05 + 7);
     const cloud = sm(.42, .78, vn(wx * .028 + 5, wz * .028) * .55 + vn(wx * .07 + 9, wz * .07) * .3 + vn(x * .2, z * .2 + 2) * .15);
     const streak = sm(.15, .95, .5 + .5 * Math.sin(v * .2 + 5 * vn(x * .022 + 1, z * .022) + 2 * vn(u * .01, 3))) * sm(.3, .7, vn(u * .016 + 4, v * .05 + 2)) * (.7 + .3 * vn(u * .04, v * .4 + 8)); /* long pale bands slantwise: wind-packed frost */
-    tone[j * w + i] = .3 + .16 * cloud + .5 * streak + .06 * (vn(x * .35, z * .35) - .5); }
+    tone[j * w + i] = .3 + .1 * cloud + .5 * streak + .06 * (vn(x * .35, z * .35) - .5); }
 
   // 2. cracks: grown, then drawn as a sharp line (lin), a soft bruise (bru) and a shadow lying below (shd)
   const lin = new Float32Array(n), bru = new Float32Array(n), shd = new Float32Array(n), occ = new Int16Array(Math.ceil(W) * Math.ceil(H)), OW = Math.ceil(W), deep = new Float32Array(n); let segs = [];
@@ -35,8 +35,8 @@ export function paintIce(board) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x0 = i / PK, z0 = j / PK, x = x0 + 2.2 * (vn(x0 * .11, z0 * .11) - .5), z = z0 + 2.2 * (vn(x0 * .11 + 9, z0 * .11 + 4) - .5), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL); let f1 = 1e9, f2 = 1e9, a1 = 0, b1 = 0, a2 = 0, b2 = 0;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const [sx, sz] = seed(ci + di, cj + dj), d = Math.hypot(x - sx, z - sz); if (d < f1) { f2 = f1; a2 = a1; b2 = b1; f1 = d; a1 = ci + di; b1 = cj + dj; } else if (d < f2) { f2 = d; a2 = ci + di; b2 = cj + dj; } }
     const k = j * w + i, e = (f2 - f1) * .5, pair = hs((a1 + a2) * 31 + a1 * a2, (b1 + b2) * 17 + b1 * b2 + 5), on = pair > .22 ? 1 : 0, wd = (.03 + .26 * pair * pair * pair) * (.4 + 1.3 * vn(x0 * .13 + pair * 40, z0 * .13)); /* each break has its own weight: a hair, or a gaping one */
-    if (on) { const l = sm(wd + .09, wd * .5, e) * (.5 + .5 * pair); if (l > lin[k]) lin[k] = l; const b = sm(wd + .25 + .9 * pair * pair, wd, e) * (.06 + .22 * pair * pair) * (.4 + 1.2 * vn(x0 * .4 + 3, z0 * .4)); if (b > bru[k]) bru[k] = b; if (wd > .3) { const g = sm(wd * .4, 0, e) * .9; if (g > shd[k]) shd[k] = g; } const ks = Math.min(h - 1, j + 5) * w + Math.min(w - 1, i + 3), sv = sm(wd + .5, wd * .3, e) * .6; if (sv > shd[ks]) shd[ks] = sv; }
-    const frosted = hs(a1 * 3 + 2, b1 * 5 + 9) > .78 ? 1 : 0; if (frosted) tone[k] += .22 + .1 * vn(x0 * .3, z0 * .3); /* a slab that froze white */
+    if (on) { const l = sm(wd + .24, wd * .5, e) * (.5 + .5 * pair); /* never thinner than the picture's own points: thin breaks came out as stairs (Mac on 2108) */ if (l > lin[k]) lin[k] = l; const b = sm(wd + .25 + .9 * pair * pair, wd, e) * (.06 + .22 * pair * pair) * (.4 + 1.2 * vn(x0 * .4 + 3, z0 * .4)); if (b > bru[k]) bru[k] = b; if (wd > .3) { const g = sm(wd * .4, 0, e) * .9; if (g > shd[k]) shd[k] = g; } const ks = Math.min(h - 1, j + 5) * w + Math.min(w - 1, i + 3), sv = sm(wd + .5, wd * .3, e) * .6; if (sv > shd[ks]) shd[ks] = sv; }
+    const frosted = hs(a1 * 3 + 2, b1 * 5 + 9) > .78 ? 1 : 0; if (frosted) tone[k] += .07; /* a slab that froze white */
     tilt[k * 4] = Math.round(255 * hs(a1 * 11 + 1, b1 * 7 + 3)); tilt[k * 4 + 1] = Math.round(255 * hs(a1 * 13 + 5, b1 * 17 + 2)); tilt[k * 4 + 2] = frosted * 255; tilt[k * 4 + 3] = 255; }
   let id = 0; const grow = (x, z, a, len, wd, depth) => { const me = ++id, a0 = a, ph = rnd() * 50; let done = 0, steps = 0;
     while (done < len) { const st = .9 + 2.6 * rnd(); a += gau() * .16 - (a - a0) * .1; if (rnd() < .07) a += (rnd() < .5 ? -1 : 1) * (.45 + .5 * rnd()); /* a kink: ice breaks along its grain, then jumps */
