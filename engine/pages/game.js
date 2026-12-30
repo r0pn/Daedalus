@@ -23,7 +23,7 @@ import { makeScreens } from '../shell/screens.js';
 import { makePilot } from '../shell/pilot.js';
 import { LINES } from '../shell/lines.js';
 
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3.filter((b) => b.floor !== 'ice') /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3.filter((b) => b.floor !== 'ice').map((b) => ({ ...b, name: String(b.name || '').replace(/ \(stand-in\)$/, '') })) /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
 const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball shrinks at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
 { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden'; document.body.appendChild(pr);
   if (!pr.offsetHeight && (Q.has('safe') || navigator.standalone || window.Capacitor || matchMedia('(display-mode: standalone)').matches)) { document.documentElement.style.setProperty('--top', '59px'); document.documentElement.style.setProperty('--bot', '34px'); } pr.remove(); } /* Mac 1430: pause under the Dynamic Island when no inset is reported */
