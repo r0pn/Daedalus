@@ -47,7 +47,7 @@ $('go').onclick = async () => { sound.unlock(); if (mode === 'tilt') await tilt.
 let callT = 0; const call = (s) => { $('call').textContent = s; $('call').style.opacity = 1; callT = 0.9; };
 function fx() { for (const f of run.fx) {
   if (f.kind === 'split') { if (best && best.splits && best.splits[f.i] != null) { const d = f.t - best.splits[f.i], el = $('delta'); el.textContent = (d <= 0 ? '-' : '+') + Math.abs(d).toFixed(2); el.style.background = d <= 0 ? '#1f6feb' : '#d1242f'; el.style.opacity = 1; setTimeout(() => { el.style.opacity = 0; }, 1600); } }
-  else if (f.kind === 'off') call('OVER THE EDGE'); else if (f.kind === 'land' && f.air > 0.25) call('AIR ' + f.air.toFixed(1) + ' s');
+  else if (f.kind === 'off') { call(run.again >= 1 ? (mode === 'thumbs' ? 'TOO FAST: BOTH THUMBS BRAKE' : 'TOO FAST: TOUCH TO BRAKE') : 'OVER THE EDGE'); if (run.again >= 1) callT = 2.2; } /* a second fall at the same gate: say how to slow down (Mac check, Dec 30: without the brake nobody got round) */ else if (f.kind === 'land' && f.air > 0.25) call('AIR ' + f.air.toFixed(1) + ' s');
   else if (f.kind === 'won') { wonAt = performance.now(); const first = !best, pb = !best || run.t < best.t, m = medal(run.t), COL = { AUTHOR: '#8FB3A0', GOLD: '#D9A93F', SILVER: '#C9C7C2', BRONZE: '#A8693A' }, cap = (s) => s[0] + s.slice(1).toLowerCase();
     // the result, as the UI spec has it: the time, the medal reached, the time needed for the next one; Again and Next. The author's time is a hidden medal: named only when beaten.
     $('clabel').textContent = GEN ? 'TRACK ' + (GEN.n || gi) : 'HAND-MADE TRACK'; $('cnum').textContent = fmt(run.t); $('cmedal').textContent = m ? cap(m) : MED ? 'No medal' : ''; $('cmedal').style.color = m ? COL[m] : '#B3A794';
