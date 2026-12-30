@@ -30,14 +30,15 @@ export const B = [
   [ICE, 'Ice exam (pool)', (K) => [K.BL, K.fTR, [], [[-K.side + 4, K.row(3)], [0, K.row(4)], [K.side - 4, K.row(5)]]], ''],
   [SNOW, 'Meet the snow', (K) => [K.BL, K.fTR, [], []], ''],
   [SNOW, 'Too big', (K) => [K.BL, K.fBR, [K.V(0, K.row(2), K.Z), K.Rw(12, K.row(5))], []], 'a snowed-up ball still fits the finish'],
-  [SNOW, 'Swept path', (K) => [[0, K.cz], K.fC, [], [[0, K.row(3)], [0, K.row(5)]]], 'no swept line and no buried holes: the holes on the straight line are in plain sight; no salt token'],
+  [SNOW, 'Swept path', (K) => [[0, K.cz], K.fC, [], [[0, K.row(4)]]], /* one hole on the straight line (two left 10% of simulated first tries) */ 'no swept line and no buried holes: the holes on the straight line are in plain sight; no salt token'],
   [SNOW, 'Snow and ice', (K) => [K.BL, K.fTR, [], [[-K.hx, -K.hz], [2, -K.hz]]], 'the engine takes no layer on an iced floor: snow on wood, no slide'],
-  [SNOW, 'Snow exam', (K) => [K.BL, K.fTL, [K.L(K.SH, K.row(6)), K.Rw(K.SH, K.row(4)), K.L(K.SH, K.row(2))], [[K.hx, K.row(5)], [-K.hx, K.row(3)]]], 'a snowed-up ball still fits the finish'],
+  [SNOW, 'Snow exam', (K) => [K.BL, K.fTL, [K.L(K.SH, K.row(6)), K.Rw(K.SH, K.row(4)), K.L(K.SH, K.row(2.5))], [[K.hx, K.row(5)], [-K.hx, K.row(3.4)]]], 'a snowed-up ball still fits the finish'], /* Dec 30: top shelf and its hole lowered, the finish ring and the hole keep their floor */
   [{ K: kit(12), own: { floor: 'ice', weather: 'dawn' } }, 'Frozen ruts', (K) => [K.BL, K.fTR, [], [[0, K.row(2.5)], [0, K.row(4)], [0, K.row(5.5)]]], 'no ruts: plain ice with the holes down the middle'],
   [SNOW, 'Thaw', (K) => [K.BL, K.fTL, [K.L(24, K.row(6)), K.Rw(24, K.row(2)), [-9, 9, K.row(4) - K.T / 2, K.row(4) + K.T / 2]], [[K.hx, K.row(5)], [-K.hx, K.row(3) + 4], [K.hx, -K.hz], [K.hx, K.row(6.6)], [0, K.row(5)]]], 'one layer only: snow without the mud under it'],
   [SNOW, 'The day', (K) => [K.BL, K.fTR, [K.L(K.SH, K.row(5.5)), K.Rw(K.SH, K.row(3))], [[K.hx, K.row(4.5)], [-K.hx, K.row(2)], [0, K.row(6.5)]]], 'no quarters of four grounds and no weather that follows the ball: snow over the whole board'],
 ];
 const [pk, pn] = arg('part', '0/1').split('/').map(Number), only = +arg('only', 0);
-if (process.argv[1].endsWith('run3.mjs')) B.forEach(([Gd, name, make, gap], i) => { const title = gap ? name + ' (stand-in)' : name; /* a board whose design the engine cannot build yet says so in its name */ const n = i + 1; if (only ? n !== only : i % pn !== pk) return; const t0 = Date.now(), slow = !!Gd.own.cover;
-  const J = prove(Gd.K, n, [title, ...make(Gd.K)], { id: 'r3-' + String(n).padStart(2, '0'), ...Gd.own }, { run: 3, n: slow ? 20 : 60, tries: slow ? 3 : 10, soft: 3, rework: Gd.own.cover && ![1, 6, 16].includes(n) ? drift : null }); if (!J) { console.log(n, title, ': NO CLEAN BOT RUN'); return; }
+const KEEP = [1, 6, 16, 7, 10]; /* boards whose holes stay as drawn: the three 'meet the ground' boards have none; on The pile and Sand exam a drift hole left 10% and 30% of simulated players finishing (45% and 25% the night before, when the files were put back by hand: now the rule is here) */
+if ((process.argv[1] || '').endsWith('run3.mjs')) B.forEach(([Gd, name, make, gap], i) => { const title = gap ? name + ' (stand-in)' : name; /* a board whose design the engine cannot build yet says so in its name */ const n = i + 1; if (only ? n !== only : i % pn !== pk) return; const t0 = Date.now(), slow = !!Gd.own.cover;
+  const J = prove(Gd.K, n, [title, ...make(Gd.K)], { id: 'r3-' + String(n).padStart(2, '0'), ...Gd.own }, { run: 3, n: slow ? 20 : 60, tries: slow ? 3 : 10, soft: 3, rework: Gd.own.cover && !KEEP.includes(n) ? drift : null }); if (!J) { console.log(n, title, ': NO CLEAN BOT RUN'); return; }
   save('run-ground', n, J); say(n, J); console.error(n, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); });
