@@ -15,10 +15,10 @@ import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3 };
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3 }, SHOWN = Object.keys(INFO).map(Number); /* the runs this build shows: the join step decides (runs.mjs join --runs 1) */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound(), life = makeLife();
-let rn = RUNS[Q.get('run')] ? +Q.get('run') : +localStorage.getItem('daedalus-runs-run') || 1, at = 0, run = null, view = null, started = false, endT = 0, busy = false, shown = false, ghostOn = Q.has('ghost') || localStorage.getItem('daedalus-runs-ghost') === '1', top = 0;
-const LIST = () => RUNS[rn], info = () => (INFO[rn] && INFO[rn].levels[at]) || {}, key = () => 'daedalus-runs-best-' + LIST()[at].id, best = () => +localStorage.getItem(key()) || 0;
+let rn = [+Q.get('run'), +localStorage.getItem('daedalus-runs-run')].find((r) => SHOWN.includes(r)) || SHOWN[0], at = 0, run = null, view = null, started = false, endT = 0, busy = false, shown = false, ghostOn = Q.has('ghost') || localStorage.getItem('daedalus-runs-ghost') === '1', top = 0;
+const LIST = () => RUNS[rn], info = () => (INFO[rn] && INFO[rn].levels[at]) || {}, keyOf = (L) => 'daedalus-runs-best-' + L.id + '-' + L.name, /* the name is in the key: a redrawn board must not show the old board's best */ key = () => keyOf(LIST()[at]), best = () => +localStorage.getItem(key()) || 0;
 const pc = (x) => Math.round(x * 100) + '%';
 // the share of simulated players whose best time (ten tries) beats t, read off the crowd's curve
 function shareUnder(t) { const c = info().crowd && info().crowd.curve; if (!c || !c.length) return null; /* a board without a stored curve shows no share */ let s = 0; for (const [p, v] of c) if (v !== null && v <= t) s = p; if (s === 0 && c[0][1] !== null && t < c[0][1]) return 0; return s / 100; }
@@ -32,9 +32,9 @@ function hud() { const L = LIST()[at], I = info(), M = L.medals, C = I.crowd, b 
   if (M) s += `<span class="m">gold ${M.gold.toFixed(2)} · silver ${M.silver.toFixed(2)} · bronze ${M.bronze.toFixed(2)} · bot ${M.author.toFixed(2)}</span><br>`;
   if (C) s += `<span class="m">simulated players: first try ${pc(C.finish1)} · in ten ${pc(C.finishAll)} · difficulty ${C.difficulty}/10</span><br>`;
   if (b) s += `<span class="m">your best ${b.toFixed(2)}${shareUnder(b) !== null ? ' · beats ' + pc(1 - shareUnder(b)) + ' of players' : ''}</span>`; $('hud').innerHTML = s; }
-function menu() { $('tabs').innerHTML = ''; for (const r of [1, 2, 3]) { const s = document.createElement('span'); s.textContent = 'Run ' + r; if (r === rn) s.className = 'on'; s.onclick = () => { if (busy) return; rn = r; localStorage.setItem('daedalus-runs-run', r); load(Math.max(0, (+localStorage.getItem('daedalus-runs-at-' + r) || 1) - 1)); }; $('tabs').appendChild(s); }
+function menu() { $('tabs').innerHTML = ''; for (const r of SHOWN.length > 1 ? SHOWN : []) { const s = document.createElement('span'); s.textContent = 'Run ' + r; if (r === rn) s.className = 'on'; s.onclick = () => { if (busy) return; rn = r; localStorage.setItem('daedalus-runs-run', r); load(Math.max(0, (+localStorage.getItem('daedalus-runs-at-' + r) || 1) - 1)); }; $('tabs').appendChild(s); }
 
-  $('lv').innerHTML = ''; LIST().forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; if (+localStorage.getItem('daedalus-runs-best-' + L.id)) s.style.outline = '1.5px solid rgba(217,164,65,.9)'; s.onclick = () => { if (!busy) load(i); }; $('lv').appendChild(s); });
+  $('lv').innerHTML = ''; LIST().forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; if (+localStorage.getItem(keyOf(L))) s.style.outline = '1.5px solid rgba(217,164,65,.9)'; s.onclick = () => { if (!busy) load(i); }; $('lv').appendChild(s); });
   $('blurb').textContent = `${INFO[rn] ? INFO[rn].name : ''}: boards from the level generator. Tilt to roll the ball into the brass-ringed hole. No tilt? Drag a finger.`; }
 const card = (on) => { $('card').style.display = on ? 'flex' : 'none'; shown = on; };
 
