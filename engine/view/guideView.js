@@ -14,7 +14,7 @@ function chaikin(p, n) { for (let k = 0; k < n; k++) { const q = [p[0]]; for (le
 
 
 export function makeGuideView(mat, board) {
-  const mode = board.level.guide || 'numbers'; if (mode === 'none' || board.level.cover || board.floorName === 'ice' || typeof document === 'undefined') return null;
+  const mode = board.level.guide || 'numbers'; if (board.level.cover || board.floorName === 'ice' || typeof document === 'undefined') return null;
   const W = board.W, H = board.H, cv = document.createElement('canvas'); cv.width = Math.ceil(W * K); cv.height = Math.ceil(H * K);
   const tex = new THREE.CanvasTexture(cv); tex.flipY = false; tex.premultiplyAlpha = true; tex.anisotropy = 4; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.colorSpace = THREE.NoColorSpace;
   const U = { uGuide: { value: tex }, uGuideT: { value: 1.1 } }, before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
@@ -55,7 +55,7 @@ export function makeGuideView(mat, board) {
   const wallD = (x, z) => Math.min(...o.walls.map(([x0, x1, z0, z1]) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0))), 1e3);
   const lineD = (x, z) => { let b = 1e9; for (const [px, pz] of pts) b = Math.min(b, Math.hypot(px - x, pz - z)); return b; };
   const put = []; /* where figures already stand: a later one keeps clear (Mac on 2143: '24' and '23' ran together as '2423') */
-  hs.forEach((h, n) => {
+  (mode === 'none' ? [] : hs).forEach((h, n) => { /* a level that asks for no guide still gets its finish ring */
     const s = String(n + 1), tw0 = [...s].reduce((p, c) => p + DIGIT_W[+c] * NUM + .25, 0), Rn = h.r + GAP + NUM * 0.4 + 0.9; /* Mac on 1929: figures crowded their holes on L12 */ let best = null;
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, dx = Math.sin(a), dz = -Math.cos(a), x = h.x + dx * Rn, z = h.z + dz * Rn;
       if (Math.abs(x) > W / 2 - 4.4 || Math.abs(z) > H / 2 - 4.4 || /* Mac on 1915: figures crowded the frame on L8 and L12 */ wallD(x, z) < GAP + NUM * .4) continue;
@@ -67,6 +67,15 @@ export function makeGuideView(mat, board) {
     for (let i = 0; i < s.length; i++) { const d = +s[i]; g.drawImage(im, d * 128, 0, 128, 128, cx + ws[i] / 2 - NUM / 2, -NUM * .44, NUM, NUM); cx += ws[i]; } /* robert Dec 26: the five-times bold stroke smudged the figures; one clean stroke again */
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = ord(tn); g.fillRect(-tw, -NUM, tw * 2, NUM * 2); g.globalCompositeOperation = 'source-over'; /* the figure takes its hole's turn in the order */
     g.restore(); });
+  // The finish ring: the same paint and the same brush as the line, in dashes round the end hole (robert Dec 30: 'circle around the end hole
+  // should be the same dotted paint than on the board. it should never intersect with the wall'). A dash that would come near a wall, another
+  // hole or the box side is not painted at all, so the ring is left open there, as a hand would leave it.
+  { const e = o.holes.find((h) => h.end); if (e) { let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, rs = Math.max(.4, Math.min(1, o.R / 5.6)), rad = e.r + 2.3 * rs, lw = LINE * Math.max(.6, rs), keep = GAP + lw * .7;
+    const near = (x, z) => Math.abs(x) > W / 2 - keep || Math.abs(z) > H / 2 - keep || o.walls.some(([x0, x1, z0, z1]) => x > x0 - keep && x < x1 + keep && z > z0 - keep && z < z1 + keep) || o.holes.some((h) => h !== e && Math.hypot(x - h.x, z - h.z) < h.r + keep);
+    g.strokeStyle = ord(1); g.lineCap = 'round'; const dash = 3.4 * rs, gap = 1.9 * rs, nd = Math.max(5, Math.round(2 * Math.PI * rad / (dash + gap))), da = 2 * Math.PI / nd, a0 = rn() * 6.28;
+    for (let k = 0; k < nd; k++) { const aa = a0 + k * da + (rn() - .5) * .06, span = da * dash / (dash + gap) * (.9 + .2 * rn()), n = Math.max(3, Math.ceil(span * rad / .4)), w0 = lw * (.85 + .4 * rn()), wob = (rn() - .5) * .35 * rs; let bad = false; const P = [];
+      for (let i = 0; i <= n; i++) { const u = i / n, a = aa + span * u, rr = rad + wob * Math.sin(u * 3.1), x = e.x + Math.cos(a) * rr, z = e.z + Math.sin(a) * rr; if (near(x, z)) { bad = true; break; } P.push([x, z]); }
+      if (bad) continue; for (let i = 0; i < n; i++) { const u = i / n; g.lineWidth = w0 * (1.08 - .5 * u * u) * (.9 + .2 * rn()); g.beginPath(); g.moveTo(P[i][0], P[i][1]); g.lineTo(P[i + 1][0], P[i + 1][1]); g.stroke(); } } } }
   // keep the paint on the wood: clear round every hole, under the ball's start, and along the walls
   g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000';
   for (const h of o.holes) { g.beginPath(); g.arc(h.x, h.z, h.r + GAP, 0, Math.PI * 2); g.fill(); }

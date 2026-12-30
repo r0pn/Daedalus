@@ -37,6 +37,13 @@ export function checkLevel(L) {
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
   for (const g of L.puddles || []) if (!num(g, 3) || !(g[2] >= 2 && g[2] <= 30)) bad.push('puddle must be [x, z, r]: r 2 to 30 mm');
+  { // holes never touch a wall or each other (robert Dec 30: 'holes never ever intersect with walls'). Measured on the board as it is played (the one 1.6 shape), with a margin that shrinks with the ball.
+    const zs = 1.6 * 65 / 141.3, m = Math.max(0.4, ((L.ball && L.ball.r) || 5.6) / 11.2), hs = [...(L.holes || []), ...(L.end ? [L.end] : [])].filter((h) => Array.isArray(h) && h.length >= 3);
+    hs.forEach(([x, z, r], i) => { const Z = z * zs, tag = i === hs.length - 1 && L.end ? 'the finish hole' : 'hole ' + (i + 1);
+      if (Math.abs(x) + r + m > 32.5 || Math.abs(Z) + r + m > 52) bad.push(tag + ' touches the box side');
+      for (const w of L.walls || []) if (Array.isArray(w) && Math.hypot(Math.max(w[0] - x, x - w[1], 0), Math.max(w[2] * zs - Z, Z - w[3] * zs, 0)) < r + m) { bad.push(tag + ' touches a wall'); break; }
+      for (const p of L.pegs || []) if (Math.hypot(p[0] - x, p[1] * zs - Z) < r + p[2] + m) { bad.push(tag + ' touches a dowel'); break; }
+      for (let j = 0; j < i; j++) if (Math.hypot(hs[j][0] - x, hs[j][1] * zs - Z) < r + hs[j][2] + m) { bad.push(tag + ' touches hole ' + (j + 1)); break; } }); }
   if (L.puddles && L.puddles.length && L.cover) bad.push('puddles lie on bare wood only: a covered board makes its own in the ruts');
   for (const g of L.pegs || []) if (!num(g, 3) || !(g[2] >= 0.8 && g[2] <= 8)) bad.push('peg must be [x, z, r]: a round dowel, r 0.8 to 8 mm');
   if (L.cover && L.cover.mat === 'sand' && (L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain))) bad.push('sand and water never share a board (robert Dec 28: sand cannot pour down a hole that holds water)');
