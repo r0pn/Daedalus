@@ -6,8 +6,9 @@ export const BOX = { w: 65, h: 141.3, wallH: 12, wallT: 6.4, floorT: 6, depth: 2
 
 // level: see levels/check.js for the format. aspect = screen height / width; the box follows the real screen,
 // positions stretch along z with it and holes stay round.
-export function makeBoard(level, aspect = BOX.h / BOX.w) {
-  const W = BOX.w, H = W * Math.max(1.6, aspect), zs = H / BOX.h;
+export const SHAPE = 1.6; /* the board's one shape, long side over short (robert Dec 30: 'every screen get the same board shape'). It fits whole in Safari with its bars; a taller screen shows the box's ends and the table past them. Times, lines and medals are then the same on every phone. */
+export function makeBoard(level) {
+  const W = BOX.w, H = W * SHAPE, zs = H / BOX.h;
   const hole = ([x, z, r], end) => ({ x, z: z * zs, r, end });
   const holes = (level.holes || []).map((h) => hole(h, false)); holes.push(hole(level.end, true));
   const T = BOX.wallT, wallMat = level.wall || 'birchWall';
@@ -16,7 +17,8 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
   const rect = (x0, x1, z0, z1, outer) => ({ x0, x1, z0, z1, outer, mat: wallMat, h: outer ? rimH : innerH });
   const walls = (level.walls || []).map(([x0, x1, z0, z1]) => rect(x0, x1, z0 * zs, z1 * zs, false));
   for (const [x, z, r] of level.pegs || []) walls.push({ ...rect(x - r, x + r, z * zs - r, z * zs + r, false), round: r, cx: x, cz: z * zs }); /* round dowels standing on the board (robert Dec 29: 'i dont like the big pegs, they should be round dowels if any', 'make pegs round tubes'). To everything that only needs to know roughly where wood stands (the cover, water, the road) a dowel is the square round it; the ball and the picture take it as round */
-  for (const [x0, x1, z0, z1] of level.bags || []) walls.push({ x0, x1, z0: z0 * zs, z1: z1 * zs, outer: false, mat: 'leatherBag', h: 9.5, soft: true }); /* impact bags: soft walls (their length along z stretches with the screen like everything else; put them along x on a tall screen if their size matters) */
+  for (const [x0, x1, z0, z1] of level.bags || []) { const t = z1 - z0, lo = Math.abs(z0 + BOX.h / 2) < 0.01, hi = Math.abs(z1 - BOX.h / 2) < 0.01; /* a bag against the box's top or bottom side keeps its real thickness (a squeezed bag is too thin to stop the ball) */
+    walls.push({ x0, x1, z0: lo ? -H / 2 : hi ? H / 2 - t : z0 * zs, z1: lo ? -H / 2 + t : hi ? H / 2 : z1 * zs, outer: false, mat: 'leatherBag', h: 9.5, soft: true }); } /* impact bags: soft walls (their length along z stretches with the screen like everything else; put them along x on a tall screen if their size matters) */
   walls.push(rect(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, true), rect(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, true),
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
   const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */

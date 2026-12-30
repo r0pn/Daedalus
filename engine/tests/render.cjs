@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 402, height: 874 }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+  const p = await b.newPage({ viewport: { width: 402, height: 643 /* the board's own 1.6 shape, so it fills the picture and a pixel maps straight to a board point */ }, deviceScaleFactor: 1 }); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
   let fails = 0;
   for (const q of ['level=2', 'level=6', 'level=14&weather=noon', 'level=20&weather=dusk']) {
     await p.goto('file://' + process.argv[2] + '?manual&auto&' + q, { timeout: 180000 }); await p.waitForFunction(() => window.D && D.run, null, { timeout: 180000 });

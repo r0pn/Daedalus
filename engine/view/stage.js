@@ -1,7 +1,7 @@
 // The stage: renderer, the window camera and the one light path. Every board in every weather is lit by this file
 // and nothing else: one sun with a soft shadow, the sky's own light, and the sky reflected in the metal.
 import * as THREE from 'three';
-import { BOX } from '../core/board.js';
+import { BOX, SHAPE } from '../core/board.js';
 import { WEATHER, GROUND_LIGHT } from '../matter/weather.js';
 import { SKY, loadImage } from './assets.js';
 import { makeRayLight } from './rayLight.js';
@@ -44,7 +44,7 @@ export function makeStage(el) {
   st.pxFull = () => Math.min(devicePixelRatio || 1, st.heavy ? 2 : 3); st.setPx = (p) => { st.pxCap = p; st.px = PXQ || Math.min(st.pxFull(), p); renderer.setPixelRatio(st.px); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); }; /* the frame governor (view/governor.js) lowers and raises the pixels drawn per screen point */
   st.resize = (heavy = st.heavy) => { st.heavy = !!heavy;
     const w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight; st.px = PXQ || Math.min(st.pxFull(), st.pxCap || 9); { const ms = heavy ? 1024 : 2048; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } }
-    renderer.setPixelRatio(st.px); renderer.setSize(w, h, false); st.aspect = h / w; st.H = st.W * Math.max(1.6, st.aspect);
+    renderer.setPixelRatio(st.px); renderer.setSize(w, h, false); st.aspect = h / w; st.H = st.W * SHAPE; st.VW = Math.max(st.W, st.H / st.aspect); st.VH = st.VW * st.aspect; /* the board has one shape; the window shows all of it and whatever of the box and table the screen has room for */
     const s = sun.shadow.camera, r = Math.hypot(st.W, st.H) / 2 + 12; s.left = -r; s.right = r; s.top = r; s.bottom = -r; s.near = 10; s.far = 900; s.updateProjectionMatrix();
     return st.aspect;
   };
@@ -76,13 +76,13 @@ export function makeStage(el) {
   // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
   st.frame = (up, eye) => { cloudFrame(st.gaps, performance.now() / 1000);
     const lm = st.lens.mode, lk = lm ? st.lens.k : 0, mg = lm === 'b' ? 1 + FISH * lk : 1, LN = LEAN * (1 + (lm === 'b' ? .5 : .85) * lk) /* Mac on 2002: A at x1.35 looked like today's camera at every tilt */; /* the lens trial: the small ball's walls are a third as high, so the same lean shows a third of the sideways shift; the eye leans further to give it back */
-    const D = EYE * (1 - (lm === 'b' ? .35 : .3) * lk), hw = st.W / 2 * mg, hh = st.H / 2 * mg, n = 2, ex = up.x / up.y * EYE * LN, ez = up.z / up.y * EYE * LN, y = BOX.wallH;
+    const D = EYE * (1 - (lm === 'b' ? .35 : .3) * lk), hw = st.VW / 2 * mg, hh = st.VH / 2 * mg, n = 2, ex = up.x / up.y * EYE * LN, ez = up.z / up.y * EYE * LN, y = BOX.wallH;
     glint.value.set(SUN.x * 30 + up.x / up.y * 600, SUN.z * 30 + up.z / up.y * 600, 34, lm ? lk : 0); /* the sun's sheen on the wood: it slides uphill as the board leans, as a real highlight does */
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
     if (eye && eye.k > 0) { const k = Math.min(1, eye.k); eyeP.set(eye.pos[0], eye.pos[1], eye.pos[2]); eyeL.set(eye.look[0], eye.look[1], eye.look[2]);
       camera.position.lerp(eyeP, k); eyeL.lerpVectors(eyeP.set(ex, 0, ez), eyeL, k); camera.up.copy(eyeU.set(0, 0, -1).lerp(eyeP.set(0, 1, 0), k).normalize()); camera.lookAt(eyeL); camera.updateMatrixWorld();
-      const t = Math.tan((eye.fov || 50) * Math.PI / 360) * 0.5, as = st.W / st.H; eyeM.makePerspective(-t * as, t * as, t, -t, 0.5, 4000);
+      const t = Math.tan((eye.fov || 50) * Math.PI / 360) * 0.5, as = st.VW / st.VH; eyeM.makePerspective(-t * as, t * as, t, -t, 0.5, 4000);
       const a = camera.projectionMatrix.elements, b = eyeM.elements; for (let i = 0; i < 16; i++) a[i] += (b[i] - a[i]) * k; }
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     // the sun keeps its place in the room: seen from the box it swings against the tilt
