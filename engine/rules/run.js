@@ -6,7 +6,7 @@ import { makeBall, stepBall } from '../core/ball.js';
 import { makeLoose } from '../matter/loose.js';
 import { makeWater } from '../matter/water.js';
 import { lifeStep, lumpFn } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSpray } from '../matter/spray.js';
-import { WEATHER } from '../matter/weather.js';
+import { WEATHER } from '../matter/weather.js'; import { makeIce } from '../matter/ice.js';
 
 export const STEP = 1 / 240;                      // seconds per physics step
 export const TILT_MAX = 5 * Math.PI / 180;        // the most a player, a knob or a bot can tilt the board
@@ -15,13 +15,13 @@ const TILT_LAG = 0.052;                           // the board follows the hand 
 // robert's standing rule (Dec 20: 'no rain on snow'; Dec 29, live 1508: 'why is there water appearing in the snow trails ... it was literally water
 // flowing'): a snow-covered board never gets rain, so never rain water either. A rainy weather asked for on snow becomes the snow weather,
 // here, once, so the rules, the picture and the page all see the same board.
-export function fairWeather(level) { const wx = WEATHER[level.weather]; const m = level.cover && level.cover.mat; return (m === 'snow' || m === 'sand') && wx && wx.rain ? { ...level, weather: m } : level; } /* sand the same way (robert Dec 28: never sand and water on one board): tapping rain on a sand board used to stop the page on the level check's refusal (Mac on 1735) */
+export function fairWeather(level) { const wx = WEATHER[level.weather]; const m = level.cover && level.cover.mat; if (level.floor === 'ice' && wx && wx.rain) return { ...level, weather: 'snow' }; /* nor on ice */ return (m === 'snow' || m === 'sand') && wx && wx.rain ? { ...level, weather: m } : level; } /* sand the same way (robert Dec 28: never sand and water on one board): tapping rain on a sand board used to stop the page on the level check's refusal (Mac on 1735) */
 export function makeRun(level, aspect) {
   level = fairWeather(level); const board = makeBoard(level, aspect);
   const run = { board, ball: null, state: 'ready', t: 0, acc: 0, tilt: { ax: 0, az: 0 }, up: { x: 0, y: 1, z: 0 }, events: [] };
   reset(run); return run;
 }
-export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; run.board.polish = cover ? null : makePolish(run.board); run.board.marks = makeMarks(); run.board.rims = makeRims(run.board); run.board.caps = cover && cover.mat === 'snow' ? makeCaps(run.board) : null; run.board.spray = makeSpray(run.board); // every run starts on freshly poured ground and unrubbed wood (the page may hand the wood's polish on from the last try)
+export function reset(run) { const lv = run.board.level, cover = lv.cover, wx = WEATHER[lv.weather], pool = lv.water || (wx && wx.rain ? { depth: 0.22, rain: wx.rain } : null); /* rain lays a film and keeps feeding it */ run.board.water = null; run.board.loose = cover ? makeLoose(run.board, cover) : null; run.board.water = pool ? makeWater(run.board, pool) : null; { const icy = lv.floor === 'ice'; for (const h of run.board.holes) { h.lid = 0; h.cracked = false; } run.board.ice = icy ? makeIce(run.board) : null; run.board.polish = cover || icy ? null : makePolish(run.board); } run.board.marks = makeMarks(); run.board.rims = makeRims(run.board); run.board.caps = cover && cover.mat === 'snow' ? makeCaps(run.board) : null; run.board.spray = makeSpray(run.board); // every run starts on freshly poured ground and unrubbed wood (the page may hand the wood's polish on from the last try)
   run.ball = makeBall(run.board); run.n = 0; if (run.board.loose) run.ball.p.y = run.board.heightAt(run.ball.p.x, run.ball.p.z, run.ball) + run.ball.r; run.state = 'ready'; run.t = 0; run.acc = 0; run.tilt.ax = 0; run.tilt.az = 0; run.up = { x: 0, y: 1, z: 0 }; run.events.length = 0; }
 export function start(run) { if (run.state === 'ready') run.state = 'play'; }
 
@@ -48,6 +48,7 @@ export function tick(run, tx, tz) {
   for (let n = n0; n < run.events.length; n++) { const e = run.events[n]; if (e.kind === 'rim') run.board.rims.wear(e.hole, e.sector, e.speed); /* leaning on a hole's edge rounds it there */ if (e.kind !== 'hit' || e.soft) continue; /* a bag takes the knock: no bruise in any wood, nothing shaken or thrown off */ if (e.speed > 110) run.board.marks.add(e.x, Math.min(run.board.wallH - 1, e.y), e.z, Math.min(1, (e.speed - 110) / 450)); if (run.board.caps) run.board.caps.hit(e.x, e.z, e.speed, e.nx, e.nz); { const lost = run.board.spray.hit(e, run.ball, run.life); if (run.life) run.life.coat[1] *= 1 - lost; } } /* a knock throws off what the ball carries; a muddy ball leaves some of its mud on the wall */ // a hard knock bruises the wall and shakes the snow off it
   if (run.n % 4 === 2) { const Y = run.board.spray; Y.spray(run.ball, run.life, 4 * STEP); if (run.board.caps) Y.caps(run.board.caps, 4 * STEP); Y.step(4 * STEP, run.ball); } // what the ball throws up (mud, water, sand, snow) flies and lands at 60 a second
   if (run.board.caps && run.n % 4 === 1) run.board.caps.step(4 * STEP, sx, sz, run.ball, L, run.life); // snow on the walls lets go, slides and drops at 60 a second
+  if (run.board.ice && run.state === 'play') run.board.ice.step(run.ball, STEP, run.events); // the ball's weight on the thin ice over the holes, and the line it cuts
   { const P = run.board.polish, b = run.ball; if (P && b.contact && !b.hole && run.state === 'play' && b.v.x * b.v.x + b.v.z * b.v.z > 400) P.rub(b.p.x, b.p.z); } // rolling rubs the bare wood smooth
   if (run.life) lifeStep(run.life, run, run.events, n0, STEP, L && run.ball.contact && !run.ball.hole ? L.vol : 0); // what marks the ball and what sticks to it; the page owns the ball's life (run.life), a run only adds to it
   run.n++;

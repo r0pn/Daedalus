@@ -14,7 +14,7 @@ export const LOOK = {
 };
 
 // how much light each ground throws back up at the walls standing on it, by colour (the frozen game's numbers)
-export const FLOOR_BOUNCE = { birch: [.36, .31, .25], snow: [.82, .86, .92], sand: [.62, .47, .28], mud: [.2, .16, .12] };
+export const FLOOR_BOUNCE = { ice: [.6, .7, .8], birch: [.36, .31, .25], snow: [.82, .86, .92], sand: [.62, .47, .28], mud: [.2, .16, .12] };
 // Contact shade and the ball's glow (view/rayLight.js), each 0 = off, 1 = as tuned: meet = shade where a wall meets the floor, another wall or the rim;
 // ball = the ball's own contact shade; glow = the bronze light it throws on the floor and walls beside it; tint = colour in the shade, warm shadow edges.
 export const GI = { meet: 1, ball: 1, glow: 1, tint: 1 };

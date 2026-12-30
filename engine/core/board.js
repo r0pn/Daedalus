@@ -20,7 +20,7 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
   const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */
   return {
-    level, W, H, zs, holes, walls, floorName: level.floor, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH, rimH,
+    level, W, H, zs, holes, walls, floorName: level.floor, glide: floor.glide || 0, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH, rimH,
     start: { x: level.start[0], z: level.start[1] * zs },
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     // the two questions every system asks the board
@@ -29,10 +29,11 @@ export function makeBoard(level, aspect = BOX.h / BOX.w) {
     caps: null,                            // the snow lying on the walls of a snow board (set by the run)
     rims: null,                            // how far the ball has rounded each hole's edge, sector by sector (set by the run; the numbers live in hole.edge)
     marks: null,                           // the bruises hard knocks have left in the walls (set by the run)
+    ice: null,                             // an iced board: the thin lids over its holes and the lines the ball has cut (set by the run; a lid's strength lives in hole.lid)
     polish: null,                          // how smooth the ball has rubbed the bare wood, cell by cell (set by the run on bare boards)
     // top of the ground here; with a ball, where that ball's underside comes to rest (a heavy ball sinks into loose matter)
     heightAt(x, z, ball) { const L = this.loose; return L ? (ball ? L.supportAt(x, z, ball) : L.depthAt(x, z)) : 0; },
     matAt(x, z, ball) { const L = this.loose, A = this.water, at = L && L.matAt(x, z, ball); if (at) return at; const F = A && A.depth(x, z) > 0.15 ? wetFloor : floor, p = this.polish ? this.polish.at(x, z) : 0; return p > 0 ? wornOf(F, p) : F; }, // what is under the ball here
-    holeAt(x, z) { for (const h of holes) if ((x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return h; return null; },
+    holeAt(x, z) { for (const h of holes) if (!(h.lid > 0) && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return h; return null; }, // a hole still under its lid of ice is floor
   };
 }

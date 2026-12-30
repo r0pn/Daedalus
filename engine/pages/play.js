@@ -2,6 +2,7 @@
 // Address: ?level=N (1-based), ?weather=dawn|noon|dusk|rain|snow|sand, ?cover=bare|sand|snow|mud|water (any ground on any board), ?manual (no loop: tests step it by hand).
 import { BOARDS } from '../levels/boards.js';
 import { GEN as SET_A } from '../levelgen/out/set-a.js';
+import { TRIAL } from '../levels/trial.js';
 import { GEN as SET_B } from '../levelgen/out/set-b.js'; // boards made by the level generator (its thread owns levelgen/)
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
@@ -15,7 +16,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
@@ -26,13 +27,15 @@ const say = (s) => { $('msg').textContent = s || ''; $('msg').classList.toggle('
 async function load(i) {
   if (i !== at && picked) { weather = Q.get('weather'); picked = false; } /* a weather tapped in the menu is for the board in front of you only: it used to stay on for every level after it, which put rain on the snow board (robert on live 1508) */
   busy = true; at = i; localStorage.setItem(setKey, i + 1);
-  let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
+  let L = LIST[i]; if (cover) { L = { ...L }; delete L.cover; delete L.water; if (cover === 'water') L.water = { depth: 1.2 }; else if (cover === 'ice') { L.floor = 'ice'; if (!weather) L.weather = 'snow'; /* an iced board stands in winter light */ } else if (cover !== 'bare') L.cover = { mat: cover }; } if (weather && weather !== L.weather) L = { ...L, weather }; if (+Q.get('rim')) L = { ...L, rim: +Q.get('rim') }; /* ?rim=18: a taller box rim, to try (robert Dec 28) */ /* the weather is part of the board: rain wets it */
   if (Q.get('bag')) L = { ...L, bags: Q.get('bag').split(';').map((b) => b.split(',').map(Number)) }; if (Q.get('damage')) L = { ...L, damage: Q.get('damage') }; /* for trying: ?bag=x0,x1,z0,z1 pads a wall with an impact bag, ?damage=none|light|full */
   L = fairWeather(L); /* no rain on snow */
+  if (Q.get('guide')) L = { ...L, guide: Q.get('guide') }; else if (L.guide === undefined && i < 3) L = { ...L, guide: 'line' }; /* the painted line teaches on the first three boards of a list; every bare board has its numbers. A level may say its own (guide: line | numbers | none); ?guide= tries one */
   const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();
   run = makeRun(L, stage.resize(!!(L.cover || L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain)))); woodKey = L.id + '/' + (cover || ''); if (wood.has(woodKey)) { const m = wood.get(woodKey); if (run.board.polish && m.rub) run.board.polish.set(m.rub); run.board.marks.set(m.marks); run.board.rims.set(m.rims); if (run.board.loose && m.ground) run.board.loose.set(m.ground); } life.coat.fill(0); life.frost = 0; life.ice = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
+  stage.lens.mode = Q.get('cam') || ''; stage.lens.k = Q.has('camk') ? +Q.get('camk') : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* camera trial for small balls (robert Dec 29: 'the tilt is getting harder to see when all get small'): ?cam=a the eye comes closer and leans more as the ball shrinks, ?cam=b the same with a fisheye lens; nothing at the first ball size, all of it at 1.83 mm; ?camk=0..1 forces the amount */
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   if (view) for (let i = 0; i < 2; i++) { view.sync(run); stage.frame(run.up); } /* the ball's mirror picture is made by the first frame and read from the second: drawn twice here, no black ball is ever shown at a level's start */
   chips(); say(''); endT = 0; if (started) start(run); busy = false;
@@ -40,7 +43,7 @@ async function load(i) {
 function chips() {
   $('lv').innerHTML = ''; LIST.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
   $('wx').innerHTML = ''; for (const k of Object.keys(WEATHER)) { const s = document.createElement('span'); s.textContent = k; if (k === (weather || LIST[at].weather)) s.className = 'on'; s.onclick = () => { if (busy) return; weather = k; picked = true; load(at); }; $('wx').appendChild(s); }
-  const now = cover || (LIST[at].cover ? LIST[at].cover.mat : LIST[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
+  const now = cover || (LIST[at].cover ? LIST[at].cover.mat : LIST[at].water ? 'water' : 'bare'); $('gr').innerHTML = ''; for (const k of ['bare', 'sand', 'snow', 'mud', 'water', 'ice']) { const s = document.createElement('span'); s.textContent = k; if (k === now) s.className = 'on'; s.onclick = () => { cover = k; load(at); }; $('gr').appendChild(s); }
 }
 const askTilt = async () => { const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; return ok; }; /* the phone said no: a plain button stays on screen until it says yes */
 $('status').onclick = () => { if (tilt.src !== 'phone') askTilt(); }; $('allow').onclick = askTilt; /* a tap on the status line asks the phone for tilt again */
