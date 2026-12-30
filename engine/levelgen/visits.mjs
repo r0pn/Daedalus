@@ -28,7 +28,7 @@ export const survival = (level, M) => level.holes.reduce((s, h) => s * (1 - M.at
 const lineGap = (level, x, z) => { let d = 1e9; for (const p of level.line || []) d = Math.min(d, far(p[0] - x, p[1] - z)); return d; };
 
 // May a hole of radius hr stand at (x, z)? Clear of the box, the walls, the other holes, the finish ring, the start and the proven line.
-export function free(level, x, z, hr) { const B = 2 * level.ball.r, k = scale(B), clr = Math.max(1.5, 2.5 * k), GAP = 2.5 * k, RING = 5.5 * k, sq = squeeze();
+export function free(level, x, z, hr) { const B = 2 * level.ball.r, k = scale(B), clr = Math.max(1.5, 0.3 * B), GAP = 2.5 * k, RING = 5.5 * k, sq = squeeze();
   if (Math.abs(x) > X - clr - hr || Math.abs(z) * sq > Z * sq - clr - hr) return false; for (const w of level.walls) if (toRect(x, z, w) < hr + clr) return false; for (const g of level.pegs || []) if (far(x - g[0], z - g[1]) < hr + g[2] + clr) return false;
   for (const h of level.holes) if (far(x - h[0], z - h[1]) < hr + h[2] + GAP) return false; if (far(x - level.end[0], z - level.end[1]) < hr + level.end[2] + RING) return false;
   return far(x - level.start[0], z - level.start[1]) > hr + 2 * B && lineGap(level, x, z) > hr + 0.3 * B; }

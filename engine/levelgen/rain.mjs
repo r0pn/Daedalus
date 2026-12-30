@@ -1,7 +1,9 @@
 // Run 3, "Rain": one ball (11 mm), old boards with worn recesses that hold water. The studio's one rule (groove/bible/run2-rain-design-1230.md):
 // "water keeps what you bring and takes your hands away": inside a puddle the tilt has a third of its bite and the speed is kept, so a ball
-// that enters straight gets free speed and a ball that enters turning slides wide. So every puddle here lies where the line turns or must
-// stop, and what waits where the slide ends is the board: first only a wall (boards 1 to 4), then a hole.
+// that enters straight gets free speed and a ball that enters turning slides wide. Measured Dec 30: with a third of the grip nobody, bot or
+// simulated hand, gets through a puddle that lies inside a tight turn. So in open bends the puddle lies in the bend (boards 2 to 4, 12), and
+// where the turn is a gap of two balls the puddle lies on the straight before it: speed comes free, the braking is gone, and what waits
+// where the slide ends is the board: first only a wall, then a hole.
 // A recess is a cluster of overlapping circles in level.puddles (the engine thread, Dec 30: circles that touch are one worn patch with one
 // uneven outline; water stops at walls; each centre on the side it is meant for, 1 mm clear of walls, 3 mm clear of a hole's edge).
 //   node levelgen/rain.mjs [--only N] [--rules 1]   -> out/run-rain/level-N.json
@@ -26,27 +28,27 @@ export const B = [
   ['Slide to the wall', BL, fTL, [Lw(far, row(4))], [], pond(X - 11, row(4) + 3, 9, 'o', -1)], /* the pond lies in the turn: slide wide and you only meet the right wall */
   ['Slide to the hole', BL, fTL, [Lw(far, row(4))], [[hx, -hz]], pond(X - 11, row(4) + 3, 9, 'o', -1)], /* the same turn; now the slide ends in the corner hole */
   ['Corner pond', BL, fBR, [V(0, -8, Z)], [], pond(-X + 12, -Z + 13, 10, 'o')], /* water gathers in the top corner of the U: cut through it and you bank off two walls */
-  ['Wet S', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, row(5) - 12]], [...pond(X - 10, row(5) + 4, 8, 'o', -1), ...pond(-X + 10, row(3) + 4, 8, 'o')]],
+  ['Wet S', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, row(5) - 12]], [...pond(4, row(5) + 10, 7, 'x'), ...pond(-2, row(4), 7, 'x')]],
   ['The fast lane', BL, fTR, [V(0, -24, 30)], [[side - 2 * HR - 6.5, fzT + 2]], pond(X / 2 + 1, 2, 12, 'z')], /* dry lane on the left, a river on the right: the river is quicker and will not let you aim at the finish */
-  ['Pond under the shelf', [0, cz], [6, row(3) - K.T / 2 - 5 - HR], [Rw(far, row(3))], [[-hx, -hz]], pond(-X + 10, row(3) + 7, 9, 'x')], /* the gap is under water: carry the turn or slide up into the corner hole */
+  ['Pond under the shelf', [0, cz], [6, row(3) - K.T / 2 - 5 - HR], [Rw(far, row(3))], [[-hx, -hz]], pond(-16, row(3) - 11, 4.5, 'x')], /* the gap is under water: carry the turn or slide up into the corner hole */
   ['Wet door', BL, fTR, door(4, -4), [[-hx, -18]], pond(-4, 13, 8, 'x')], /* the pond lies before the door: line up first, steer after */
   ['Long U, wet end', TL, fTR, [V(0, -Z, 22)], [[-hx, hz - 4], [hx, hz - 4]], pond(1, Z - 14, 10, 'x')], /* the bottom of the U is a pond between two corner holes */
-  ['Three shelves in the rain', BL, fTL, [Lw(K.W - 2.1 * BALL3, row(6)), Rw(K.W - 2.1 * BALL3, row(4.3)), Lw(K.W - 2.1 * BALL3, row(2.6))], [[hx, row(5.15)], [-hx, row(3.45)]], [...pond(X - 10, row(6) + 5, 7, 'o', -1), ...pond(X - 9, row(2.6) + 3, 7, 'o', -1)]],
+  ['Three shelves in the rain', BL, fTL, [Lw(K.W - 2.1 * BALL3, row(6)), Rw(K.W - 2.1 * BALL3, row(4.3)), Lw(K.W - 2.1 * BALL3, row(2.6))], [[hx, row(5.15)], [-hx, row(3.45)]], [...pond(4, row(6) + 11, 6, 'x'), ...pond(-4, row(3.45), 6, 'x')]],
   ['Stepping stones', BL, fTR, [], [[-8, 20], [10, -2], [-12, -24]], [...pond(-18, 4, 9, 'o'), ...pond(16, 22, 9, 'x'), ...pond(3, -26, 8, 'o', -1)]], /* no walls: dry floor between ponds and holes */
   ['Corner pond, corner hole', BL, fBR, [V(0, -8, Z)], [[hx, -hz]], pond(-X + 12, -Z + 13, 10, 'o')], /* board 4 with the far corner open */
-  ['Wet S, two holes', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, row(5) - 12], [-hx, row(3) - 12]], [...pond(X - 10, row(5) + 4, 8, 'o', -1), ...pond(-X + 10, row(3) + 4, 8, 'o')]],
+  ['Wet S, two holes', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, row(5) - 12], [-hx, row(3) - 12]], [...pond(4, row(5) + 10, 7, 'x'), ...pond(-2, row(4), 7, 'x')]],
   ['The river', BR, fTL, [V(0, -24, 30)], [[-side + 2 * HR + 6.5, fzT + 2], [hx, -hz]], [...pond(-X / 2 - 1, 14, 10, 'z'), ...pond(-X / 2 + 1, -8, 9, 'z')]], /* the fast lane mirrored, longer, with the dry lane's corner open too */
   ['Two wet doors', BL, fTR, [...door(22, 8), ...door(-12, -8)], [[hx - 2, 4], [-hx, -28]], [...pond(8, 31, 7, 'x'), ...pond(-8, -3, 7, 'x')]],
-  ['Long U, flooded', TL, fTR, [V(0, -Z, 22)], [[-hx, hz - 4], [hx, hz - 4], [0, Z - 9]], [...pond(-X / 2, 10, 9, 'z'), ...pond(X / 2 + 2, 20, 9, 'z')]], /* water down both legs: speed is free, the bottom has three holes */
-  ['Three lanes, wet turns', BL, [21.6, fzT], [V(-A, -30, Z), V(A, -Z, 30)], [[0, -hz], [hx, hz]], [...pond(-A - 10, -Z + 12, 7, 'o'), ...pond(1, Z - 12, 6, 'x')]],
-  ['Storm shelves', BR, fTR, [Rw(K.W - 2.1 * BALL3, row(6)), Lw(K.W - 2.1 * BALL3, row(4.3)), Rw(K.W - 2.1 * BALL3, row(2.6))], [[-hx, row(5.15)], [hx, row(3.45)], [-hx, row(1.6)]], [...pond(-X + 10, row(6) + 5, 7, 'o'), ...pond(X - 10, row(4.3) + 4, 7, 'o', -1), ...pond(-X + 9, row(2.6) + 3, 7, 'o')]],
+  ['Long U, flooded', TL, fTR, [V(0, -Z, 22)], [[-hx, hz - 4], [hx, hz - 4], [0, Z - 9.5]], pond(X / 2 + 2, 2, 9, 'z')], /* water up the second leg: free speed to a finish you cannot brake for */
+  ['Three lanes, wet turns', BL, [21.6, fzT], [V(-A, -30, Z), V(A, -Z, 30)], [[-hx, -hz], [hx, hz]], [...pond(-21, 0, 6, 'z'), ...pond(0, 0, 5, 'z')]],
+  ['Storm shelves', BR, fTR, [Rw(K.W - 2.1 * BALL3, row(6)), Lw(K.W - 2.1 * BALL3, row(4.3)), Rw(K.W - 2.1 * BALL3, row(2.6))], [[-hx, row(5.15)], [hx, row(3.45)], [-hx, row(1.6)]], [...pond(-4, row(6) + 11, 6, 'x'), ...pond(4, row(5.15), 6, 'x'), ...pond(-4, row(3.45), 6, 'x')]],
   ['Stones in the storm', BR, fTL, [], [[8, 20], [-10, -2], [12, -24], [-20, 26], [22, -6]], [...pond(18, 4, 9, 'o', -1), ...pond(-12, 12, 8, 'x'), ...pond(-3, -26, 8, 'o'), ...pond(4, -10, 6, 'o')]],
-  ['Three lanes back, flooded', BR, [-21.6, fzT], [V(A, -30, Z), V(-A, -Z, 30)], [[0, -hz], [-hx, hz], [0, -10]], [...pond(A + 10, -Z + 12, 7, 'o', -1), ...pond(-1, Z - 12, 6, 'x'), ...pond(0, 14, 5, 'z')]],
+  ['Three lanes back, flooded', BR, [-21.6, fzT], [V(A, -30, Z), V(-A, -Z, 30)], [[hx, -hz], [-hx, hz]], [...pond(21, 0, 6, 'z'), ...pond(0, 0, 5, 'z')]],
   ['Door, pond, shelf', BL, fTR, [...door(20, -8), Rw(SH, -12)], [[-hx + 3, -hz + 3], [hx, 6]], [...pond(-8, 29, 7, 'x'), ...pond(-12, -10, 9, 'o')]],
-  ['Lightning', TL, [21.6, fzB], [V(-A, -Z, 26), V(A, -26, Z)], [[-hx, hz], [hx, -hz], [0, 18]], [...pond(-A + 3, Z - 14, 6, 'x'), ...pond(A - 3, -Z + 14, 6, 'x'), ...pond(0, -6, 5, 'z')]], /* down, up, down: both turns under water, a hole in every corner the slide can end in */
-  ['After the rain', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, row(5) - 12], [-hx, row(3) - 12], [-4, row(4)]], [...pond(X - 10, row(5) + 4, 8, 'o', -1), ...pond(-X + 10, row(3) + 4, 8, 'o'), ...pond(-10, row(1.6), 6, 'x')]], /* the exam: the wet S with a hole in its middle and a pond before the finish */
+  ['Lightning', TL, [21.6, fzB], [V(-A, -Z, 26), V(A, -26, Z)], [[-hx, hz], [hx, -hz]], [...pond(-21, -4, 6, 'z'), ...pond(0, 0, 5, 'z'), ...pond(21, -14, 5, 'z')]], /* down, up, down: both turns under water, a hole in every corner the slide can end in */
+  ['After the rain', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, row(5) - 12], [-hx, row(3) - 12], [-hx, 0]], [...pond(4, row(5) + 10, 7, 'x'), ...pond(-2, row(4), 7, 'x'), ...pond(-10, row(1.6), 6, 'x')]], /* the exam: the wet S with a hole in its middle and a pond before the finish */
 ];
 if ((process.argv[1] || '').endsWith('rain.mjs')) B.forEach(([title, start, end, walls, holes, ponds], i) => { const L = i + 1, only = +arg('only', 0); if (only && only !== L) return; const bad = [...rules(K, start, end, walls, holes), ...wetRules(K, start, end, walls, holes, ponds)];
   if (arg('rules', 0)) { console.log(L, title, bad.join('; ') || 'ok'); return; } if (bad.length) throw new Error(`${title}: ${bad.join('; ')}`); const kz = 1 / squeeze(), wx = light3(L);
-  const J = prove(K, L, [title, start, end, walls, holes], { id: 'r3-' + String(L).padStart(2, '0'), weather: wx === 'clearing' ? wx : 'rain', /* drizzle and storm are not in the engine yet: proven under rain, named when they land */ puddles: ponds.map((p) => [r2(p[0]), r2(p[1] * kz), r2(p[2])]), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 3 }); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }
+  const J = prove(K, L, [title, start, end, walls, holes], { id: 'r3-' + String(L).padStart(2, '0'), weather: wx === 'clearing' ? wx : 'rain', /* drizzle and storm are not in the engine yet: proven under rain, named when they land */ puddles: ponds.map((p) => [r2(p[0]), r2(p[1] * kz), r2(p[2])]), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 3, n: 30, tries: 5, grips: [1.05, 0.85, 0.65, 0.45, 0.33, 0.25, 0.18] } /* the bot does not know where the water lies: on a wet board it plans the whole ride with less grip until one run is clean */); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }
   J.info.adds = title; J.info.light = wx; save('run-rain', L, J); say(L, J); });
