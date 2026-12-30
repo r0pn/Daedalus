@@ -25,7 +25,7 @@ export function makeWallView(wallMat, walnut, relief, wallH) { wallMat.bumpMap =
         if (uWlWin > 0.) { /* winter wood (an iced board; robert's targets Dec 29): old grey-brown boards, dark in the grain, with snow lying on their tops in patches and caught along their edges */
           float gr = n2(vec2(along * .5, (abs(fn.y) > .7 ? (vAx > .5 ? p.z : p.x) : p.y) * 5.)) * .6 + n2(vec2(along * 2.1, (abs(fn.y) > .7 ? (vAx > .5 ? p.z : p.x) : p.y) * 14.)) * .4;
           c = mix(c, vec3(.2, .175, .15) * (.55 + .9 * gr), uWlWin * .85); hh += (gr - .5) * .5 * uWlWin;
-          float sn = smoothstep(.5, .68, n2(p.xz * .23 + 3.) * .55 + n2(p.xz * .8 + 9.) * .3 + n2(p.xz * 3.) * .15) * topf; gWlS = sn * uWlWin; c = mix(c, vec3(.93, .95, .98) * (.9 + .1 * n2(p.xz * 4.)), gWlS); hh *= 1. - gWlS; }
+          float sn = smoothstep(.5, .68, n2(p.xz * .23 + 3.) * .55 + n2(p.xz * .8 + 9.) * .3 + n2(p.xz * 3.) * .15) * topf; sn = max(sn, (1. - topf) * smoothstep(.55, 1., p.y / ${wallH.toFixed(1)}) * smoothstep(.45, .7, n2(vec2(along * .6, 7.)) * .6 + n2(vec2(along * 2.4, p.y * 2.)) * .4) * .8); /* and caught on the upper edge of the faces, the frame's inner face too (its top is out of the picture) */ gWlS = sn * uWlWin; c = mix(c, vec3(.93, .95, .98) * (.9 + .1 * n2(p.xz * 4.)), gWlS); hh *= 1. - gWlS; }
         gWlH = hh; diffuseColor.rgb = c; }`)
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumpN(normal, -vViewPosition, gWlH, .05);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(roughnessFactor, .2, gWlW * .9), .95, gWlS);'); };
