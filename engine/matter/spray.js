@@ -32,7 +32,7 @@ export function makeSpray(board) {
   // 60 times a second. life: the ball's life (its coat and its dents), or nothing
   S.spray = (ball, life, dt) => { if (!ball.contact || ball.hole) return; const sp = Math.hypot(ball.v.x, ball.v.z); if (sp < 22) return;
     const L = board.loose, A = board.water, x = ball.p.x, z = ball.p.z, R = ball.r, ux = ball.v.x / sp, uz = ball.v.z / sp, sx = -uz, sz = ux, y0 = ball.p.y - R;
-    const kind = L ? L.kindAt(x, z) : null, deep = A ? A.depth(x, z) : 0, wet = (L ? L.puddle(x, z) > 0.5 : false) || deep > 0.6, coat = life ? life.coat : [0, 0, 0, 0], a = R * 0.45;
+    const kind = L ? L.kindAt(x, z) : null, deep = A ? A.depth(x, z) : 0, wet = (L ? L.puddle(x, z) > 0.5 : false) || deep > (L ? 0.6 : 0.3), /* on bare wood a puddle is shallow: riding through it splashes (robert Dec 29 night: 'if you ride on puddle, it splashes') */ coat = life ? life.coat : [0, 0, 0, 0], a = R * 0.45;
     // a point on the ball's skin behind the contact, th up from the bottom and l to the side, and how fast the skin moves there
     const skin = (th, l) => { const cl = Math.sqrt(1 - l * l), s = Math.sin(th) * cl, c = Math.cos(th) * cl, k = 1 - c; return { x: x + R * (-s * ux + l * sx), y: ball.p.y - R * c, z: z + R * (-s * uz + l * sz), vx: ball.v.x * k, vy: sp * s, vz: ball.v.z * k, nx: -s * ux + l * sx, ny: -c, nz: -s * uz + l * sz }; };
     const fling = (k, n, r0, r1, gain, kick, mu) => { for (let q = 0; q < n; q++) { const o = skin(0.55 + 1.3 * rnd(), 0.75 * sym()), j = 12 * sym(); put(k, o.x, o.y, o.z, o.vx * gain + o.nx * kick + j, o.vy * gain + o.ny * kick + 8 * rnd(), o.vz * gain + o.nz * kick + j, r0 + (r1 - r0) * rnd() ** 2, 0, mu, y0); } };
