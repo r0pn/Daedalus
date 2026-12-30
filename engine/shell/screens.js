@@ -2,6 +2,7 @@
 // and over play: the pause button, the pause menu, the result card and the end-of-run card. Only drawing and taps here:
 // what a tap does is the page's callback (pages/game.js). Every screen is built from the save and the run lists it is given.
 import { MEDALS } from './save.js';
+import { bronze } from './bronze.js';
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -84,14 +85,15 @@ export function makeScreens(cb) {
     const m = h('div', 'medal'); m.appendChild(medalDot(a.got)); m.appendChild(h('b', '', a.got >= 2 ? MEDALS[a.got] : a.got === 5 ? 'author' : 'finished')); c.appendChild(m);
     if (a.isBest && a.was) c.appendChild(h('p', 'nb', `new best · ${(a.t - a.was).toFixed(2)} s`)); else if (a.isBest) c.appendChild(h('p', 'nb', 'first finish')); else c.appendChild(h('p', 'sub', `best ${t2(a.best)} · +${(a.t - a.best).toFixed(2)} s`));
     if (a.nextMedal) c.appendChild(h('p', 'sub', a.nextMedal));
-    const r = h('div', 'row2'); r.appendChild(btn('mid', 'Again', () => cb.again())); r.appendChild(btn('big', a.nextLabel, () => cb.next())); c.appendChild(r);
+    if (a.runSum) c.appendChild(h('p', 'sub', `run ${t2(a.runSum)} s, sum of your bests` + (a.runWas && a.runWas - a.runSum > 0.0005 ? ` · −${(a.runWas - a.runSum).toFixed(2)} s` : '')));
+    const r = h('div', 'row2'); r.appendChild(bronze(btn('', 'Roll again', () => cb.again()))).classList.add('dim'); r.appendChild(bronze(btn('', a.nextLabel === 'Next' ? 'Next level' : a.nextLabel, () => cb.next()))); c.appendChild(r);
     if (a.nextLabel !== 'Boards') c.appendChild(btn('link', 'Boards', () => cb.quit('levels'))); e.appendChild(c); show('result'); };
 
   // ---- end of run: the run's total and medals; what it opens
   S.runend = (a) => { const e = scr.runend; e.innerHTML = ''; const c = h('div', 'card'); c.appendChild(h('small', '', `Run ${a.rn} · ${a.name}`)); c.appendChild(h('h2', '', 'Run complete'));
     c.appendChild(h('div', 'time', t2(a.total))); c.appendChild(h('p', 'sub', 'sum of your best times'));
     const md = h('div', 'mds'); for (const m of [5, 4, 3, 2]) { const x = h('span'); x.appendChild(medalDot(m)); x.appendChild(document.createTextNode(' ' + a.medals[m])); md.appendChild(x); } c.appendChild(md);
-    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big', a.opensRun ? 'Run ' + (a.rn + 1) : 'Continue', () => (a.opensRun ? cb.nextRun() : cb.go('title')))); e.appendChild(c); show('runend'); };
+    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(bronze(btn('', a.opensRun ? 'Run ' + (a.rn + 1) : 'Continue', () => (a.opensRun ? cb.nextRun() : cb.go('title'))))); e.appendChild(c); show('runend'); };
 
   return S;
 }

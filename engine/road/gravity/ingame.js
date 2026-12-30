@@ -3,6 +3,7 @@
 // the game's result card (time, medal, the next medal's time, Again / Next), a pause list whose Main menu goes home,
 // and a 160 ms fade to black at every page change. Look and words only: the rules, camera and view are untouched.
 // Tracks load in place (the page's load(n)): this file reads the current track through o.cur() and never caches it.
+import { bronze } from '../../shell/bronze.js';
 const word = (n) => n.replace(/\s*\d+$/, '') || 'Track';
 const fadeTo = (url, next = '') => { try { sessionStorage.setItem('daedalus-next', next); } catch (e) {} const f = document.getElementById('gfade'); if (next) { f.innerHTML = ''; const h = document.createElement('h2'); h.textContent = next; f.appendChild(h); const l = document.createElement('div'); l.className = 'lline'; l.appendChild(document.createElement('i')); f.appendChild(l); } f.style.transition = 'opacity .16s'; f.style.opacity = 1; setTimeout(() => { location.href = url; }, 170); };
 
@@ -28,13 +29,13 @@ export function inGame(o) {
   function pause(on) { if (on && (res.classList.contains('on') || card)) return; lbl.textContent = 'Run 4 · ' + name(); pl.classList.toggle('on', on); setPaused(on); if (sound && sound.pause) sound.pause(on); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(true); });
   // result: the game's card (the page's own #card stays hidden in the game: one finish card)
-  const won = (t) => { const { GEN, gi, MED } = o.cur(), r = save.finish(GEN.id, t, MED), ord = [[2, 'Bronze', MED && MED.bronze], [3, 'Silver', MED && MED.silver], [4, 'Gold', MED && MED.gold], [5, 'Author', MED && MED.author]], nm = ord.find((x) => x[0] > r.got && x[2]);
+  const won = (t) => { const { GEN, gi, MED } = o.cur(), was = save.tally({ 4: GEN4 }, 4).total, r = save.finish(GEN.id, t, MED), now = save.tally({ 4: GEN4 }, 4).total, ord = [[2, 'Bronze', MED && MED.bronze], [3, 'Silver', MED && MED.silver], [4, 'Gold', MED && MED.gold], [5, 'Author', MED && MED.author]], nm = ord.find((x) => x[0] > r.got && x[2]);
     const NAMES = ['', 'Finished', 'Bronze', 'Silver', 'Gold', 'Author']; rc.innerHTML = ''; el('small', '', 'Run 4 · ' + name(), rc); const tm = el('div', 'gtime', t.toFixed(2), rc); el('span', '', ' s', tm);
     const md = el('div', 'gmedal', null, rc); el('i', 'gmd m' + r.got, null, md); el('b', '', NAMES[r.got], md);
-    el('p', 'gnb', r.isBest ? (r.was ? `new best · ${(t - r.was).toFixed(2)} s` : 'first finish') : `best ${r.best.toFixed(2)} · +${(t - r.best).toFixed(2)} s`, rc); if (nm) el('p', 'gsub', `${nm[1]} at ${nm[2].toFixed(2)} s`, rc);
-    const row = el('div', 'grow2', null, rc); btn('gbtn', 'Again', () => { res.classList.remove('on'); retry(); }, row);
+    el('p', 'gnb', r.isBest ? (r.was ? `new best · ${(t - r.was).toFixed(2)} s` : 'first finish') : `best ${r.best.toFixed(2)} · +${(t - r.best).toFixed(2)} s`, rc); if (nm) el('p', 'gsub', `${nm[1]} at ${nm[2].toFixed(2)} s`, rc); if (now) el('p', 'gsub', `run ${now.toFixed(2)} s, sum of your bests` + (was && was - now > 0.0005 ? ` · −${(was - now).toFixed(2)} s` : ''), rc);
+    const row = el('div', 'grow2', null, rc); bronze(btn('', 'Roll again', () => { res.classList.remove('on'); retry(); }, row)).classList.add('dim');
     const last = gi >= GEN4.length, done = save.runDone({ 4: GEN4 }, 4);
-    btn('gbtn main', !last ? 'Next' : done ? 'Finish run' : 'Boards', () => { if (!last) { res.classList.remove('on'); load(gi + 1); showCard(); } else fadeTo(done ? 'game.html?screen=runend&run=4' : 'game.html?screen=levels&run=4'); }, row);
+    bronze(btn('', !last ? 'Next level' : done ? 'Finish run' : 'Boards', () => { if (!last) { res.classList.remove('on'); load(gi + 1); showCard(); } else fadeTo(done ? 'game.html?screen=runend&run=4' : 'game.html?screen=levels&run=4'); }, row));
     if (!last || done) btn('glink', 'Boards', () => fadeTo('game.html?screen=levels&run=4'), rc); res.classList.add('on'); };
   showCard();
   return { won, showCard };
