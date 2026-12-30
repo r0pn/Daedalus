@@ -9,7 +9,7 @@ const ease = (r, dt) => 1 - Math.exp(-r * dt);
 export function makeGCam(run) { const c = { k: 0, ph: 0, u: 0, h: 0, fresh: true };
   c.snap = () => { c.fresh = true; };
   c.update = (run, dt) => { const S = run.track.S, N = S.length, b = run.ball, sp = Math.hypot(b.v.x, b.v.y, b.v.z), E = EYE, ds = GR.ds, kW = Math.min(1.6, sp / 3000), hW = Math.max(0, run.h - b.r);
-    if (c.fresh) { c.k = kW; c.ph = run.phi; c.u = run.u; c.h = hW; c.fresh = false; } else { c.k += (kW - c.k) * ease(2.5, dt); c.ph += (run.phi - c.ph) * ease(6, dt); c.u += (run.u - c.u) * ease(16, dt); c.h += (hW - c.h) * ease(16, dt); }
+    if (c.fresh) { c.k = kW; c.ph = (run.ride || 0); c.u = run.u; c.h = hW; c.fresh = false; } else { c.k += (kW - c.k) * ease(2.5, dt); c.ph += ((run.ride || 0) - c.ph) * ease(6, dt); c.u += (run.u - c.u) * ease(16, dt); c.h += (hW - c.h) * ease(16, dt); }
     const back = E.back + E.backV * c.k, n0 = run.i - Math.round(back / ds), s0 = S[Math.max(0, n0)], ex = n0 < 0 ? -n0 * ds : 0, i1 = Math.min(N - 1, run.i + Math.round((E.ahead + sp * E.aheadV) / ds)), s1 = S[i1], here = S[run.i], m = E.mix;
     // across the track: most of the way to the ball, then off the wood along the wood's own outward direction there (on a wall that is sideways, into the track)
     const a = c.ph * E.roll, nu = -Math.sin(a), nv = Math.cos(a), up = E.up + 8 * c.k, eu = c.u * E.follow + nu * up, ev = c.h * E.follow + nv * up, lu = c.u * 0.5, lv = c.h * 0.5 + 9;
