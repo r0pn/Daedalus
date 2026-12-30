@@ -30,15 +30,23 @@ export function paintIce(board) {
   const lin = new Float32Array(n), bru = new Float32Array(n), shd = new Float32Array(n), occ = new Int16Array(Math.ceil(W) * Math.ceil(H)), OW = Math.ceil(W), deep = new Float32Array(n); let segs = [];
   const stamp = (A, x0, z0, x1, z1, hw, soft, amt) => { const m = hw + soft * 2.2, i0 = Math.max(0, Math.floor((Math.min(x0, x1) - m) * PK)), i1 = Math.min(w - 1, Math.ceil((Math.max(x0, x1) + m) * PK)), j0 = Math.max(0, Math.floor((Math.min(z0, z1) - m) * PK)), j1 = Math.min(h - 1, Math.ceil((Math.max(z0, z1) + m) * PK)), dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1e-6;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = (i + .5) / PK - x0, pz = (j + .5) / PK - z0, t = Math.max(0, Math.min(1, (px * dx + pz * dz) / l2)), d = Math.hypot(px - t * dx, pz - t * dz) - hw, v = d <= 0 ? amt : amt * Math.exp(-d * d / (2 * soft * soft)), k = j * w + i; if (v > A[k]) A[k] = v; } };
+  // 2a. plates: the sheet broke into angular slabs (Mac on 2027: 'targets fracture angularly into plates with bright edges of varying width and a few broad white planes'). Each slab lies a little out of level, so each catches the sky differently (tilt, read by the shader)
+  const tilt = new Uint8Array(n * 4), CELL = 24, seed = (ci, cj) => [(ci + .15 + .7 * hs(ci * 7 + 3, cj * 13 + 1)) * CELL, (cj + .15 + .7 * hs(ci * 5 + 11, cj * 3 + 7)) * CELL];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x0 = i / PK, z0 = j / PK, x = x0 + 2.2 * (vn(x0 * .11, z0 * .11) - .5), z = z0 + 2.2 * (vn(x0 * .11 + 9, z0 * .11 + 4) - .5), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL); let f1 = 1e9, f2 = 1e9, a1 = 0, b1 = 0, a2 = 0, b2 = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const [sx, sz] = seed(ci + di, cj + dj), d = Math.hypot(x - sx, z - sz); if (d < f1) { f2 = f1; a2 = a1; b2 = b1; f1 = d; a1 = ci + di; b1 = cj + dj; } else if (d < f2) { f2 = d; a2 = ci + di; b2 = cj + dj; } }
+    const k = j * w + i, e = (f2 - f1) * .5, pair = hs((a1 + a2) * 31 + a1 * a2, (b1 + b2) * 17 + b1 * b2 + 5), on = pair > .22 ? 1 : 0, wd = (.05 + .5 * pair * pair) * (.5 + 1.2 * vn(x0 * .13 + pair * 40, z0 * .13)); /* each break has its own weight: a hair, or a gaping one */
+    if (on) { const l = sm(wd, wd * .45, e) * (.55 + .45 * pair); if (l > lin[k]) lin[k] = l; const b = sm(wd + .5 + 1.6 * pair, wd, e) * (.12 + .3 * pair * pair); if (b > bru[k]) bru[k] = b; if (wd > .3) { const g = sm(wd * .4, 0, e) * .9; if (g > shd[k]) shd[k] = g; } const ks = Math.min(h - 1, j + 5) * w + Math.min(w - 1, i + 3), sv = sm(wd + .5, wd * .3, e) * .6; if (sv > shd[ks]) shd[ks] = sv; }
+    const frosted = hs(a1 * 3 + 2, b1 * 5 + 9) > .78 ? 1 : 0; if (frosted) tone[k] += .22 + .1 * vn(x0 * .3, z0 * .3); /* a slab that froze white */
+    tilt[k * 4] = Math.round(255 * hs(a1 * 11 + 1, b1 * 7 + 3)); tilt[k * 4 + 1] = Math.round(255 * hs(a1 * 13 + 5, b1 * 17 + 2)); tilt[k * 4 + 2] = frosted * 255; tilt[k * 4 + 3] = 255; }
   let id = 0; const grow = (x, z, a, len, wd, depth) => { const me = ++id, a0 = a, ph = rnd() * 50; let done = 0, steps = 0;
-    while (done < len) { const st = .9 + 2.6 * rnd(); a += gau() * .3 - (a - a0) * .12; if (rnd() < .07) a += (rnd() < .5 ? -1 : 1) * (.45 + .5 * rnd()); /* a kink: ice breaks along its grain, then jumps */
+    while (done < len) { const st = .9 + 2.6 * rnd(); a += gau() * .16 - (a - a0) * .1; if (rnd() < .07) a += (rnd() < .5 ? -1 : 1) * (.45 + .5 * rnd()); /* a kink: ice breaks along its grain, then jumps */
       const nx = x + Math.cos(a) * st, nz = z + Math.sin(a) * st; if (nx < .5 || nx > W - .5 || nz < .5 || nz > H - .5) break;
       const oc = Math.floor(nz) * OW + Math.floor(nx), hit = occ[oc] && occ[oc] !== me && steps > 2;
       const tp = Math.min(1, (len - done) / (len * .35)), ww = wd * (.3 + .7 * tp) * (.35 + 1.9 * sm(.3, .8, vn(done * .09 + ph, me * 1.7))); /* a hair here, gaping there */ segs.push([x, z, nx, nz, ww, depth]);
       if (!occ[oc]) occ[oc] = me; x = nx; z = nz; done += st; steps++; if (hit) break; /* it ran into an older crack and ends there */
       if (depth < 2 && rnd() < (depth ? .04 : .07)) grow(x, z, a + (rnd() < .5 ? -1 : 1) * (.5 + .7 * rnd()), len * (.25 + .3 * rnd()), wd * .6, depth + 1); } };
-  const X = (x) => x + W / 2, Z = (z) => z + H / 2, big = Math.max(4, Math.round(W * H / 1700));
-  for (let k = 0; k < big; k++) { const side = Math.floor(rnd() * 4), t = rnd(); const [x, z, a] = side === 0 ? [1, t * H, 0] : side === 1 ? [W - 1, t * H, Math.PI] : side === 2 ? [t * W, 1, Math.PI / 2] : [t * W, H - 1, -Math.PI / 2]; grow(x, z, a + gau() * .6, 60 + 90 * rnd(), k < 2 ? .75 : .3, 0); } /* the long breaks: frame to frame */
+  const X = (x) => x + W / 2, Z = (z) => z + H / 2, big = Math.max(2, Math.round(W * H / 4500));
+  for (let k = 0; k < big; k++) { const side = Math.floor(rnd() * 4), t = rnd(); const [x, z, a] = side === 0 ? [1, t * H, 0] : side === 1 ? [W - 1, t * H, Math.PI] : side === 2 ? [t * W, 1, Math.PI / 2] : [t * W, H - 1, -Math.PI / 2]; grow(x, z, a + gau() * .6, 30 + 50 * rnd(), .22, 1); } /* the long breaks: frame to frame */
   for (const o of board.holes) if (!o.end && rnd() < .3) { const a = rnd() * 6.283; grow(X(o.x) + Math.cos(a) * (o.r + .3), Z(o.z) + Math.sin(a) * (o.r + .3), a, 12 + 30 * rnd(), .15, 1); } /* thin ice over a hole pulls on the sheet round it */
   for (const q of board.walls) if (!q.outer && !q.soft) { const lx = q.x1 - q.x0 > q.z1 - q.z0; for (const e of [0, 1]) if (rnd() < .35) { const x = lx ? (e ? q.x1 + .3 : q.x0 - .3) : (q.x0 + q.x1) / 2, z = lx ? (q.z0 + q.z1) / 2 : (e ? q.z1 + .3 : q.z0 - .3), a = (lx ? (e ? 0 : Math.PI) : (e ? Math.PI / 2 : -Math.PI / 2)) + gau() * .7; grow(X(x), Z(z), a, 10 + 26 * rnd(), .14, 1); } } /* a wall end is a wedge in the ice */
   for (let k = 0, m = Math.max(1, Math.round(W * H / 9000)); k < m; k++) { const x = 6 + rnd() * (W - 12), z = 6 + rnd() * (H - 12), rays = 4 + Math.floor(rnd() * 3), a0 = rnd() * 6.283; for (let r = 0; r < rays; r++) grow(x, z, a0 + r * 6.283 / rays + gau() * .45, 3 + 8 * rnd(), .22, 2); stamp(bru, x, z, x + .01, z, .5, .9, .8); } /* a star: something struck the sheet here */
@@ -61,14 +69,14 @@ export function paintIce(board) {
   // 4. the picture
   const data = new Uint8Array(n * 4), mix = (a, b, t) => a + (b - a) * t, C0 = [.27, .32, .385], C1 = [.55, .605, .665], C2 = [.84, .88, .91];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = i / PK, z = j / PK; let t = Math.max(0, Math.min(1, tone[k]));
-    t = Math.min(1, t + .3 * sm(-.16, 0, snow[k])); /* frost reaching out from the snow's edge */
+    t = Math.min(1, t + .35 * sm(-.45, 0, snow[k])); /* frost reaching out from the snow's edge */
     let c = t < .5 ? C0.map((v, q) => mix(v, C1[q], t * 2)) : C1.map((v, q) => mix(v, C2[q], t * 2 - 2 + 1));
     { const dp = deep[k]; c = [mix(c[0], .7, dp * .3), mix(c[1], .78, dp * .3), mix(c[2], .88, dp * .3)]; } const sh = shd[k] * (1 - lin[k]); c = c.map((v, q) => v * (1 - .38 * sh) + [.0, .01, .03][q] * sh); /* the crack's own shadow down in the ice */
     const b = bru[k]; c = c.map((v) => mix(v, .93, b * .75)); const l = lin[k]; c = [mix(c[0], .95, l * .92), mix(c[1], .97, l * .92), mix(c[2], 1, l * .92)];
     if (hs(i * 3 + 1, j * 7 + 2) > .9988) c = c.map((v) => mix(v, .96, .3 + .5 * hs(i, j))); /* specks */
-    let a = 0; const s = snow[k]; if (s > -.02) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)];
+    let a = 0; const s = snow[k] + .06 * (vn(x * .8 + 3, z * .8) - .5); if (s > -.24) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)];
       const hgt = Math.min(1, Math.max(0, s) * 1.5), lit = Math.max(0, Math.min(1, .62 + (sx * .6 + sz * .8) * PK * .9 * (1 - .5 * hgt))) /* the sun stands up-left: a heap's flank facing it is bright, the far flank blue */, g = .96 + .04 * vn(x * 5, z * 5);
-      const sc = [mix(.6, .97, lit) * g, mix(.68, .975, lit) * g, mix(.8, .985, lit) * g]; a = sm(-.02, .1, s); c = c.map((v, q) => mix(v, sc[q], a)); }
+      const sc = [mix(.6, .97, lit) * g, mix(.68, .975, lit) * g, mix(.8, .985, lit) * g]; const body = sm(.02, .3, s), pw = hs(i * 5 + 3, j * 3 + 11) * .6 + vn(x * 2.2, z * 2.2) * .4; a = Math.max(body, sm(-.22, .12, s) * sm(.75 - .6 * sm(-.22, .1, s), .95, pw + .25 * sm(-.1, .1, s))); /* the heap itself, then powder thinning out over the ice in grains */ c = c.map((v, q) => mix(v, sc[q], a)); }
     data[k * 4] = Math.round(255 * Math.max(0, Math.min(1, c[0]))); data[k * 4 + 1] = Math.round(255 * Math.max(0, Math.min(1, c[1]))); data[k * 4 + 2] = Math.round(255 * Math.max(0, Math.min(1, c[2]))); data[k * 4 + 3] = Math.round(255 * a); }
-  return { data, w, h };
+  return { data, tilt, w, h };
 }
