@@ -24,7 +24,7 @@ export function makeGuideView(mat, board) {
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec4 gq = texture2D(uGuide, (vGdP + vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)})); float gaw = max(fwidth(gq.a), 1e-3), gaS = mix(gq.a, clamp((gq.a - .38) / gaw + .5, 0., 1.), smoothstep(.35, .12, gaw)); /* the ink edge re-sharpened where the picture is magnified */
           float ga = gaS * (1. - smoothstep(uGuideT - .012, uGuideT, gq.r / max(gq.a, .02) * 1.02)); /* the colour holds the paint order: it can be painted in along its way */
-          ga *= .9 + .1 * gdN(vGdP * 3.); gGd = ga; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .045, .024) * (.8 + .5 * gdN(vGdP * 1.7)), ga); } /* dark brown enamel, hand painted (robert Dec 29: 'dark brown glossy paint (with defects in the reflections)'; it was white). As a colour of the wood's own material it is lit and shaded like the board */`)
+          ga *= .9 + .1 * gdN(vGdP * 3.); gGd = ga; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.2, .1, .05) * (.8 + .45 * gdN(vGdP * 1.7)) + vec3(.09, .1, .115) * smoothstep(.3, .75, gdN(vGdP * 1.2 + 7.)) * (.6 + .4 * gdN(vGdP * 7.)), ga); } /* Mac on 1929: read as flat near-black marker with no glint. Seen from straight above, enamel mirrors only a few percent of the sky, so the shine is painted in: a pale sky sheen lying on the brown in patches, broken by brush drag, and gone where the paint sank dull. Being colour, it falls into shadow with the wood */ /* dark brown enamel, hand painted (robert Dec 29: 'dark brown glossy paint (with defects in the reflections)'; it was white). As a colour of the wood's own material it is lit and shaded like the board */`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, clamp(.1 + .5 * smoothstep(.45, .8, gdN(vGdP * 2.3)) + .25 * gdN(vGdP * 9.), .08, .9), gGd); /* glossy, with flaws: dull patches where the paint sank into the grain, fine brush drag */'); };
   mat.customProgramCacheKey = () => key + '|guide'; mat.needsUpdate = true;
   const o = { W, H, drawLine: mode === 'line', holes: board.holes, walls: board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), start: [board.start.x, board.start.z], R: board.ball.r,
@@ -54,9 +54,9 @@ export function makeGuideView(mat, board) {
   const wallD = (x, z) => Math.min(...o.walls.map(([x0, x1, z0, z1]) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0))), 1e3);
   const lineD = (x, z) => { let b = 1e9; for (const [px, pz] of pts) b = Math.min(b, Math.hypot(px - x, pz - z)); return b; };
   hs.forEach((h, n) => {
-    const s = String(n + 1), Rn = h.r + GAP + NUM * 0.4; let best = null;
+    const s = String(n + 1), Rn = h.r + GAP + NUM * 0.4 + 0.9; /* Mac on 1929: figures crowded their holes on L12 */ let best = null;
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, dx = Math.sin(a), dz = -Math.cos(a), x = h.x + dx * Rn, z = h.z + dz * Rn;
-      if (Math.abs(x) > W / 2 - 3.4 || Math.abs(z) > H / 2 - 3.4 || /* Mac on 1915: figures crowded the frame on L8 and L12 */ wallD(x, z) < GAP + NUM * .4) continue;
+      if (Math.abs(x) > W / 2 - 4.4 || Math.abs(z) > H / 2 - 4.4 || /* Mac on 1915: figures crowded the frame on L8 and L12 */ wallD(x, z) < GAP + NUM * .4) continue;
       const dh = Math.min(...o.holes.filter(q => q !== h).map(q => Math.hypot(q.x - x, q.z - z) - q.r), 1e3); if (dh < GAP + NUM * .4) continue;
       const sc = Math.min(lineD(x, z), 7.5) + Math.min(dh, 6); if (!best || sc > best[0] + 1e-6) best = [sc, a, x, z]; }
     if (!best) return; const [, a, x, z] = best, ws = [...s].map(c => DIGIT_W[+c] * NUM + .25), tw = ws.reduce((p, q) => p + q, 0);
