@@ -33,7 +33,7 @@ export function advance(run, dt, tx, tz) {
   // has swung a sixth of a turn round one hole's edge, time itself runs at .3 until it leaves the edge or drops, at most a quarter second of game time.
   // The clock is game time, so a slowed moment costs the player nothing. Off with run.noSlow = true.
   const L = run.lip || (run.lip = { hole: null, a: 0, sum: 0, t: -1, on: 0, k: 1, used: 0 });
-  if (L.on > 0 && (run.t - L.t > 0.06 || run.t - L.on0 > 0.3 || run.state !== 'play')) { L.on = 0; L.cool = 1; L.off = run.t; } if (L.cool) { if (run.t - L.t < 0.06) L.off = run.t; else if (run.t - L.off > 0.6) L.cool = 0; } /* once only: after a slowed moment it cannot fire again until the ball has been off every lip for 0.6 s (Mac on 1831: a ball riding a lip kept re-firing it) */
+  if (L.on > 0 && (run.t - L.t > 0.06 || run.t - L.on0 > 0.3 || run.state !== 'play')) { L.on = 0; L.cool = 1; L.off = run.t; } if (run.state !== 'play') { L.on = 0; L.k = 1; } /* a fall or a finish ends it at once (Mac on 1843: the factor stayed low through the fall scene) */ if (L.cool) { if (run.t - L.t < 0.06) L.off = run.t; else if (run.t - L.off > 0.6) L.cool = 0; } /* once only: after a slowed moment it cannot fire again until the ball has been off every lip for 0.6 s (Mac on 1831: a ball riding a lip kept re-firing it) */
   L.k += ((L.on > 0 && !run.noSlow ? 0.2 : 1) - L.k) * Math.min(1, (Number.isFinite(dt) ? dt : 0) * 30); run.timeK = L.k;
   run.acc += Math.max(0, Math.min(Number.isFinite(dt) ? dt : 0, 0.05)) * L.k;
   const ev = run.events; let i0 = 0;
