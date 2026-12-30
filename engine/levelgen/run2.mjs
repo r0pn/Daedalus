@@ -5,7 +5,8 @@
 // from where balls go: the outside of the bot's bends first, then the busiest free spots of the simulated first tries (visits.mjs).
 //   node levelgen/run2.mjs [--only N] [--rules 1]   -> out/run-2/level-N.json
 import { kit, prove, save, say, rules } from './hand.mjs';
-import { traces, visitMap, addHot, wideSpots } from './visits.mjs';
+import { traces, visitMap, addHot, wideSpots, free } from './visits.mjs';
+import { squeeze } from './flow.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, r2 = (x) => +x.toFixed(2);
 export const ball2 = (L) => r2(18 * Math.pow(3 / 18, (L - 1) / 22)); /* 18, 16.6, 15.3 ... 3.25, 3 mm: the same step down on every board */
 const far = (K) => K.W - 1.7 * K.BALL, over = (K, z) => z - K.T / 2 - Math.max(0.3 * K.BALL, K.FIN) - K.HR; /* far: a stub that leaves 1.7 balls to pass; over: a finish resting just above a wall at height z */
@@ -51,23 +52,30 @@ export const B = [
   ['Three lanes', (K) => [K.BL, K.fTR, [K.V(-K.X / 3, -30, K.Z), K.V(K.X / 3, -K.Z, 30)], [[0, -K.hz], [K.hx, K.hz]]]],
   ['Three lanes back', (K) => [K.BR, K.fTL, [K.V(K.X / 3, -30, K.Z), K.V(-K.X / 3, -K.Z, 30)], [[0, -K.hz], [-K.hx, K.hz], [-3, -12], [3, 14]]]],
   ['Four rooms', (K) => { const d = 2.6 * K.BALL, T = K.T; return [K.BL, [T / 2 + K.FIN + K.HR + 1, K.fzB], [V(K, 0, -K.Z + d, K.Z), H(K, -K.X, -T / 2 - d, 0), H(K, T / 2, K.X - d, 0)], []]; }, { wide: 3, hot: 0.8 }],
-  ['Spiral', (K) => spiral(K, 2 * K.BALL, 5), { wide: 5, hot: 0.75 }],
+  ['Spiral', (K) => spiral(K, 2.4 * K.BALL, 4), { wide: 3, hot: 0.75 }], /* lanes of 2.4 balls: room for a hole on the outside of a bend */
   ['Five doors', (K) => { const d = 2.6 * K.BALL, x = K.X - d / 2; return [K.BL, K.fTL, doors(K, [32, 14, -2, -14, -30], [x, -x * 0.2, x * 0.7, -x, x * 0.3], d), []]; }, { wide: 5, hot: 0.72 }], /* uneven on purpose: a long run, two quick doors, a long run */
-  ['Islands', (K) => [K.BL, K.fTR, blocks(K, [[-1, -0.3, 0.42, 0.56], [0.1, 0.42, 0.14, 0.78], [0.62, 1, -0.08, 0.06], [-0.56, -0.2, -0.42, 0.12], [-0.02, 0.56, -0.58, -0.44], [-1, -0.44, -0.8, -0.68]]), []], { wide: 6, hot: 0.7 }],
+  ['Islands', (K) => [K.BL, K.fTR, blocks(K, [[-1, -0.3, 0.42, 0.56], [0.1, 0.42, 0.14, 0.78], [0.62, 1, -0.08, 0.06], [-0.56, -0.2, -0.42, 0.12], [-0.02, 0.56, -0.58, -0.44], [-1, -0.44, -0.8, -0.68]]), []], { wide: 6, hot: 0.6 }],
   ['Boxes in boxes', (K) => nest(K, 1.9 * K.BALL, 2, 2.2 * K.BALL), { wide: 6, hot: 0.68 }],
   ['Stairs', (K) => stairs(K, 2.6 * K.BALL, 4), { wide: 8, hot: 0.66 }],
-  ['Tight spiral', (K) => spiral(K, 2 * K.BALL, 9), { wide: 9, hot: 0.63 }],
+  ['Tight spiral', (K) => spiral(K, 2.4 * K.BALL, 8), { wide: 5, hot: 0.75 }],
   ['Six rooms', (K) => { const d = 2.6 * K.BALL, z = K.Z / 3, x = K.X - d / 2; return [K.BL, [K.X / 2, K.fzT], [...post(K, 0, z, K.Z, (z + K.Z) / 2, d), ...post(K, 0, -z, z, 0, d), ...post(K, 0, -K.Z, -z, (-z - K.Z) / 2 + 3, d), ...doors(K, [z], [x], d).map((q) => [Math.max(q[0], 0), q[1], q[2], q[3]]).filter((q) => q[1] > q[0]), H(K, -K.X, 0, z), ...doors(K, [-z], [-x], d).map((q) => [q[0], Math.min(q[1], 0), q[2], q[3]]).filter((q) => q[1] > q[0]), H(K, 0, K.X, -z)], []]; }, { wide: 8, hot: 0.6 }],
-  ['Three boxes', (K) => nest(K, 1.9 * K.BALL, 3, 2.2 * K.BALL), { wide: 10, hot: 0.58 }],
+  ['Three boxes', (K) => nest(K, 1.9 * K.BALL, 3, 2.2 * K.BALL), { wide: 10, hot: 0.45, max: 3 }],
   ['Long stairs', (K) => stairs(K, 2.4 * K.BALL, 6), { wide: 12, hot: 0.55 }],
-  ['The busy one', (K) => [K.BL, K.fTR, [K.V(-K.X / 3, -K.Z + 3.2 * K.BALL, K.Z), K.V(K.X / 3, -K.Z, K.Z - 3.2 * K.BALL)], []], { wide: 6, hot: 0.2, max: 44 }], /* robert: 'wtf', keep. Three wide lanes sown with holes */
-  ['Full speed', (K) => [K.BL, K.fBR, [K.V(0, -K.Z + 9 * K.BALL, K.Z)], []], { wide: 16, hot: 0.5, max: 12 }], /* robert: more holes. One wall, two long straights: every hole stands where speed carries the ball */
+  ['The busy one', (K) => [K.BL, K.fTR, [K.V(-K.X / 3, -K.Z + 3.2 * K.BALL, K.Z), K.V(K.X / 3, -K.Z, K.Z - 3.2 * K.BALL)], []], { wide: 6, fill: 36 }], /* robert: 'wtf', keep. Three wide lanes sown with holes */
+  ['Full speed', (K) => [K.BL, K.fBR, [K.V(0, -K.Z + 9 * K.BALL, K.Z)], []], { wide: 12, fill: 3 }], /* robert: more holes. One wall, two long straights: every hole stands where speed carries the ball */
 ];
 // Holes from where balls go: first the outside of the bot's bends, then the busiest free spots until the simulated first tries fall to `hot`.
+// Sow a whole board: free spots on a staggered lattice a ball can thread, the ones nearest the bot's line first, proven five at a time.
+function fill(level, ok, n) { const hr = level.end[2], Bd = 2 * level.ball.r, sq = squeeze(), st = 2 * hr + 2.2 * Bd, c = []; let row = 0, put = 0;
+  for (let z = -70; z <= 70; z += st / sq * 0.87, row++) for (let x = -32.5 + (row % 2) * st / 2; x <= 32.5; x += st) { if (!free(level, x, z, hr)) continue; let d = 1e9; for (const q of level.line) d = Math.min(d, Math.hypot(q[0] - x, (q[1] - z) * sq)); c.push([r2(x), r2(z), d]); }
+  c.sort((a, b) => a[2] - b[2]); for (let i = 0; i < c.length && put < n; i += 5) { const lot = c.slice(i, i + 5).filter((q) => free(level, q[0], q[1], hr)); for (const q of lot) level.holes.push([q[0], q[1], hr]); if (ok()) put += lot.length; else for (const q of lot) level.holes.pop(); }
+  return put; }
 let sown = ''; /* what the last board was sown with, for the log */
 const sow = (o) => (level, ok) => { const hr = level.end[2]; let wide = 0;
   for (const [x, z] of wideSpots(level, o.wide || 0)) { level.holes.push([x, z, hr]); if (ok()) wide++; else level.holes.pop(); }
-  let hot = 0; if (o.hot) { const T = traces(level, 30); if (T) hot = addHot(level, visitMap(T, hr * 0.8), o.hot, () => ok(), { batch: 3, max: o.max ?? 10 }); } sown = `${wide} wide, ${hot} busy`; };
+  if (o.fill) wide += fill(level, ok, o.fill);
+  let hot = 0; if (o.hot) { const T = traces(level, 30); if (T) hot = addHot(level, visitMap(T, hr * 0.8), o.hot, () => ok(), { batch: 3, max: o.max ?? 10 }); } const sq = squeeze(), B2 = 2 * level.ball.r, n0 = level.holes.length; level.holes = level.holes.filter((h) => level.line.some((q) => Math.hypot(q[0] - h[0], (q[1] - h[1]) * sq) < 2 * B2 + hr)); if (level.holes.length < n0) ok(); /* a hole more than two balls off the line threatens nobody (review.mjs calls it idle) */
+  sown = `${wide} wide, ${hot} busy, ${n0 - level.holes.length} idle dropped`; };
 const BAGS = (K, e) => { const kz = 141.3 / K.H, z0 = r2((e[1] - 12) * kz), z1 = r2((e[1] + 12) * kz); return [[-K.X, -K.X + 6, z0, z1], [K.X - 6, K.X, z0, z1]]; }; /* stored measures, flush on the two side walls beside the finish */
 if ((process.argv[1] || '').endsWith('run2.mjs')) B.forEach(([title, make, holes], i) => { const L = i + 1, only = +arg('only', 0); if (only && only !== L) return; const K = kit(ball2(L)), board = make(K);
   if (arg('rules', 0)) { console.log(L, title, rules(K, ...board).join('; ') || 'ok'); return; } const t0 = Date.now(), big = L >= 12;
