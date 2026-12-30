@@ -44,6 +44,7 @@ export function stepBall(b, board, g, dt, out) {
   // rolling resistance and drag from the material under the ball
   if (flat) {
     { const du = board.loose && board.loose.dune && board.loose.dune(p.x, p.z); if (du) { v.x -= du[0] * G * 5 / 7 * dt; v.z -= du[1] * G * 5 / 7 * dt; } } /* sand dunes: the ball rolls down their faces and has to be tilted up them (robert Dec 28) */
+    { const A = board.water, dp = A && A.dipAt && !board.loose ? A.dipAt(p.x, p.z) : null; if (dp) { const sz2 = R / 5.6; v.x -= dp[0] * G * 5 / 7 * sz2 * dt; v.z -= dp[1] * G * 5 / 7 * sz2 * dt; } } /* a puddle's hollow: the ball rolls down into it and has to be tilted out (scaled with ball size as the tilt pull is) */
     const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z);
     // TRIAL (Dec 30, level field cover.sink, mud only): a slow ball settles into the mud. Below the mark it sinks over t seconds; sunk, it needs
     // deg of tilt to start and drags more while it crawls; above the mark it comes free in a third of a second. Off unless the level asks.
