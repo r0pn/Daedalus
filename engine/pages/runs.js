@@ -35,7 +35,7 @@ function hud() { const L = LIST()[at], I = info(), M = L.medals, C = I.crowd, b 
 function menu() { $('tabs').innerHTML = ''; for (const r of [1, 2, 3]) { const s = document.createElement('span'); s.textContent = 'Run ' + r; if (r === rn) s.className = 'on'; s.onclick = () => { if (busy) return; rn = r; localStorage.setItem('daedalus-runs-run', r); load(Math.max(0, (+localStorage.getItem('daedalus-runs-at-' + r) || 1) - 1)); }; $('tabs').appendChild(s); }
 
   $('lv').innerHTML = ''; LIST().forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; if (+localStorage.getItem('daedalus-runs-best-' + L.id)) s.style.outline = '1.5px solid rgba(217,164,65,.9)'; s.onclick = () => { if (!busy) load(i); }; $('lv').appendChild(s); });
-  $('blurb').textContent = `${INFO[rn] ? INFO[rn].name : ''}: bare boards from the level generator. Tilt to roll the ball into the brass-ringed hole. No tilt? Drag a finger.`; }
+  $('blurb').textContent = `${INFO[rn] ? INFO[rn].name : ''}: boards from the level generator. Tilt to roll the ball into the brass-ringed hole. No tilt? Drag a finger.`; }
 const card = (on) => { $('card').style.display = on ? 'flex' : 'none'; shown = on; };
 
 async function load(i) { busy = true; at = Math.max(0, Math.min(LIST().length - 1, i)); localStorage.setItem('daedalus-runs-at-' + rn, at + 1); card(false);

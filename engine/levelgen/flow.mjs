@@ -97,14 +97,14 @@ export function drive(level, g, pr, opt = {}) {
       for (const e of run.events) { if (e.kind === 'hit') { touches++; if (e.speed > 140) hard++; } else if (e.kind === 'rim' && !e.hole.end) rim += STEP; } }
     if (opt.trace || opt.rooms) { const [dw, dh] = room(B, p.x, p.z); minW = Math.min(minW, dw); minH = Math.min(minH, dh); if (opt.trace) tr.push([p.x, p.z, sp]); }
   }
-  return { out: run.state === 'play' ? 'stall' : run.state, t: run.t, touches, hard, rim, vTop, minW, minH, clean: run.state === 'won' && touches === 0 && rim === 0, trace: tr }; }
+  return { out: run.state === 'play' ? 'stall' : run.state, t: run.t, touches, hard, rim, vTop, minW, minH, clean: run.state === 'won' && rim === 0 && (opt.soft ? touches <= opt.soft && hard === 0 : touches === 0), /* opt.soft: on soft or iced ground a few gentle wall touches are part of the play (run 3) */ trace: tr }; }
 
 // The author run: line shapes x grip levels, the quickest clean one that stays clean 1 mm off and with a small steady tilt error.
 export function author(level, opt = {}) { const S = opt.pull ?? 1, B = makeBoard(level), roll = mat(level.floor).roll, vEnd = opt.vEnd ?? 250 * S; let best = null; const tries = [];
   for (const hole of opt.holes ?? [3 * S, 2 * S]) for (const short of opt.shorts ?? [0.1, 0.5]) { let p = racingLine(B, { ...opt, hole, short }); if (!p) return { out: 'no road', tries }; p = minTime(B, p, { ...opt, hole, vEnd, roll }); const g = geom(p);
-    for (const grip of opt.grips ?? [1.15, 1.05, 0.95, 0.85, 0.75, 0.6, 0.45]) { const pr = profile(g, { grip, vEnd, roll, pull: S }), r = drive(level, g, pr, { rooms: true, pull: S, maxT: opt.maxT });
+    for (const grip of opt.grips ?? [1.15, 1.05, 0.95, 0.85, 0.75, 0.6, 0.45]) { const pr = profile(g, { grip, vEnd, roll, pull: S }), r = drive(level, g, pr, { rooms: true, pull: S, maxT: opt.maxT, soft: opt.soft });
       tries.push({ short, grip, t: r.t, out: r.out, touches: r.touches, rim: r.rim }); if (!r.clean) continue; if (best && r.t >= best.t) break; const e = 0.06 * Math.PI / 180;
-      const rob = [[e, 0], [-e, 0], [0, e], [0, -e]].every(([a, c]) => drive(level, g, pr, { noise: () => [a, c], pull: S, maxT: opt.maxT }).clean) && drive(level, g, pr, { offset: [0.7 * S, 0.7 * S], pull: S, maxT: opt.maxT }).clean && drive(level, g, pr, { offset: [-0.7 * S, -0.7 * S], pull: S, maxT: opt.maxT }).clean;
+      const rob = [[e, 0], [-e, 0], [0, e], [0, -e]].every(([a, c]) => drive(level, g, pr, { noise: () => [a, c], pull: S, maxT: opt.maxT, soft: opt.soft }).clean) && drive(level, g, pr, { offset: [0.7 * S, 0.7 * S], pull: S, maxT: opt.maxT, soft: opt.soft }).clean && drive(level, g, pr, { offset: [-0.7 * S, -0.7 * S], pull: S, maxT: opt.maxT, soft: opt.soft }).clean;
       if (rob) { best = { ...r, short, grip, g, pr }; break; } } }
   return best ? { ...best, tries } : { out: 'none', tries }; }
 
