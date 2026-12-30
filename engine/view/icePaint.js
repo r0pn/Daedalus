@@ -24,7 +24,7 @@ export function paintIce(board) {
     const wx = x + 9 * vn(x * .05 + 3, z * .05), wz = z + 9 * vn(x * .05, z * .05 + 7);
     const cloud = sm(.42, .78, vn(wx * .028 + 5, wz * .028) * .55 + vn(wx * .07 + 9, wz * .07) * .3 + vn(x * .2, z * .2 + 2) * .15);
     const streak = sm(.15, .95, .5 + .5 * Math.sin(v * .2 + 5 * vn(x * .022 + 1, z * .022) + 2 * vn(u * .01, 3))) * sm(.3, .7, vn(u * .016 + 4, v * .05 + 2)) * (.7 + .3 * vn(u * .04, v * .4 + 8)); /* long pale bands slantwise: wind-packed frost */
-    tone[j * w + i] = .15 + .3 * cloud + .48 * streak + .06 * (vn(x * .35, z * .35) - .5); }
+    tone[j * w + i] = .3 + .16 * cloud + .5 * streak + .06 * (vn(x * .35, z * .35) - .5); }
 
   // 2. cracks: grown, then drawn as a sharp line (lin), a soft bruise (bru) and a shadow lying below (shd)
   const lin = new Float32Array(n), bru = new Float32Array(n), shd = new Float32Array(n), occ = new Int16Array(Math.ceil(W) * Math.ceil(H)), OW = Math.ceil(W), deep = new Float32Array(n); let segs = [];
@@ -59,26 +59,26 @@ export function paintIce(board) {
   { const main = segs; segs = []; occ.fill(0); for (let k = 0, m = Math.max(2, Math.round(W * H / 3500)); k < m; k++) grow(4 + rnd() * (W - 8), 4 + rnd() * (H - 8), rnd() * 6.283, 25 + 45 * rnd(), .3, 1); /* older breaks, healed over: seen down in the ice, soft and out of focus */
     for (const [x0, z0, x1, z1, ww] of segs) stamp(deep, x0 + 1.1, z0 + 1.6, x1 + 1.1, z1 + 1.6, ww * .3, .5, .55); segs = main; }
   // 3. snow: a height from how near the wood is, heaped unevenly
-  const snow = new Float32Array(n), inner = board.walls.filter((q) => !q.outer && !q.soft);
+  const snow = new Float32Array(n), near = new Float32Array(n), inner = board.walls.filter((q) => !q.outer && !q.soft);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) / PK - W / 2, z = (j + .5) / PK - H / 2; let e1 = Math.exp(-(W / 2 - Math.abs(x)) / 2.2), e2 = Math.exp(-(H / 2 - Math.abs(z)) / 2.2); if (e2 > e1) { const t = e1; e1 = e2; e2 = t; }
     for (const q of inner) { const ax = Math.max(q.x0 - x, x - q.x1, 0), az = Math.max(q.z0 - z, z - q.z1, 0), d = Math.hypot(ax, az); if (d > 14) continue; const lx = q.x1 - q.x0 > q.z1 - q.z0, past = lx ? ax : az, e = .9 * Math.exp(-d / 1.9) * Math.exp(-past * 1.2); /* nothing piles round a wall's end: the wind takes it */ if (e > e1) { e2 = e1; e1 = e; } else if (e > e2) e2 = e; }
     const gx = x + W / 2, gz = z + H / 2, run = sm(.38, .72, .6 * vn(gx * .06 + 31, gz * .06) + .4 * vn(gx * .17, gz * .17 + 9)), F = e1 * (.25 + 1.2 * run) + 2.4 * Math.sqrt(e1 * e2) * (.6 + .4 * run); /* thin along a run, and gone in stretches; deep where two walls make a corner */
-    const t = F - .5 + .12 * (vn(gx * 1.1, gz * 1.1 + 5) - .5) + .05 * (vn(gx * 4, gz * 4) - .5);
-    snow[j * w + i] = t; }
+    const t = F - .5 + .1 * (vn(gx * .45, gz * .45 + 5) - .5);
+    snow[j * w + i] = t; near[j * w + i] = F; }
 
   // 4. bubbles: air caught as the water froze, in clouds and short strings (the shader floats them at several depths)
   const bub = new Float32Array(n);
-  for (let c = 0, m = Math.max(4, Math.round(W * H / 420)); c < m; c++) { const cx = rnd() * W, cz = rnd() * H, sp = 1.5 + 5 * rnd() * rnd(), cnt = 6 + Math.floor(30 * rnd() * rnd()), str = rnd() < .3, a = rnd() * 6.283;
-    for (let b = 0; b < cnt; b++) { const x = str ? cx + Math.cos(a) * b * .7 + gau() * .3 : cx + gau() * sp, z = str ? cz + Math.sin(a) * b * .7 + gau() * .3 : cz + gau() * sp, r = .06 + .32 * rnd() * rnd(); stamp(bub, x, z, x + .01, z, r, .06, .45 + .55 * rnd()); } }
+  for (let c = 0, m = Math.max(4, Math.round(W * H / 500)); c < m; c++) { const cx = rnd() * W, cz = rnd() * H, sp = 2 + 6 * rnd() * rnd(), cnt = 4 + Math.floor(16 * rnd() * rnd()), str = rnd() < .3, a = rnd() * 6.283;
+    for (let b = 0; b < cnt; b++) { const x = str ? cx + Math.cos(a) * b * .7 + gau() * .3 : cx + gau() * sp, z = str ? cz + Math.sin(a) * b * .7 + gau() * .3 : cz + gau() * sp, r = .12 + .5 * rnd() * rnd(); stamp(bub, x, z, x + .01, z, r, .1, .35 + .45 * rnd()); stamp(bub, x - r * .3, z - r * .35, x - r * .3 + .01, z - r * .35, r * .25, .05, 1); } } /* each a pale bead with a bright glint up-left */
 
   // 5. the pictures the shader reads. data: R cracks at the surface, G frost (how cloudy the ice froze, and rime reaching out from the snow), B bubbles, A snow.
   //    tilt: R,G how each plate leans, B how the snow is lit (the sun stands up-left: a heap's flank facing it is bright, the far flank blue)
   const data = new Uint8Array(n * 4), by = (v) => Math.round(255 * Math.max(0, Math.min(1, v)));
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = i / PK, z = j / PK;
-    const fr = Math.min(1, Math.max(0, tone[k]) + .35 * sm(-.45, 0, snow[k]) + (hs(i * 3 + 1, j * 7 + 2) > .9988 ? .5 : 0));
-    let a = 0, lit = .6; const sn = snow[k] + .06 * (vn(x * .8 + 3, z * .8) - .5); if (sn > -.36) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)], hgt = Math.min(1, Math.max(0, sn) * 1.5);
+    const fr = Math.min(1, Math.max(0, tone[k]) + .35 * sm(.03, .5, near[k])); /* Mac on 2059: square 3-4 point blocks all over the frost: the rime's reach was cut from a height that carried fine noise. It now follows the plain nearness to wood */
+    let a = 0, lit = .6; const sn = snow[k]; if (sn > -.36) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)], hgt = Math.min(1, Math.max(0, sn) * 1.5);
       lit = Math.max(0, Math.min(1, .62 + (sx * .6 + sz * .8) * PK * .9 * (1 - .5 * hgt))) * (.96 + .04 * vn(x * 5, z * 5));
-      const body = sm(-.04, .75, sn) * (.82 + .18 * sm(.2, .6, sn)), pw = hs(i * 5 + 3, j * 3 + 11) * .6 + vn(x * 2.2, z * 2.2) * .4; a = Math.max(body, sm(-.34, .2, sn) * sm(.8 - .7 * sm(-.3, .2, sn), .96, pw + .2 * sm(-.1, .2, sn))); } /* the heap itself, then powder thinning out over the ice in grains */
+      const body = sm(-.04, .75, sn) * (.82 + .18 * sm(.2, .6, sn)), pw = hs(i * 5 + 3, j * 3 + 11) * .75 + vn(x * .6, z * .6) * .25; a = Math.max(body, sm(-.34, .2, sn) * sm(.8 - .7 * sm(-.3, .2, sn), .96, pw + .2 * sm(-.1, .2, sn))); } /* the heap itself, then powder thinning out over the ice in grains */
     data[k * 4] = by(Math.max(lin[k], bru[k] * .75)); data[k * 4 + 1] = by(fr); data[k * 4 + 2] = by(bub[k]); data[k * 4 + 3] = by(a); tilt[k * 4 + 2] = by(lit); }
   return { data, tilt, w, h };
 }
