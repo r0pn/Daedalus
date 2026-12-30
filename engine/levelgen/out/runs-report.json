@@ -124,9 +124,9 @@
     "level": 4,
     "act": 1,
     "adds": "S",
-    "target": 1.2,
-    "author": 1.2,
-    "vTop": 268,
+    "target": 1.37,
+    "author": 1.37,
+    "vTop": 248,
     "bends": 2,
     "walls": 2,
     "holes": 0,
@@ -143,15 +143,15 @@
      "finish3": 1,
      "finishAll": 1,
      "pct": {
-      "p1": 1.18,
-      "p5": 1.2,
-      "p10": 1.2,
-      "p25": 1.21,
-      "p50": 1.42,
-      "p75": 1.67,
-      "p90": 2.06
+      "p1": 1.76,
+      "p5": 1.84,
+      "p10": 1.89,
+      "p25": 2.04,
+      "p50": 2.51,
+      "p75": 3.11,
+      "p90": 3.84
      },
-     "touchFree": 0.54,
+     "touchFree": 0.25,
      "difficulty": 0,
      "under": {},
      "curve": [],
@@ -908,531 +908,585 @@
     "run": 2,
     "level": 1,
     "act": 1,
-    "adds": "fresh board",
-    "target": 1.13,
-    "author": 1.13,
-    "vTop": 253,
+    "adds": "18 mm · The shelf",
+    "target": 0.9,
+    "author": 0.9,
+    "vTop": 302,
     "bends": 1,
     "walls": 1,
     "holes": 0,
-    "ball": 13,
-    "grid": "3x6",
-    "lane": 20.33,
-    "seed": 201,
-    "wantFirst": 0.92,
-    "log": [
-     {
-      "add": "fill",
-      "wall": [
-       "h",
-       1,
-       1,
-       2
-      ],
-      "t": 1.1
-     }
-    ],
+    "ball": 18,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 1,
+    "wantFirst": 0.9,
+    "log": [],
     "crowd": {
-     "n": 100,
+     "n": 60,
      "tries": 10,
-     "finish1": 0.98,
+     "finish1": 1,
      "finish3": 1,
      "finishAll": 1,
      "pct": {
-      "p1": 1.1,
-      "p5": 1.12,
-      "p10": 1.14,
-      "p25": 1.18,
-      "p50": 1.33,
-      "p75": 1.57,
-      "p90": 2.1
+      "p1": 0.85,
+      "p5": 0.86,
+      "p10": 0.87,
+      "p25": 0.9,
+      "p50": 1,
+      "p75": 1.21,
+      "p90": 1.25
      },
-     "touchFree": 0.54,
-     "difficulty": 0.1,
-     "under": {
-      "author": 0,
-      "gold": 0.1,
-      "silver": 0.33,
-      "bronze": 0.66
-     },
-     "curve": [
-      [
-       1,
-       1.1
-      ],
-      [
-       2,
-       1.1
-      ],
-      [
-       5,
-       1.12
-      ],
-      [
-       10,
-       1.14
-      ],
-      [
-       20,
-       1.17
-      ],
-      [
-       30,
-       1.2
-      ],
-      [
-       40,
-       1.27
-      ],
-      [
-       50,
-       1.33
-      ],
-      [
-       60,
-       1.4
-      ],
-      [
-       70,
-       1.5
-      ],
-      [
-       80,
-       1.63
-      ],
-      [
-       90,
-       2.1
-      ]
-     ],
-     "slowest": 3.17
-    },
-    "dry": 1.1
+     "touchFree": 0.68,
+     "difficulty": 0,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
    },
    {
     "run": 2,
     "level": 2,
     "act": 1,
-    "adds": "turn",
-    "target": 1.2,
-    "author": 1.2,
-    "vTop": 218,
+    "adds": "16.59 mm · Not the corner",
+    "target": 0.91,
+    "author": 0.91,
+    "vTop": 269,
     "bends": 1,
-    "walls": 2,
+    "walls": 1,
     "holes": 0,
-    "ball": 13,
-    "grid": "3x6",
-    "lane": 20.33,
-    "seed": 201,
+    "ball": 16.59,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 2,
     "wantFirst": 0.9,
-    "log": [
-     {
-      "add": "fill",
-      "wall": [
-       "h",
-       1,
-       1,
-       2
-      ],
-      "t": 1.1
-     },
-     {
-      "add": "turn",
-      "wall": [
-       "v",
-       0,
-       1,
-       2
-      ],
-      "t": 1.15,
-      "target": 1.15,
-      "f1": 0.925
-     }
-    ],
+    "log": [],
     "crowd": {
-     "n": 100,
+     "n": 60,
      "tries": 10,
-     "finish1": 0.97,
-     "finish3": 0.99,
+     "finish1": 0.9833333333333333,
+     "finish3": 1,
      "finishAll": 1,
      "pct": {
-      "p1": 1.25,
-      "p5": 1.29,
-      "p10": 1.3,
-      "p25": 1.35,
-      "p50": 1.51,
-      "p75": 1.82,
-      "p90": 2.15
+      "p1": 0.83,
+      "p5": 0.85,
+      "p10": 0.85,
+      "p25": 0.87,
+      "p50": 1,
+      "p75": 1.2,
+      "p90": 1.55
      },
-     "touchFree": 0.56,
-     "difficulty": 0.2,
-     "under": {
-      "author": 0,
-      "gold": 0.1,
-      "silver": 0.34,
-      "bronze": 0.66
-     },
-     "curve": [
-      [
-       1,
-       1.25
-      ],
-      [
-       2,
-       1.27
-      ],
-      [
-       5,
-       1.29
-      ],
-      [
-       10,
-       1.3
-      ],
-      [
-       20,
-       1.34
-      ],
-      [
-       30,
-       1.37
-      ],
-      [
-       40,
-       1.45
-      ],
-      [
-       50,
-       1.51
-      ],
-      [
-       60,
-       1.61
-      ],
-      [
-       70,
-       1.7
-      ],
-      [
-       80,
-       1.88
-      ],
-      [
-       90,
-       2.15
-      ]
-     ],
-     "slowest": 5.45
-    },
-    "dry": 1.15
+     "touchFree": 0.68,
+     "difficulty": 0.1,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
    },
    {
     "run": 2,
     "level": 3,
     "act": 1,
-    "adds": "hole",
-    "target": 1.2,
-    "author": 1.2,
-    "vTop": 238,
-    "bends": 2,
-    "walls": 2,
-    "holes": 1,
-    "ball": 13,
-    "grid": "3x6",
-    "lane": 20.33,
-    "seed": 201,
-    "wantFirst": 0.87,
-    "log": [
-     {
-      "add": "fill",
-      "wall": [
-       "h",
-       1,
-       1,
-       2
-      ],
-      "t": 1.1
-     },
-     {
-      "add": "turn",
-      "wall": [
-       "v",
-       0,
-       1,
-       2
-      ],
-      "t": 1.15,
-      "target": 1.15,
-      "f1": 0.925
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 1.22
-     }
-    ],
+    "adds": "15.29 mm · Two wrong corners",
+    "target": 0.92,
+    "author": 0.92,
+    "vTop": 266,
+    "bends": 1,
+    "walls": 1,
+    "holes": 2,
+    "ball": 15.29,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 3,
+    "wantFirst": 0.9,
+    "log": [],
     "crowd": {
-     "n": 100,
+     "n": 60,
      "tries": 10,
-     "finish1": 0.73,
-     "finish3": 0.99,
+     "finish1": 0.95,
+     "finish3": 1,
      "finishAll": 1,
      "pct": {
-      "p1": 1.29,
-      "p5": 1.3,
-      "p10": 1.31,
-      "p25": 1.35,
-      "p50": 1.87,
-      "p75": 2.23,
-      "p90": 2.83
+      "p1": 0.89,
+      "p5": 0.9,
+      "p10": 0.91,
+      "p25": 0.92,
+      "p50": 1.05,
+      "p75": 1.27,
+      "p90": 1.62
      },
-     "touchFree": 0.69,
-     "difficulty": 1.6,
-     "under": {
-      "author": 0,
-      "gold": 0.11,
-      "silver": 0.34,
-      "bronze": 0.66
-     },
-     "curve": [
-      [
-       1,
-       1.29
-      ],
-      [
-       2,
-       1.29
-      ],
-      [
-       5,
-       1.3
-      ],
-      [
-       10,
-       1.31
-      ],
-      [
-       20,
-       1.33
-      ],
-      [
-       30,
-       1.4
-      ],
-      [
-       40,
-       1.73
-      ],
-      [
-       50,
-       1.87
-      ],
-      [
-       60,
-       1.98
-      ],
-      [
-       70,
-       2.12
-      ],
-      [
-       80,
-       2.35
-      ],
-      [
-       90,
-       2.83
-      ]
-     ],
-     "slowest": 7.75
-    },
-    "dry": 1.22
+     "touchFree": 0.7,
+     "difficulty": 0.3,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
    },
    {
     "run": 2,
     "level": 4,
-    "act": 2,
-    "adds": "fresh board",
-    "target": 1.77,
-    "author": 1.77,
-    "vTop": 223,
-    "bends": 3,
+    "act": 1,
+    "adds": "14.1 mm · Zig and zag",
+    "target": 1.96,
+    "author": 1.96,
+    "vTop": 247,
+    "bends": 2,
     "walls": 2,
     "holes": 1,
-    "ball": 10.5,
-    "grid": "3x6",
-    "lane": 19.79,
-    "seed": 208,
-    "wantFirst": 0.85,
-    "log": [
-     {
-      "add": "fill",
-      "wall": [
-       "h",
-       4,
-       1,
-       2
-      ],
-      "t": 1.16
-     },
-     {
-      "add": "fill",
-      "wall": [
-       "h",
-       3,
-       0,
-       1
-      ],
-      "t": 1.7
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 1.76
-     }
-    ],
+    "ball": 14.1,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 4,
+    "wantFirst": 0.9,
+    "log": [],
     "crowd": {
-     "n": 100,
+     "n": 60,
      "tries": 10,
-     "finish1": 0.85,
-     "finish3": 0.99,
+     "finish1": 0.8333333333333334,
+     "finish3": 0.9833333333333333,
      "finishAll": 1,
      "pct": {
-      "p1": 1.84,
-      "p5": 1.85,
-      "p10": 1.85,
-      "p25": 1.94,
-      "p50": 2.42,
-      "p75": 3.44,
-      "p90": 4.75
+      "p1": 1.8,
+      "p5": 1.9,
+      "p10": 1.91,
+      "p25": 2.05,
+      "p50": 2.5,
+      "p75": 3.35,
+      "p90": 4.28
      },
-     "touchFree": 0.46,
-     "difficulty": 0.9,
-     "under": {
-      "author": 0,
-      "gold": 0.09,
-      "silver": 0.35,
-      "bronze": 0.67
-     },
-     "curve": [
-      [
-       1,
-       1.84
-      ],
-      [
-       2,
-       1.84
-      ],
-      [
-       5,
-       1.85
-      ],
-      [
-       10,
-       1.85
-      ],
-      [
-       20,
-       1.9
-      ],
-      [
-       30,
-       2.08
-      ],
-      [
-       40,
-       2.2
-      ],
-      [
-       50,
-       2.42
-      ],
-      [
-       60,
-       2.85
-      ],
-      [
-       70,
-       3.18
-      ],
-      [
-       80,
-       3.65
-      ],
-      [
-       90,
-       4.75
-      ]
-     ],
-     "slowest": 9.89
-    },
-    "dry": 1.76
+     "touchFree": 0.23,
+     "difficulty": 1,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
    },
    {
     "run": 2,
     "level": 5,
-    "act": 2,
-    "adds": "hole",
-    "target": 1.87,
-    "author": 1.87,
-    "vTop": 218,
-    "bends": 4,
+    "act": 1,
+    "adds": "13 mm · Zig, zag and a trap",
+    "target": 1.74,
+    "author": 1.74,
+    "vTop": 234,
+    "bends": 2,
     "walls": 2,
     "holes": 2,
-    "ball": 10.5,
-    "grid": "3x6",
-    "lane": 19.79,
-    "seed": 208,
-    "wantFirst": 0.83,
-    "log": [
-     {
-      "add": "fill",
-      "wall": [
-       "h",
-       3,
-       0,
-       1
-      ],
-      "t": 1.7
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 1.76
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 1.9
-     }
-    ],
+    "ball": 13,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 5,
+    "wantFirst": 0.9,
+    "log": [],
     "crowd": {
-     "n": 100,
+     "n": 60,
      "tries": 10,
-     "finish1": 0.78,
-     "finish3": 0.97,
+     "finish1": 0.7833333333333333,
+     "finish3": 0.9833333333333333,
      "finishAll": 1,
      "pct": {
-      "p1": 1.95,
-      "p5": 2.1,
-      "p10": 2.23,
-      "p25": 2.35,
-      "p50": 2.69,
-      "p75": 3.65,
-      "p90": 5.53
+      "p1": 1.8,
+      "p5": 1.82,
+      "p10": 1.85,
+      "p25": 2.11,
+      "p50": 2.43,
+      "p75": 3.06,
+      "p90": 4.44
      },
-     "touchFree": 0.32,
+     "touchFree": 0.36,
      "difficulty": 1.3,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 6,
+    "act": 1,
+    "adds": "11.98 mm · The long U",
+    "target": 1.6,
+    "author": 1.6,
+    "vTop": 290,
+    "bends": 1,
+    "walls": 1,
+    "holes": 2,
+    "ball": 11.98,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 6,
+    "wantFirst": 0.9,
+    "log": [],
+    "crowd": {
+     "n": 60,
+     "tries": 10,
+     "finish1": 0.9833333333333333,
+     "finish3": 1,
+     "finishAll": 1,
+     "pct": {
+      "p1": 1.56,
+      "p5": 1.57,
+      "p10": 1.57,
+      "p25": 1.62,
+      "p50": 1.83,
+      "p75": 2.1,
+      "p90": 2.52
+     },
+     "touchFree": 0.71,
+     "difficulty": 0.1,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 7,
+    "act": 1,
+    "adds": "11.04 mm · Three shelves",
+    "target": 2.39,
+    "author": 2.39,
+    "vTop": 206,
+    "bends": 3,
+    "walls": 3,
+    "holes": 2,
+    "ball": 11.04,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 7,
+    "wantFirst": 0.9,
+    "log": [],
+    "crowd": {
+     "n": 60,
+     "tries": 10,
+     "finish1": 0.95,
+     "finish3": 0.95,
+     "finishAll": 1,
+     "pct": {
+      "p1": 2.32,
+      "p5": 2.35,
+      "p10": 2.39,
+      "p25": 2.46,
+      "p50": 2.79,
+      "p75": 3.5,
+      "p90": 5.2
+     },
+     "touchFree": 0.51,
+     "difficulty": 0.3,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 8,
+    "act": 1,
+    "adds": "10.18 mm · Three shelves, one more corner",
+    "target": 2.48,
+    "author": 2.48,
+    "vTop": 210,
+    "bends": 3,
+    "walls": 3,
+    "holes": 3,
+    "ball": 10.18,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 8,
+    "wantFirst": 0.9,
+    "log": [],
+    "crowd": {
+     "n": 60,
+     "tries": 10,
+     "finish1": 0.9833333333333333,
+     "finish3": 0.9833333333333333,
+     "finishAll": 1,
+     "pct": {
+      "p1": 2.44,
+      "p5": 2.46,
+      "p10": 2.47,
+      "p25": 2.53,
+      "p50": 3.08,
+      "p75": 3.65,
+      "p90": 5.29
+     },
+     "touchFree": 0.4,
+     "difficulty": 0.1,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 9,
+    "act": 1,
+    "adds": "9.38 mm · Pool",
+    "target": 0.98,
+    "author": 0.98,
+    "vTop": 239,
+    "bends": 0,
+    "walls": 0,
+    "holes": 4,
+    "ball": 9.38,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 9,
+    "wantFirst": 0.9,
+    "log": [],
+    "crowd": {
+     "n": 60,
+     "tries": 10,
+     "finish1": 0.8166666666666667,
+     "finish3": 0.9833333333333333,
+     "finishAll": 1,
+     "pct": {
+      "p1": 1.03,
+      "p5": 1.06,
+      "p10": 1.07,
+      "p25": 1.13,
+      "p50": 1.31,
+      "p75": 1.71,
+      "p90": 2.1
+     },
+     "touchFree": 0.74,
+     "difficulty": 1.1,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 10,
+    "act": 1,
+    "adds": "8.65 mm · Three lanes",
+    "target": 2.78,
+    "author": 2.78,
+    "vTop": 241,
+    "bends": 2,
+    "walls": 2,
+    "holes": 2,
+    "ball": 8.65,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 10,
+    "wantFirst": 0.9,
+    "log": [],
+    "crowd": {
+     "n": 60,
+     "tries": 10,
+     "finish1": 0.9666666666666667,
+     "finish3": 0.9833333333333333,
+     "finishAll": 1,
+     "pct": {
+      "p1": 2.75,
+      "p5": 2.75,
+      "p10": 2.75,
+      "p25": 2.81,
+      "p50": 3.3,
+      "p75": 4.05,
+      "p90": 5.16
+     },
+     "touchFree": 0.45,
+     "difficulty": 0.2,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 11,
+    "act": 1,
+    "adds": "7.97 mm · Three lanes back",
+    "target": 2.89,
+    "author": 2.89,
+    "vTop": 227,
+    "bends": 2,
+    "walls": 2,
+    "holes": 4,
+    "ball": 7.97,
+    "grid": "hand",
+    "lane": 31,
+    "seed": 11,
+    "wantFirst": 0.9,
+    "log": [],
+    "crowd": {
+     "n": 60,
+     "tries": 10,
+     "finish1": 0.85,
+     "finish3": 0.9666666666666667,
+     "finishAll": 1,
+     "pct": {
+      "p1": 2.93,
+      "p5": 2.93,
+      "p10": 2.95,
+      "p25": 3.02,
+      "p50": 3.68,
+      "p75": 5.05,
+      "p90": 7.44
+     },
+     "touchFree": 0.37,
+     "difficulty": 0.9,
+     "under": {},
+     "curve": [],
+     "slowest": 0
+    }
+   },
+   {
+    "run": 2,
+    "level": 12,
+    "alive": 0.42,
+    "act": 1,
+    "adds": "7.35 mm · Split",
+    "target": 4.47,
+    "author": 2.04,
+    "vTop": 210,
+    "bends": 1,
+    "walls": 1,
+    "holes": 5,
+    "ball": 7.35,
+    "grid": "2 lanes",
+    "lane": 32,
+    "seed": 373,
+    "wantFirst": 0.67,
+    "fun": {
+     "score": 7.6,
+     "range": 2.03,
+     "fastShare": 0.42,
+     "kinds": 3
+    },
+    "ease": 0,
+    "log": [],
+    "crowd": {
+     "n": 40,
+     "tries": 10,
+     "finish1": 0.875,
+     "finish3": 1,
+     "finishAll": 1,
+     "pct": {
+      "p1": 2.06,
+      "p5": 2.07,
+      "p10": 2.07,
+      "p25": 2.14,
+      "p50": 2.55,
+      "p75": 3.24,
+      "p90": 5.1
+     },
+     "touchFree": 0.84,
+     "difficulty": 0.8,
      "under": {
       "author": 0,
-      "gold": 0.1,
-      "silver": 0.34,
-      "bronze": 0.67
+      "gold": 0.2,
+      "silver": 0.35,
+      "bronze": 0.65
      },
      "curve": [
       [
        1,
-       1.95
+       2.06
+      ],
+      [
+       2,
+       2.06
+      ],
+      [
+       5,
+       2.07
+      ],
+      [
+       10,
+       2.07
+      ],
+      [
+       20,
+       2.13
+      ],
+      [
+       30,
+       2.19
+      ],
+      [
+       40,
+       2.3
+      ],
+      [
+       50,
+       2.55
+      ],
+      [
+       60,
+       2.95
+      ],
+      [
+       70,
+       3.09
+      ],
+      [
+       80,
+       3.85
+      ],
+      [
+       90,
+       5.1
+      ]
+     ],
+     "slowest": 14.23
+    },
+    "made": "0 slalom 1 gates 1 clear"
+   },
+   {
+    "run": 2,
+    "level": 13,
+    "alive": 0.7,
+    "act": 1,
+    "adds": "6.77 mm · Ladder",
+    "target": 5.12,
+    "author": 1.95,
+    "vTop": 140,
+    "bends": 3,
+    "walls": 3,
+    "holes": 5,
+    "ball": 6.77,
+    "grid": "4 rows",
+    "lane": 34.58,
+    "seed": 404,
+    "wantFirst": 0.65,
+    "fun": {
+     "score": 8.13,
+     "range": 1.88,
+     "fastShare": 0.31,
+     "kinds": 4
+    },
+    "ease": 0,
+    "log": [],
+    "crowd": {
+     "n": 40,
+     "tries": 10,
+     "finish1": 0.675,
+     "finish3": 0.95,
+     "finishAll": 1,
+     "pct": {
+      "p1": 1.97,
+      "p5": 2.14,
+      "p10": 2.23,
+      "p25": 2.53,
+      "p50": 2.91,
+      "p75": 4.65,
+      "p90": 6.27
+     },
+     "touchFree": 0.21,
+     "difficulty": 1.9,
+     "under": {
+      "author": 0,
+      "gold": 0.1,
+      "silver": 0.35,
+      "bronze": 0.675
+     },
+     "curve": [
+      [
+       1,
+       1.97
       ],
       [
        2,
@@ -1440,7 +1494,7 @@
       ],
       [
        5,
-       2.1
+       2.14
       ],
       [
        10,
@@ -1448,1091 +1502,227 @@
       ],
       [
        20,
-       2.28
-      ],
-      [
-       30,
-       2.39
-      ],
-      [
-       40,
        2.5
       ],
       [
-       50,
-       2.69
-      ],
-      [
-       60,
-       2.94
-      ],
-      [
-       70,
-       3.38
-      ],
-      [
-       80,
-       4.11
-      ],
-      [
-       90,
-       5.53
-      ]
-     ],
-     "slowest": 6.36
-    },
-    "dry": 1.9
-   },
-   {
-    "run": 2,
-    "level": 6,
-    "act": 2,
-    "adds": "turn",
-    "target": 2.23,
-    "author": 2.23,
-    "vTop": 233,
-    "bends": 5,
-    "walls": 3,
-    "holes": 2,
-    "ball": 10.5,
-    "grid": "3x6",
-    "lane": 19.79,
-    "seed": 208,
-    "wantFirst": 0.81,
-    "log": [
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 1.76
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 1.9
-     },
-     {
-      "add": "turn",
-      "wall": [
-       "h",
-       2,
-       1,
-       2
-      ],
-      "t": 2.22,
-      "target": 1.98,
-      "f1": 0.9
-     }
-    ],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.96,
-     "finish3": 0.99,
-     "finishAll": 1,
-     "pct": {
-      "p1": 2.25,
-      "p5": 2.26,
-      "p10": 2.28,
-      "p25": 2.4,
-      "p50": 3,
-      "p75": 4.01,
-      "p90": 4.96
-     },
-     "touchFree": 0.25,
-     "difficulty": 0.2,
-     "under": {
-      "author": 0,
-      "gold": 0.16,
-      "silver": 0.33,
-      "bronze": 0.67
-     },
-     "curve": [
-      [
-       1,
-       2.25
-      ],
-      [
-       2,
-       2.25
-      ],
-      [
-       5,
-       2.26
-      ],
-      [
-       10,
-       2.28
-      ],
-      [
-       20,
-       2.33
-      ],
-      [
        30,
-       2.53
+       2.62
       ],
       [
        40,
-       2.78
+       2.82
       ],
       [
        50,
-       3
-      ],
-      [
-       60,
-       3.33
-      ],
-      [
-       70,
-       3.71
-      ],
-      [
-       80,
-       4.1
-      ],
-      [
-       90,
-       4.96
-      ]
-     ],
-     "slowest": 15.16
-    },
-    "dry": 2.22
-   },
-   {
-    "run": 2,
-    "level": 7,
-    "act": 3,
-    "adds": "fresh board",
-    "target": 2.34,
-    "author": 2.34,
-    "vTop": 166,
-    "bends": 4,
-    "walls": 3,
-    "holes": 3,
-    "ball": 8.6,
-    "grid": "3x6",
-    "lane": 20.13,
-    "seed": 215,
-    "wantFirst": 0.78,
-    "log": [
-     {
-      "add": "fill",
-      "wall": [
-       "v",
-       1,
-       1,
-       3
-      ],
-      "t": 2.2
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 2.23
-     },
-     {
-      "add": "holes",
-      "n": 2,
-      "t": 2.25
-     }
-    ],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.52,
-     "finish3": 0.74,
-     "finishAll": 0.92,
-     "pct": {
-      "p1": 2.75,
-      "p5": 2.81,
-      "p10": 2.88,
-      "p25": 3.05,
-      "p50": 4.06,
-      "p75": 6.73,
-      "p90": 12.83
-     },
-     "touchFree": 0.75,
-     "difficulty": 3.2,
-     "under": {
-      "author": 0,
-      "gold": 0.05,
-      "silver": 0.33,
-      "bronze": 0.67
-     },
-     "curve": [
-      [
-       1,
-       2.75
-      ],
-      [
-       2,
-       2.75
-      ],
-      [
-       5,
-       2.81
-      ],
-      [
-       10,
-       2.88
-      ],
-      [
-       20,
-       3
-      ],
-      [
-       30,
-       3.14
-      ],
-      [
-       40,
-       3.54
-      ],
-      [
-       50,
-       4.06
-      ],
-      [
-       60,
-       5.17
-      ],
-      [
-       70,
-       6.21
-      ],
-      [
-       80,
-       7.89
-      ],
-      [
-       90,
-       12.83
-      ]
-     ],
-     "slowest": 14.7
-    },
-    "dry": 2.25
-   },
-   {
-    "run": 2,
-    "level": 8,
-    "act": 3,
-    "adds": "hole (no turn fitted)",
-    "target": 2.33,
-    "author": 2.33,
-    "vTop": 167,
-    "bends": 4,
-    "walls": 3,
-    "holes": 4,
-    "ball": 8.6,
-    "grid": "3x6",
-    "lane": 20.13,
-    "seed": 215,
-    "wantFirst": 0.76,
-    "log": [
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 2.23
-     },
-     {
-      "add": "holes",
-      "n": 2,
-      "t": 2.25
-     },
-     {
-      "add": "hole",
-      "kind": "over",
-      "asked": "any",
-      "would": 0,
-      "t": 2.25,
-      "f1": 0.6,
-      "f3": 0.825,
-      "want": 0.76
-     }
-    ],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.52,
-     "finish3": 0.77,
-     "finishAll": 0.88,
-     "pct": {
-      "p1": 2.87,
-      "p5": 2.9,
-      "p10": 2.95,
-      "p25": 3.12,
-      "p50": 4.35,
-      "p75": 6.89,
-      "p90": null
-     },
-     "touchFree": 0.8,
-     "difficulty": 3.4,
-     "under": {
-      "author": 0,
-      "gold": 0,
-      "silver": 0.33,
-      "bronze": 0.65
-     },
-     "curve": [
-      [
-       1,
-       2.87
-      ],
-      [
-       2,
-       2.88
-      ],
-      [
-       5,
-       2.9
-      ],
-      [
-       10,
-       2.95
-      ],
-      [
-       20,
-       3.08
-      ],
-      [
-       30,
-       3.18
-      ],
-      [
-       40,
-       3.42
-      ],
-      [
-       50,
-       4.35
-      ],
-      [
-       60,
-       4.98
-      ],
-      [
-       70,
-       6.26
-      ],
-      [
-       80,
-       8.24
-      ],
-      [
-       90,
-       null
-      ]
-     ],
-     "slowest": 12.86
-    },
-    "dry": 2.25
-   },
-   {
-    "run": 2,
-    "level": 9,
-    "act": 3,
-    "adds": "hole",
-    "target": 2.33,
-    "author": 2.33,
-    "vTop": 167,
-    "bends": 4,
-    "walls": 3,
-    "holes": 5,
-    "ball": 8.6,
-    "grid": "3x6",
-    "lane": 20.13,
-    "seed": 215,
-    "wantFirst": 0.74,
-    "log": [
-     {
-      "add": "holes",
-      "n": 2,
-      "t": 2.25
-     },
-     {
-      "add": "hole",
-      "kind": "over",
-      "asked": "any",
-      "would": 0,
-      "t": 2.25,
-      "f1": 0.6,
-      "f3": 0.825,
-      "want": 0.76
-     },
-     {
-      "add": "holes",
-      "n": 1,
-      "t": 2.25
-     }
-    ],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.44,
-     "finish3": 0.73,
-     "finishAll": 0.85,
-     "pct": {
-      "p1": 2.89,
-      "p5": 2.96,
-      "p10": 3.02,
-      "p25": 3.2,
-      "p50": 4.45,
-      "p75": 6.9,
-      "p90": null
-     },
-     "touchFree": 0.74,
-     "difficulty": 4,
-     "under": {
-      "author": 0,
-      "gold": 0,
-      "silver": 0.33,
-      "bronze": 0.63
-     },
-     "curve": [
-      [
-       1,
-       2.89
-      ],
-      [
-       2,
        2.91
       ],
       [
-       5,
-       2.96
-      ],
-      [
-       10,
-       3.02
-      ],
-      [
-       20,
-       3.1
-      ],
-      [
-       30,
-       3.26
-      ],
-      [
-       40,
-       3.46
-      ],
-      [
-       50,
-       4.45
-      ],
-      [
        60,
-       4.95
+       3.54
       ],
       [
        70,
-       6.3
+       4.38
       ],
       [
        80,
-       7.47
+       4.69
       ],
       [
        90,
-       null
+       6.27
       ]
      ],
-     "slowest": 12.97
+     "slowest": 12.02
     },
-    "dry": 2.25
-   },
-   {
-    "run": 2,
-    "level": 10,
-    "act": 1,
-    "adds": "7.14 mm · 0 slalom 1 gates 1 clear",
-    "target": 2.07,
-    "author": 2.07,
-    "vTop": 197,
-    "bends": 1,
-    "walls": 1,
-    "holes": 3,
-    "ball": 7.14,
-    "grid": "2 lanes",
-    "lane": 32,
-    "seed": 312,
-    "wantFirst": 0.72,
-    "fun": {
-     "score": 7.63,
-     "range": 2.04,
-     "fastShare": 0.42,
-     "kinds": 3
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.96,
-     "finish3": 1,
-     "finishAll": 1,
-     "pct": {
-      "p1": 2.01,
-      "p5": 2.01,
-      "p10": 2.02,
-      "p25": 2.04,
-      "p50": 2.39,
-      "p75": 2.97,
-      "p90": 3.96
-     },
-     "touchFree": 0.67,
-     "difficulty": 0.2,
-     "under": {
-      "author": 0.23,
-      "gold": 0.29,
-      "silver": 0.37,
-      "bronze": 0.66
-     },
-     "curve": [
-      [
-       1,
-       2.01
-      ],
-      [
-       2,
-       2.01
-      ],
-      [
-       5,
-       2.01
-      ],
-      [
-       10,
-       2.02
-      ],
-      [
-       20,
-       2.02
-      ],
-      [
-       30,
-       2.09
-      ],
-      [
-       40,
-       2.23
-      ],
-      [
-       50,
-       2.39
-      ],
-      [
-       60,
-       2.61
-      ],
-      [
-       70,
-       2.84
-      ],
-      [
-       80,
-       3.36
-      ],
-      [
-       90,
-       3.96
-      ]
-     ],
-     "slowest": 7.99
-    },
-    "dry": 2.03
-   },
-   {
-    "run": 2,
-    "level": 11,
-    "act": 1,
-    "adds": "6.68 mm · 1 slalom 1 gates 2 clear",
-    "target": 2.01,
-    "author": 2.01,
-    "vTop": 138,
-    "bends": 3,
-    "walls": 3,
-    "holes": 7,
-    "ball": 6.68,
-    "grid": "4 rows",
-    "lane": 34.58,
-    "seed": 343,
-    "wantFirst": 0.69,
-    "fun": {
-     "score": 8.8,
-     "range": 2.1,
-     "fastShare": 0.35,
-     "kinds": 4
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.37,
-     "finish3": 0.73,
-     "finishAll": 0.95,
-     "pct": {
-      "p1": 2.08,
-      "p5": 2.21,
-      "p10": 2.42,
-      "p25": 2.8,
-      "p50": 3.62,
-      "p75": 5.64,
-      "p90": 10.51
-     },
-     "touchFree": 0.83,
-     "difficulty": 4,
-     "under": {
-      "author": 0,
-      "gold": 0.1,
-      "silver": 0.34,
-      "bronze": 0.67
-     },
-     "curve": [
-      [
-       1,
-       2.08
-      ],
-      [
-       2,
-       2.09
-      ],
-      [
-       5,
-       2.21
-      ],
-      [
-       10,
-       2.42
-      ],
-      [
-       20,
-       2.69
-      ],
-      [
-       30,
-       2.88
-      ],
-      [
-       40,
-       3.12
-      ],
-      [
-       50,
-       3.62
-      ],
-      [
-       60,
-       4.02
-      ],
-      [
-       70,
-       4.93
-      ],
-      [
-       80,
-       6.59
-      ],
-      [
-       90,
-       10.51
-      ]
-     ],
-     "slowest": 11.95
-    },
-    "dry": 2.02
-   },
-   {
-    "run": 2,
-    "level": 12,
-    "act": 1,
-    "adds": "6.24 mm · 0 slalom 1 gates 1 clear",
-    "target": 2.23,
-    "author": 2.23,
-    "vTop": 181,
-    "bends": 1,
-    "walls": 1,
-    "holes": 5,
-    "ball": 6.24,
-    "grid": "2 lanes",
-    "lane": 32,
-    "seed": 373,
-    "wantFirst": 0.67,
-    "fun": {
-     "score": 7.48,
-     "range": 1.99,
-     "fastShare": 0.4,
-     "kinds": 3
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.94,
-     "finish3": 0.99,
-     "finishAll": 1,
-     "pct": {
-      "p1": 2.15,
-      "p5": 2.16,
-      "p10": 2.17,
-      "p25": 2.2,
-      "p50": 2.54,
-      "p75": 3.47,
-      "p90": 4.07
-     },
-     "touchFree": 0.71,
-     "difficulty": 0.4,
-     "under": {
-      "author": 0.04,
-      "gold": 0.29,
-      "silver": 0.39,
-      "bronze": 0.66
-     },
-     "curve": [
-      [
-       1,
-       2.15
-      ],
-      [
-       2,
-       2.15
-      ],
-      [
-       5,
-       2.16
-      ],
-      [
-       10,
-       2.17
-      ],
-      [
-       20,
-       2.18
-      ],
-      [
-       30,
-       2.25
-      ],
-      [
-       40,
-       2.36
-      ],
-      [
-       50,
-       2.54
-      ],
-      [
-       60,
-       2.73
-      ],
-      [
-       70,
-       2.92
-      ],
-      [
-       80,
-       3.61
-      ],
-      [
-       90,
-       4.07
-      ]
-     ],
-     "slowest": 9.62
-    },
-    "dry": 2.16
-   },
-   {
-    "run": 2,
-    "level": 13,
-    "act": 1,
-    "adds": "5.84 mm · 1 slalom 2 gates 1 clear",
-    "target": 2.17,
-    "author": 2.17,
-    "vTop": 131,
-    "bends": 3,
-    "walls": 3,
-    "holes": 9,
-    "ball": 5.84,
-    "grid": "4 rows",
-    "lane": 34.58,
-    "seed": 406,
-    "wantFirst": 0.65,
-    "fun": {
-     "score": 8.54,
-     "range": 2.01,
-     "fastShare": 0.36,
-     "kinds": 4
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.39,
-     "finish3": 0.63,
-     "finishAll": 0.87,
-     "pct": {
-      "p1": 2.26,
-      "p5": 2.35,
-      "p10": 2.49,
-      "p25": 3.02,
-      "p50": 3.78,
-      "p75": 8.84,
-      "p90": null
-     },
-     "touchFree": 0.94,
-     "difficulty": 4.2,
-     "under": {
-      "author": 0,
-      "gold": 0.11,
-      "silver": 0.34,
-      "bronze": 0.66
-     },
-     "curve": [
-      [
-       1,
-       2.26
-      ],
-      [
-       2,
-       2.27
-      ],
-      [
-       5,
-       2.35
-      ],
-      [
-       10,
-       2.49
-      ],
-      [
-       20,
-       2.85
-      ],
-      [
-       30,
-       3.23
-      ],
-      [
-       40,
-       3.62
-      ],
-      [
-       50,
-       3.78
-      ],
-      [
-       60,
-       4.88
-      ],
-      [
-       70,
-       5.99
-      ],
-      [
-       80,
-       11.01
-      ],
-      [
-       90,
-       null
-      ]
-     ],
-     "slowest": 18.19
-    },
-    "dry": 2.15
+    "made": "2 slalom 1 gates 1 clear"
    },
    {
     "run": 2,
     "level": 14,
+    "alive": 0.22,
     "act": 1,
-    "adds": "5.47 mm · 1 slalom 1 gates 1 clear",
-    "target": 2.46,
-    "author": 2.46,
-    "vTop": 170,
+    "adds": "6.24 mm · The U",
+    "target": 5.87,
+    "author": 2.21,
+    "vTop": 197,
     "bends": 1,
     "walls": 1,
-    "holes": 10,
-    "ball": 5.47,
+    "holes": 9,
+    "ball": 6.24,
     "grid": "2 lanes",
     "lane": 32,
-    "seed": 437,
+    "seed": 436,
     "wantFirst": 0.62,
     "fun": {
-     "score": 8.34,
-     "range": 1.95,
-     "fastShare": 0.43,
-     "kinds": 4
+     "score": 7.48,
+     "range": 1.99,
+     "fastShare": 0.41,
+     "kinds": 3
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
-     "finish1": 0.54,
-     "finish3": 0.71,
-     "finishAll": 0.9,
+     "finish1": 0.65,
+     "finish3": 0.8,
+     "finishAll": 0.925,
      "pct": {
-      "p1": 2.53,
-      "p5": 2.54,
-      "p10": 2.54,
-      "p25": 2.57,
-      "p50": 3.98,
-      "p75": 6.8,
-      "p90": null
+      "p1": 2.22,
+      "p5": 2.23,
+      "p10": 2.25,
+      "p25": 2.28,
+      "p50": 2.92,
+      "p75": 5.23,
+      "p90": 9.59
      },
      "touchFree": 0.98,
-     "difficulty": 3.2,
+     "difficulty": 2.4,
      "under": {
       "author": 0,
-      "gold": 0.08,
-      "silver": 0.33,
-      "bronze": 0.67
+      "gold": 0.275,
+      "silver": 0.35,
+      "bronze": 0.675
      },
      "curve": [
       [
        1,
-       2.53
+       2.22
       ],
       [
        2,
-       2.53
+       2.22
       ],
       [
        5,
-       2.54
+       2.23
       ],
       [
        10,
-       2.54
+       2.25
       ],
       [
        20,
-       2.55
+       2.25
       ],
       [
        30,
-       2.73
+       2.38
       ],
       [
        40,
-       3.43
+       2.58
       ],
       [
        50,
-       3.98
+       2.92
       ],
       [
        60,
-       4.95
+       3.25
       ],
       [
        70,
-       5.78
+       4.67
       ],
       [
        80,
-       7.97
+       6.52
       ],
       [
        90,
-       null
+       9.59
       ]
      ],
-     "slowest": 11.17
+     "slowest": 9.59
     },
-    "dry": 2.38
+    "made": "0 slalom 1 gates 1 clear"
    },
    {
     "run": 2,
     "level": 15,
+    "alive": 0.2,
     "act": 1,
-    "adds": "5.11 mm · 1 slalom 2 gates 2 clear",
-    "target": 3.44,
-    "author": 3.44,
-    "vTop": 123,
-    "bends": 4,
-    "walls": 4,
-    "holes": 14,
-    "ball": 5.11,
-    "grid": "5 rows",
-    "lane": 27.46,
+    "adds": "5.76 mm · Ladder with teeth",
+    "target": 6.73,
+    "author": 2.85,
+    "vTop": 131,
+    "bends": 3,
+    "walls": 3,
+    "holes": 10,
+    "ball": 5.76,
+    "grid": "4 rows",
+    "lane": 34.58,
     "seed": 468,
     "wantFirst": 0.6,
     "fun": {
-     "score": 8.65,
-     "range": 2.05,
-     "fastShare": 0.26,
+     "score": 8.7,
+     "range": 2.12,
+     "fastShare": 0.23,
      "kinds": 4
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
-     "finish1": 0.41,
-     "finish3": 0.51,
-     "finishAll": 0.59,
+     "finish1": 0.2,
+     "finish3": 0.525,
+     "finishAll": 0.7,
      "pct": {
-      "p1": 3.55,
-      "p5": 3.58,
-      "p10": 3.65,
-      "p25": 4.32,
-      "p50": 8.69,
+      "p1": 2.68,
+      "p5": 3.04,
+      "p10": 3.12,
+      "p25": 3.33,
+      "p50": 5.68,
       "p75": null,
       "p90": null
      },
-     "touchFree": 0.99,
-     "difficulty": 5.2,
+     "touchFree": 1,
+     "difficulty": 6,
      "under": {
-      "author": 0,
-      "gold": 0.1,
-      "silver": 0.34,
-      "bronze": 0.51
+      "author": 0.025,
+      "gold": 0.125,
+      "silver": 0.35,
+      "bronze": 0.575
      },
      "curve": [
       [
        1,
-       3.55
+       2.68
       ],
       [
        2,
-       3.56
+       2.68
       ],
       [
        5,
-       3.58
+       3.04
       ],
       [
        10,
-       3.65
+       3.12
       ],
       [
        20,
-       3.88
+       3.25
       ],
       [
        30,
-       4.7
+       3.71
       ],
       [
        40,
-       5.61
+       4.24
       ],
       [
        50,
-       8.69
+       5.68
       ],
       [
        60,
-       null
+       8.45
       ],
       [
        70,
@@ -2547,449 +1737,148 @@
        null
       ]
      ],
-     "slowest": 14.18
+     "slowest": 15.34
     },
-    "dry": 3.48
+    "made": "1 slalom 1 gates 2 clear"
    },
    {
     "run": 2,
     "level": 16,
+    "alive": 0.27,
     "act": 1,
-    "adds": "4.78 mm · 2 slalom 1 gates 3 clear",
-    "target": 4.16,
-    "author": 4.16,
-    "vTop": 162,
-    "bends": 2,
-    "walls": 2,
-    "holes": 13,
-    "ball": 4.78,
-    "grid": "3 lanes",
-    "lane": 21,
+    "adds": "5.31 mm · Hook",
+    "target": 7.71,
+    "author": 2.56,
+    "vTop": 182,
+    "bends": 1,
+    "walls": 1,
+    "holes": 12,
+    "ball": 5.31,
+    "grid": "2 lanes",
+    "lane": 32,
     "seed": 499,
     "wantFirst": 0.58,
     "fun": {
-     "score": 8.84,
-     "range": 2.11,
+     "score": 8.69,
+     "range": 2.06,
      "fastShare": 0.39,
      "kinds": 4
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
      "finish1": 0.45,
-     "finish3": 0.51,
-     "finishAll": 0.6,
+     "finish3": 0.675,
+     "finishAll": 0.875,
      "pct": {
-      "p1": 4.15,
-      "p5": 4.16,
-      "p10": 4.17,
-      "p25": 4.38,
-      "p50": 8.04,
-      "p75": null,
+      "p1": 2.56,
+      "p5": 2.6,
+      "p10": 2.61,
+      "p25": 2.74,
+      "p50": 4.18,
+      "p75": 9.92,
       "p90": null
      },
-     "touchFree": 1,
-     "difficulty": 4.9,
+     "touchFree": 0.99,
+     "difficulty": 3.8,
      "under": {
-      "author": 0,
-      "gold": 0.24,
-      "silver": 0.34,
-      "bronze": 0.57
+      "author": 0.025,
+      "gold": 0.2,
+      "silver": 0.35,
+      "bronze": 0.675
      },
      "curve": [
       [
        1,
-       4.15
+       2.56
       ],
       [
        2,
-       4.16
+       2.56
       ],
       [
        5,
-       4.16
+       2.6
       ],
       [
        10,
-       4.17
+       2.61
       ],
       [
        20,
-       4.18
+       2.69
       ],
       [
        30,
-       4.8
+       3.17
       ],
       [
        40,
-       5.9
+       3.86
       ],
       [
        50,
-       8.04
+       4.18
       ],
       [
        60,
-       null
+       5.53
       ],
       [
        70,
-       null
+       7.65
       ],
       [
        80,
-       null
+       10.31
       ],
       [
        90,
        null
       ]
      ],
-     "slowest": 19.53
+     "slowest": 11.45
     },
-    "dry": 4.12
+    "made": "1 slalom 1 gates 1 clear"
    },
    {
     "run": 2,
     "level": 17,
+    "alive": 0.13,
     "act": 1,
-    "adds": "4.48 mm · 1 slalom 3 gates 2 clear",
-    "target": 4.77,
-    "author": 4.77,
-    "vTop": 114,
-    "bends": 5,
-    "walls": 5,
-    "holes": 18,
-    "ball": 4.48,
-    "grid": "6 rows",
-    "lane": 22.72,
-    "seed": 530,
+    "adds": "4.89 mm · Five rungs",
+    "target": 8.83,
+    "author": 3.64,
+    "vTop": 123,
+    "bends": 4,
+    "walls": 4,
+    "holes": 14,
+    "ball": 4.89,
+    "grid": "5 rows",
+    "lane": 27.46,
+    "seed": 529,
     "wantFirst": 0.56,
     "fun": {
-     "score": 8.82,
-     "range": 2.11,
-     "fastShare": 0.29,
-     "kinds": 4
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.34,
-     "finish3": 0.4,
-     "finishAll": 0.44,
-     "pct": {
-      "p1": 4.93,
-      "p5": 4.93,
-      "p10": 4.98,
-      "p25": 6.05,
-      "p50": null,
-      "p75": null,
-      "p90": null
-     },
-     "touchFree": 0.99,
-     "difficulty": 6.2,
-     "under": {
-      "author": 0.12,
-      "gold": 0.13,
-      "silver": 0.34,
-      "bronze": 0.41
-     },
-     "curve": [
-      [
-       1,
-       4.93
-      ],
-      [
-       2,
-       4.93
-      ],
-      [
-       5,
-       4.93
-      ],
-      [
-       10,
-       4.98
-      ],
-      [
-       20,
-       5.75
-      ],
-      [
-       30,
-       6.62
-      ],
-      [
-       40,
-       9.83
-      ],
-      [
-       50,
-       null
-      ],
-      [
-       60,
-       null
-      ],
-      [
-       70,
-       null
-      ],
-      [
-       80,
-       null
-      ],
-      [
-       90,
-       null
-      ]
-     ],
-     "slowest": 24.07
-    },
-    "dry": 5.02
-   },
-   {
-    "run": 2,
-    "level": 18,
-    "act": 1,
-    "adds": "4.19 mm · 3 slalom 1 gates 4 clear",
-    "target": 4.86,
-    "author": 4.86,
-    "vTop": 147,
-    "bends": 2,
-    "walls": 2,
-    "holes": 17,
-    "ball": 4.19,
-    "grid": "3 lanes",
-    "lane": 21,
-    "seed": 561,
-    "wantFirst": 0.53,
-    "fun": {
-     "score": 9.81,
-     "range": 2.44,
-     "fastShare": 0.3,
-     "kinds": 4
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.37,
-     "finish3": 0.43,
-     "finishAll": 0.55,
-     "pct": {
-      "p1": 4.93,
-      "p5": 4.94,
-      "p10": 4.98,
-      "p25": 5.71,
-      "p50": 19.26,
-      "p75": null,
-      "p90": null
-     },
-     "touchFree": 1,
-     "difficulty": 5.6,
-     "under": {
-      "author": 0,
-      "gold": 0.1,
-      "silver": 0.33,
-      "bronze": 0.45
-     },
-     "curve": [
-      [
-       1,
-       4.93
-      ],
-      [
-       2,
-       4.94
-      ],
-      [
-       5,
-       4.94
-      ],
-      [
-       10,
-       4.98
-      ],
-      [
-       20,
-       5.19
-      ],
-      [
-       30,
-       6.72
-      ],
-      [
-       40,
-       8.48
-      ],
-      [
-       50,
-       19.26
-      ],
-      [
-       60,
-       null
-      ],
-      [
-       70,
-       null
-      ],
-      [
-       80,
-       null
-      ],
-      [
-       90,
-       null
-      ]
-     ],
-     "slowest": 27.12
-    },
-    "dry": 4.8
-   },
-   {
-    "run": 2,
-    "level": 19,
-    "act": 1,
-    "adds": "3.92 mm · 4 slalom 1 gates 2 clear",
-    "target": 6.37,
-    "author": 6.37,
-    "vTop": 102,
-    "bends": 6,
-    "walls": 6,
-    "holes": 19,
-    "ball": 3.92,
-    "grid": "7 rows",
-    "lane": 19.33,
-    "seed": 590,
-    "wantFirst": 0.51,
-    "fun": {
-     "score": 8.57,
-     "range": 2.04,
+     "score": 8.67,
+     "range": 2.06,
      "fastShare": 0.25,
      "kinds": 4
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
-     "finish1": 0.23,
-     "finish3": 0.28,
-     "finishAll": 0.32,
+     "finish1": 0.2,
+     "finish3": 0.45,
+     "finishAll": 0.5,
      "pct": {
-      "p1": 6.72,
-      "p5": 6.73,
-      "p10": 6.75,
-      "p25": 9.37,
-      "p50": null,
-      "p75": null,
-      "p90": null
-     },
-     "touchFree": 1,
-     "difficulty": 7.3,
-     "under": {
-      "author": 0,
-      "gold": 0.18,
-      "silver": 0.28,
-      "bronze": 0.29
-     },
-     "curve": [
-      [
-       1,
-       6.72
-      ],
-      [
-       2,
-       6.72
-      ],
-      [
-       5,
-       6.73
-      ],
-      [
-       10,
-       6.75
-      ],
-      [
-       20,
-       7.35
-      ],
-      [
-       30,
-       37.89
-      ],
-      [
-       40,
-       null
-      ],
-      [
-       50,
-       null
-      ],
-      [
-       60,
-       null
-      ],
-      [
-       70,
-       null
-      ],
-      [
-       80,
-       null
-      ],
-      [
-       90,
-       null
-      ]
-     ],
-     "slowest": 40.8
-    },
-    "dry": 6.66
-   },
-   {
-    "run": 2,
-    "level": 20,
-    "act": 1,
-    "adds": "3.66 mm · 6 slalom 1 gates 3 clear",
-    "target": 5.89,
-    "author": 5.89,
-    "vTop": 115,
-    "bends": 2,
-    "walls": 2,
-    "holes": 32,
-    "ball": 3.66,
-    "grid": "3 lanes",
-    "lane": 21,
-    "seed": 621,
-    "wantFirst": 0.49,
-    "fun": {
-     "score": 9.28,
-     "range": 2.26,
-     "fastShare": 0.3,
-     "kinds": 4
-    },
-    "ease": 0,
-    "log": [],
-    "crowd": {
-     "n": 100,
-     "tries": 10,
-     "finish1": 0.22,
-     "finish3": 0.38,
-     "finishAll": 0.47,
-     "pct": {
-      "p1": 6.75,
-      "p5": 7.26,
-      "p10": 7.39,
-      "p25": 8.82,
+      "p1": 3.58,
+      "p5": 3.86,
+      "p10": 4.25,
+      "p25": 5.06,
       "p50": null,
       "p75": null,
       "p90": null
@@ -2997,39 +1886,39 @@
      "touchFree": 1,
      "difficulty": 6.8,
      "under": {
-      "author": 0,
-      "gold": 0.09,
-      "silver": 0.3,
-      "bronze": 0.39
+      "author": 0.025,
+      "gold": 0.125,
+      "silver": 0.325,
+      "bronze": 0.475
      },
      "curve": [
       [
        1,
-       6.75
+       3.58
       ],
       [
        2,
-       6.87
+       3.58
       ],
       [
        5,
-       7.26
+       3.86
       ],
       [
        10,
-       7.39
+       4.25
       ],
       [
        20,
-       8.32
+       4.64
       ],
       [
        30,
-       9.68
+       5.24
       ],
       [
        40,
-       17.14
+       6.32
       ],
       [
        50,
@@ -3052,81 +1941,388 @@
        null
       ]
      ],
-     "slowest": 27.81
+     "slowest": 17.72
     },
-    "dry": 5.89
+    "made": "2 slalom 1 gates 2 clear"
    },
    {
     "run": 2,
-    "level": 21,
+    "level": 18,
+    "alive": 0.15,
     "act": 1,
-    "adds": "3.43 mm · 4 slalom 2 gates 2 clear",
-    "target": 8.18,
-    "author": 8.18,
-    "vTop": 97,
-    "bends": 7,
-    "walls": 7,
-    "holes": 31,
-    "ball": 3.43,
-    "grid": "8 rows",
-    "lane": 16.79,
-    "seed": 652,
-    "wantFirst": 0.47,
+    "adds": "4.51 mm · Crossroads",
+    "target": 10.12,
+    "author": 5.77,
+    "vTop": 134,
+    "bends": 2,
+    "walls": 6,
+    "holes": 18,
+    "ball": 4.51,
+    "grid": "3 lanes",
+    "lane": 21,
+    "seed": 559,
+    "wantFirst": 0.53,
     "fun": {
-     "score": 9.15,
-     "range": 2.22,
+     "score": 10,
+     "range": 2.51,
+     "fastShare": 0.33,
+     "kinds": 5
+    },
+    "ease": 0,
+    "log": [],
+    "crowd": {
+     "n": 40,
+     "tries": 10,
+     "finish1": 0.375,
+     "finish3": 0.525,
+     "finishAll": 0.65,
+     "pct": {
+      "p1": 5.26,
+      "p5": 5.29,
+      "p10": 5.43,
+      "p25": 6.22,
+      "p50": 12.03,
+      "p75": null,
+      "p90": null
+     },
+     "touchFree": 0.84,
+     "difficulty": 5.2,
+     "under": {
+      "author": 0.175,
+      "gold": 0.225,
+      "silver": 0.35,
+      "bronze": 0.525
+     },
+     "curve": [
+      [
+       1,
+       5.26
+      ],
+      [
+       2,
+       5.26
+      ],
+      [
+       5,
+       5.29
+      ],
+      [
+       10,
+       5.43
+      ],
+      [
+       20,
+       5.92
+      ],
+      [
+       30,
+       7.87
+      ],
+      [
+       40,
+       9.07
+      ],
+      [
+       50,
+       12.03
+      ],
+      [
+       60,
+       25.98
+      ],
+      [
+       70,
+       null
+      ],
+      [
+       80,
+       null
+      ],
+      [
+       90,
+       null
+      ]
+     ],
+     "slowest": 26.25
+    },
+    "made": "1 slalom 2 gates 2 clear"
+   },
+   {
+    "run": 2,
+    "level": 19,
+    "alive": 0.07,
+    "act": 1,
+    "adds": "4.16 mm · Rungs and gaps",
+    "target": 11.6,
+    "author": 5.3,
+    "vTop": 107,
+    "bends": 5,
+    "walls": 5,
+    "holes": 13,
+    "ball": 4.16,
+    "grid": "6 rows",
+    "lane": 22.72,
+    "seed": 590,
+    "wantFirst": 0.51,
+    "fun": {
+     "score": 8.63,
+     "range": 2.04,
      "fastShare": 0.27,
      "kinds": 4
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
-     "finish1": 0.2,
-     "finish3": 0.24,
-     "finishAll": 0.26,
+     "finish1": 0.225,
+     "finish3": 0.375,
+     "finishAll": 0.45,
      "pct": {
-      "p1": 8.84,
-      "p5": 9.22,
-      "p10": 9.67,
-      "p25": 52.73,
+      "p1": 5.15,
+      "p5": 6.05,
+      "p10": 6.15,
+      "p25": 7.22,
       "p50": null,
       "p75": null,
       "p90": null
      },
      "touchFree": 1,
-     "difficulty": 7.8,
+     "difficulty": 6.9,
      "under": {
-      "author": 0,
-      "gold": 0.1,
-      "silver": 0.24,
-      "bronze": 0.24
+      "author": 0.025,
+      "gold": 0.125,
+      "silver": 0.325,
+      "bronze": 0.425
      },
      "curve": [
       [
        1,
-       8.84
+       5.15
       ],
       [
        2,
-       8.84
+       5.15
       ],
       [
        5,
-       9.22
+       6.05
       ],
       [
        10,
-       9.67
+       6.15
       ],
       [
        20,
-       11.58
+       6.74
       ],
       [
        30,
+       7.77
+      ],
+      [
+       40,
+       10.86
+      ],
+      [
+       50,
        null
+      ],
+      [
+       60,
+       null
+      ],
+      [
+       70,
+       null
+      ],
+      [
+       80,
+       null
+      ],
+      [
+       90,
+       null
+      ]
+     ],
+     "slowest": 28.06
+    },
+    "made": "3 slalom 1 gates 2 clear"
+   },
+   {
+    "run": 2,
+    "level": 20,
+    "alive": 0.08,
+    "act": 1,
+    "adds": "3.83 mm · Thicket",
+    "target": 13.29,
+    "author": 7.89,
+    "vTop": 117,
+    "bends": 2,
+    "walls": 8,
+    "holes": 20,
+    "ball": 3.83,
+    "grid": "3 lanes",
+    "lane": 21,
+    "seed": 623,
+    "wantFirst": 0.49,
+    "fun": {
+     "score": 9.83,
+     "range": 2.97,
+     "fastShare": 0.23,
+     "kinds": 5
+    },
+    "ease": 0,
+    "log": [],
+    "crowd": {
+     "n": 40,
+     "tries": 10,
+     "finish1": 0.125,
+     "finish3": 0.35,
+     "finishAll": 0.5,
+     "pct": {
+      "p1": 8.5,
+      "p5": 9.42,
+      "p10": 9.94,
+      "p25": 12.14,
+      "p50": null,
+      "p75": null,
+      "p90": null
+     },
+     "touchFree": 0.99,
+     "difficulty": 7.3,
+     "under": {
+      "author": 0,
+      "gold": 0.1,
+      "silver": 0.3,
+      "bronze": 0.375
+     },
+     "curve": [
+      [
+       1,
+       8.5
+      ],
+      [
+       2,
+       8.5
+      ],
+      [
+       5,
+       9.42
+      ],
+      [
+       10,
+       9.94
+      ],
+      [
+       20,
+       10.77
+      ],
+      [
+       30,
+       12.71
+      ],
+      [
+       40,
+       25.95
+      ],
+      [
+       50,
+       null
+      ],
+      [
+       60,
+       null
+      ],
+      [
+       70,
+       null
+      ],
+      [
+       80,
+       null
+      ],
+      [
+       90,
+       null
+      ]
+     ],
+     "slowest": 46.15
+    },
+    "made": "4 slalom 1 gates 2 clear"
+   },
+   {
+    "run": 2,
+    "level": 21,
+    "alive": 0.07,
+    "act": 1,
+    "adds": "3.53 mm · Six rungs",
+    "target": 15.23,
+    "author": 6.97,
+    "vTop": 99,
+    "bends": 6,
+    "walls": 7,
+    "holes": 12,
+    "ball": 3.53,
+    "grid": "7 rows",
+    "lane": 19.33,
+    "seed": 653,
+    "wantFirst": 0.47,
+    "fun": {
+     "score": 8.44,
+     "range": 1.98,
+     "fastShare": 0.26,
+     "kinds": 5
+    },
+    "ease": 0,
+    "log": [],
+    "crowd": {
+     "n": 40,
+     "tries": 10,
+     "finish1": 0.3,
+     "finish3": 0.3,
+     "finishAll": 0.325,
+     "pct": {
+      "p1": 7.06,
+      "p5": 7.08,
+      "p10": 7.09,
+      "p25": 9.37,
+      "p50": null,
+      "p75": null,
+      "p90": null
+     },
+     "touchFree": 1,
+     "difficulty": 6.9,
+     "under": {
+      "author": 0,
+      "gold": 0.2,
+      "silver": 0.3,
+      "bronze": 0.3
+     },
+     "curve": [
+      [
+       1,
+       7.06
+      ],
+      [
+       2,
+       7.06
+      ],
+      [
+       5,
+       7.08
+      ],
+      [
+       10,
+       7.09
+      ],
+      [
+       20,
+       7.48
+      ],
+      [
+       30,
+       40.39
       ],
       [
        40,
@@ -3153,77 +2349,78 @@
        null
       ]
      ],
-     "slowest": 52.73
+     "slowest": 40.39
     },
-    "dry": 8.69
+    "made": "2 slalom 2 gates 2 clear"
    },
    {
     "run": 2,
     "level": 22,
+    "alive": 0.03,
     "act": 1,
-    "adds": "3.21 mm · 7 slalom 7 gates 3 clear",
-    "target": 9,
-    "author": 9,
-    "vTop": 119,
+    "adds": "3.25 mm · The busy one",
+    "target": 17.45,
+    "author": 10.23,
+    "vTop": 136,
     "bends": 3,
-    "walls": 3,
-    "holes": 58,
-    "ball": 3.21,
+    "walls": 7,
+    "holes": 46,
+    "ball": 3.25,
     "grid": "4 lanes",
     "lane": 15.5,
     "seed": 683,
     "wantFirst": 0.44,
     "fun": {
-     "score": 9.62,
-     "range": 2.39,
-     "fastShare": 0.24,
-     "kinds": 4
+     "score": 9.59,
+     "range": 2.69,
+     "fastShare": 0.21,
+     "kinds": 5
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
-     "finish1": 0.19,
-     "finish3": 0.23,
-     "finishAll": 0.28,
+     "finish1": 0.175,
+     "finish3": 0.25,
+     "finishAll": 0.275,
      "pct": {
-      "p1": 9.91,
-      "p5": 9.92,
-      "p10": 9.96,
-      "p25": 30.77,
+      "p1": 9.55,
+      "p5": 10.6,
+      "p10": 10.82,
+      "p25": 21.25,
       "p50": null,
       "p75": null,
       "p90": null
      },
-     "touchFree": 1,
-     "difficulty": 7.7,
+     "touchFree": 0.92,
+     "difficulty": 7.8,
      "under": {
-      "author": 0,
-      "gold": 0.11,
-      "silver": 0.21,
-      "bronze": 0.24
+      "author": 0.025,
+      "gold": 0.1,
+      "silver": 0.25,
+      "bronze": 0.275
      },
      "curve": [
       [
        1,
-       9.91
+       9.55
       ],
       [
        2,
-       9.91
+       9.55
       ],
       [
        5,
-       9.92
+       10.6
       ],
       [
        10,
-       9.96
+       10.82
       ],
       [
        20,
-       13.4
+       12.89
       ],
       [
        30,
@@ -3254,89 +2451,91 @@
        null
       ]
      ],
-     "slowest": 37.85
+     "slowest": 21.25
     },
-    "dry": 8.76
+    "made": "6 slalom 7 gates 2 clear"
    },
    {
     "run": 2,
     "level": 23,
+    "alive": 0.93,
+    "made": "0 slalom 0 gates 6 clear",
     "act": 1,
-    "adds": "3 mm · 4 slalom 4 gates 1 clear",
-    "target": 10.05,
-    "author": 10.05,
-    "vTop": 93,
-    "bends": 8,
-    "walls": 8,
-    "holes": 59,
+    "adds": "3 mm · Full speed",
+    "target": 20,
+    "author": 3.73,
+    "vTop": 133,
+    "bends": 1,
+    "walls": 1,
+    "holes": 8,
     "ball": 3,
-    "grid": "9 rows",
-    "lane": 14.81,
+    "grid": "2 lanes",
+    "lane": 32,
     "seed": 714,
     "wantFirst": 0.42,
     "fun": {
-     "score": 8.88,
-     "range": 2.14,
-     "fastShare": 0.25,
-     "kinds": 4
+     "score": 5.21,
+     "range": 1.9,
+     "fastShare": 0.44,
+     "kinds": 1
     },
     "ease": 0,
     "log": [],
     "crowd": {
-     "n": 100,
+     "n": 40,
      "tries": 10,
-     "finish1": 0.14,
-     "finish3": 0.16,
-     "finishAll": 0.18,
+     "finish1": 0.375,
+     "finish3": 0.475,
+     "finishAll": 0.6,
      "pct": {
-      "p1": 11.28,
-      "p5": 11.98,
-      "p10": 12.4,
-      "p25": null,
-      "p50": null,
+      "p1": 3.73,
+      "p5": 3.76,
+      "p10": 3.77,
+      "p25": 3.9,
+      "p50": 12.76,
       "p75": null,
       "p90": null
      },
      "touchFree": 1,
-     "difficulty": 8.4,
+     "difficulty": 5.4,
      "under": {
       "author": 0,
-      "gold": 0.1,
-      "silver": 0.16,
-      "bronze": 0.16
+      "gold": 0.25,
+      "silver": 0.325,
+      "bronze": 0.475
      },
      "curve": [
       [
        1,
-       11.28
+       3.73
       ],
       [
        2,
-       11.3
+       3.73
       ],
       [
        5,
-       11.98
+       3.76
       ],
       [
        10,
-       12.4
+       3.77
       ],
       [
        20,
-       null
+       3.79
       ],
       [
        30,
-       null
+       4
       ],
       [
        40,
-       null
+       6.71
       ],
       [
        50,
-       null
+       12.76
       ],
       [
        60,
@@ -3355,9 +2554,8 @@
        null
       ]
      ],
-     "slowest": 35.68
-    },
-    "dry": 10.42
+     "slowest": 25.4
+    }
    }
   ]
  },
@@ -3756,201 +2954,6 @@
    },
    {
     "run": 3,
-    "level": 11,
-    "act": 1,
-    "adds": "Meet the ice",
-    "target": 0.75,
-    "author": 0.75,
-    "vTop": 338,
-    "bends": 0,
-    "walls": 0,
-    "holes": 0,
-    "ball": 12,
-    "grid": "hand",
-    "lane": 31,
-    "seed": 11,
-    "wantFirst": 0.9,
-    "log": [],
-    "crowd": {
-     "n": 60,
-     "tries": 10,
-     "finish1": 1,
-     "finish3": 1,
-     "finishAll": 1,
-     "pct": {
-      "p1": 0.69,
-      "p5": 0.71,
-      "p10": 0.72,
-      "p25": 0.74,
-      "p50": 0.8,
-      "p75": 0.91,
-      "p90": 0.98
-     },
-     "touchFree": 0.55,
-     "difficulty": 0,
-     "under": {},
-     "curve": [],
-     "slowest": 0
-    }
-   },
-   {
-    "run": 3,
-    "level": 12,
-    "act": 1,
-    "adds": "No brakes",
-    "target": 0.6,
-    "author": 0.6,
-    "vTop": 296,
-    "bends": 0,
-    "walls": 0,
-    "holes": 2,
-    "ball": 12,
-    "grid": "hand",
-    "lane": 31,
-    "seed": 12,
-    "wantFirst": 0.9,
-    "log": [],
-    "crowd": {
-     "n": 60,
-     "tries": 10,
-     "finish1": 0.8833333333333333,
-     "finish3": 0.9666666666666667,
-     "finishAll": 1,
-     "pct": {
-      "p1": 0.57,
-      "p5": 0.57,
-      "p10": 0.57,
-      "p25": 0.6,
-      "p50": 0.67,
-      "p75": 0.82,
-      "p90": 1.05
-     },
-     "touchFree": 0.96,
-     "difficulty": 0.7,
-     "under": {},
-     "curve": [],
-     "slowest": 0
-    }
-   },
-   {
-    "run": 3,
-    "level": 13,
-    "act": 1,
-    "adds": "Black ice (stand-in)",
-    "target": 0.84,
-    "author": 0.84,
-    "vTop": 275,
-    "bends": 0,
-    "walls": 0,
-    "holes": 1,
-    "ball": 12,
-    "grid": "hand",
-    "lane": 31,
-    "seed": 13,
-    "wantFirst": 0.9,
-    "log": [],
-    "crowd": {
-     "n": 60,
-     "tries": 10,
-     "finish1": 0.9833333333333333,
-     "finish3": 1,
-     "finishAll": 1,
-     "pct": {
-      "p1": 0.78,
-      "p5": 0.8,
-      "p10": 0.8,
-      "p25": 0.82,
-      "p50": 0.92,
-      "p75": 1.09,
-      "p90": 1.21
-     },
-     "touchFree": 0.58,
-     "difficulty": 0.1,
-     "under": {},
-     "curve": [],
-     "slowest": 0
-    }
-   },
-   {
-    "run": 3,
-    "level": 14,
-    "act": 1,
-    "adds": "Ice and wood (stand-in)",
-    "target": 1.41,
-    "author": 1.41,
-    "vTop": 303,
-    "bends": 1,
-    "walls": 1,
-    "holes": 2,
-    "ball": 12,
-    "grid": "hand",
-    "lane": 31,
-    "seed": 14,
-    "wantFirst": 0.9,
-    "log": [],
-    "crowd": {
-     "n": 60,
-     "tries": 10,
-     "finish1": 0.9833333333333333,
-     "finish3": 1,
-     "finishAll": 1,
-     "pct": {
-      "p1": 1.38,
-      "p5": 1.4,
-      "p10": 1.42,
-      "p25": 1.55,
-      "p50": 1.98,
-      "p75": 2.3,
-      "p90": 2.51
-     },
-     "touchFree": 0.01,
-     "difficulty": 0.1,
-     "under": {},
-     "curve": [],
-     "slowest": 0
-    }
-   },
-   {
-    "run": 3,
-    "level": 15,
-    "act": 1,
-    "adds": "Ice exam (pool)",
-    "target": 0.81,
-    "author": 0.81,
-    "vTop": 295,
-    "bends": 0,
-    "walls": 0,
-    "holes": 3,
-    "ball": 12,
-    "grid": "hand",
-    "lane": 31,
-    "seed": 15,
-    "wantFirst": 0.9,
-    "log": [],
-    "crowd": {
-     "n": 60,
-     "tries": 10,
-     "finish1": 0.9833333333333333,
-     "finish3": 0.9833333333333333,
-     "finishAll": 1,
-     "pct": {
-      "p1": 0.79,
-      "p5": 0.8,
-      "p10": 0.8,
-      "p25": 0.84,
-      "p50": 0.92,
-      "p75": 1.04,
-      "p90": 1.17
-     },
-     "touchFree": 0.5,
-     "difficulty": 0.1,
-     "under": {},
-     "curve": [],
-     "slowest": 0
-    }
-   },
-   {
-    "run": 3,
     "level": 16,
     "act": 1,
     "adds": "Meet the snow",
@@ -4139,45 +3142,6 @@
      },
      "touchFree": 0.03,
      "difficulty": 0,
-     "under": {},
-     "curve": [],
-     "slowest": 0
-    }
-   },
-   {
-    "run": 3,
-    "level": 21,
-    "act": 1,
-    "adds": "Frozen ruts (stand-in)",
-    "target": 0.86,
-    "author": 0.86,
-    "vTop": 273,
-    "bends": 0,
-    "walls": 0,
-    "holes": 3,
-    "ball": 12,
-    "grid": "hand",
-    "lane": 31,
-    "seed": 21,
-    "wantFirst": 0.9,
-    "log": [],
-    "crowd": {
-     "n": 60,
-     "tries": 10,
-     "finish1": 0.95,
-     "finish3": 1,
-     "finishAll": 1,
-     "pct": {
-      "p1": 0.87,
-      "p5": 0.9,
-      "p10": 0.91,
-      "p25": 0.94,
-      "p50": 1.04,
-      "p75": 1.2,
-      "p90": 1.66
-     },
-     "touchFree": 0.67,
-     "difficulty": 0.3,
      "under": {},
      "curve": [],
      "slowest": 0

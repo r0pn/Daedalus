@@ -9,7 +9,7 @@ const B = [
   ['Rail', BL, fTL, [], []],
   ['Diagonal', BL, fTR, [], []],
   ['Swerve', BL, fTL, [L(SH, row(4))], []],
-  ['S', BL, fTR, [L(SH, row(5)), Rw(SH, row(3))], []], /* robert Dec 29: start under the lower stub, finish over the upper one, so both must be rounded */
+  ['S', BL, fTR, [L(40, row(5)), Rw(40, row(3))], []], /* robert Dec 29: start under the lower stub, finish over the upper one, so both must be rounded; the stubs reach past the middle (1.4 balls left to pass) so the ball swings fully across twice */
   ['Round the hole', BL, fTR, [], [[0, 0]]],
   ['R1 Broken rail', BL, fTL, [], [[-hx, 0]]],
   ['Corners lie', [0, cz], [0, -hz + 2 * HR + RING], [], [[-hx, -hz], [0, -hz], [hx, -hz]]], /* three holes along the top, the finish one ring short of them: arrive fast and you are gone */
