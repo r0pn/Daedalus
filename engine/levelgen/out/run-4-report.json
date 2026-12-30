@@ -2,129 +2,131 @@
  {
   "id": "r4-01",
   "medals": {
-   "author": 10.41,
-   "gold": 10.59,
-   "silver": 10.95,
-   "bronze": 13.77
+   "author": 10.44,
+   "gold": 11.04,
+   "silver": 11.64,
+   "bronze": 13.7
   },
   "level": 1,
-  "seed": 1165,
+  "seed": 1078,
   "pieces": [
    "esses",
    "humps",
-   "sweeper",
-   "humps",
-   "sweeper",
-   "ripples"
+   "ripples",
+   "esses",
+   "sweeper"
   ],
   "sides": 0,
-  "kept": 6,
-  "fun": 8.54,
-  "length": 30652,
-  "drop": 3816,
-  "top": 5069,
-  "air": 0.9,
-  "wall": 2.67,
+  "kept": 13,
+  "fun": 6.85,
+  "length": 33620,
+  "drop": 3809,
+  "top": 4800,
+  "air": 0.53,
+  "wall": 1.82,
   "novice": {
-   "time": 11.01,
+   "time": 10.96,
    "offs": 0
   },
   "braking": {
-   "time": 11.21,
+   "time": 11.2,
    "offs": 0
   },
   "wallLine": {
-   "time": 10.3,
+   "time": 10.13,
    "offs": 0
   }
  },
  {
   "id": "r4-02",
   "medals": {
-   "author": 11.64,
-   "gold": 11.82,
-   "silver": 12.17,
-   "bronze": 15.29
+   "author": 11.3,
+   "gold": 11.9,
+   "silver": 12.5,
+   "bronze": 14.91
   },
   "level": 2,
-  "seed": 2016,
+  "seed": 2012,
   "pieces": [
-   "esses",
    "humps",
-   "esses",
    "ripples",
    "sweeper",
-   "humps"
+   "ripples",
+   "sweeper",
+   "ripples",
+   "humps",
+   "sweeper",
+   "esses"
   ],
   "sides": 0,
-  "kept": 5,
-  "fun": 7.44,
-  "length": 33422,
-  "drop": 4060,
-  "top": 4737,
-  "air": 1.01,
-  "wall": 1.63,
+  "kept": 8,
+  "fun": 7.12,
+  "length": 40922,
+  "drop": 4812,
+  "top": 4641,
+  "air": 0.94,
+  "wall": 3.26,
   "novice": {
-   "time": 12.23,
+   "time": 11.93,
    "offs": 0
   },
   "braking": {
-   "time": 12.43,
+   "time": 12.4,
    "offs": 0
   },
   "wallLine": {
-   "time": 11.48,
+   "time": 11.25,
    "offs": 0
   }
  },
  {
   "id": "r4-03",
   "medals": {
-   "author": 12.92,
-   "gold": 13.2,
-   "silver": 13.76,
-   "bronze": 17.32
+   "author": 12.05,
+   "gold": 12.65,
+   "silver": 13.25,
+   "bronze": 15.85
   },
   "level": 3,
-  "seed": 3161,
+  "seed": 3110,
   "pieces": [
-   "humps",
-   "esses",
+   "ripples",
    "humps",
    "sweeper",
-   "ripples",
+   "humps",
+   "sweeper",
    "esses",
-   "ripples",
-   "sweeper"
+   "humps",
+   "esses"
   ],
   "sides": 0,
-  "kept": 18,
-  "fun": 7.25,
-  "length": 37688,
-  "drop": 4339,
-  "top": 4635,
-  "air": 0.82,
-  "wall": 1.88,
+  "kept": 20,
+  "fun": 7.56,
+  "length": 42030,
+  "drop": 5050,
+  "top": 4719,
+  "air": 1.15,
+  "wall": 3.77,
   "novice": {
-   "time": 13.85,
+   "time": 12.68,
    "offs": 0
   },
   "braking": {
-   "time": 14.24,
+   "time": 13.18,
    "offs": 0
   },
   "wallLine": {
-   "time": 12.85,
+   "time": 12.07,
    "offs": 0
   }
  },
  {
   "id": "r4-04",
   "medals": {
-   "author": 13.8,
-   "gold": 14.05,
-   "silver": 14.55,
-   "bronze": 18.29
+   "author": 12.25,
+   "gold": 12.85,
+   "silver": 13.45,
+   "bronze": 16.34
   },
   "level": 4,
   "seed": 4159,
@@ -137,246 +139,244 @@
    "spiral"
   ],
   "sides": 2,
-  "kept": 5,
-  "fun": 8.76,
+  "kept": 6,
+  "fun": 8.38,
   "length": 39608,
   "drop": 4751,
-  "top": 4609,
-  "air": 0.63,
-  "wall": 3.83,
+  "top": 4613,
+  "air": 0.7,
+  "wall": 3.9,
   "novice": {
-   "time": 14.63,
+   "time": 13.07,
    "offs": 0
   },
   "braking": {
-   "time": 14.91,
+   "time": 13.37,
    "offs": 0
   },
   "wallLine": {
-   "time": 13.7,
+   "time": 12.16,
    "offs": 0
   }
  },
  {
   "id": "r4-05",
   "medals": {
-   "author": 14.47,
-   "gold": 14.69,
-   "silver": 15.13,
-   "bronze": 19.01
+   "author": 12.89,
+   "gold": 13.49,
+   "silver": 14.09,
+   "bronze": 17.05
   },
   "level": 5,
-  "seed": 5277,
+  "seed": 5113,
   "pieces": [
-   "sweeper",
-   "rise",
+   "ripples",
    "humps",
+   "rise",
    "esses",
+   "sweeper",
    "spiral",
-   "esses",
-   "humps"
+   "esses"
   ],
-  "sides": 1,
-  "kept": 2,
-  "fun": 8.38,
-  "length": 42618,
-  "drop": 5085,
-  "top": 4658,
-  "air": 1.32,
-  "wall": 3.45,
+  "sides": 2,
+  "kept": 4,
+  "fun": 8.53,
+  "length": 42048,
+  "drop": 5066,
+  "top": 4705,
+  "air": 0.81,
+  "wall": 4.28,
   "novice": {
-   "time": 15.21,
+   "time": 13.64,
    "offs": 0
   },
   "braking": {
-   "time": 15.67,
+   "time": 14.2,
    "offs": 0
   },
   "wallLine": {
-   "time": 14.58,
+   "time": 13.01,
    "offs": 0
   }
  },
  {
   "id": "r4-06",
   "medals": {
-   "author": 14.25,
-   "gold": 14.98,
-   "silver": 16.43,
-   "bronze": 20.84
+   "author": 13.52,
+   "gold": 14.74,
+   "silver": 15.71,
+   "bronze": 19.95
   },
   "level": 6,
-  "seed": 6277,
+  "seed": 6084,
   "pieces": [
+   "ripples",
    "sweeper",
    "spiral",
-   "rise",
-   "humps",
-   "sweeper",
    "esses",
-   "sweeper"
+   "humps",
+   "esses",
+   "sweeper",
+   "rise"
   ],
-  "sides": 2,
-  "kept": 126,
-  "fun": 9.4,
-  "length": 43962,
-  "drop": 5295,
-  "top": 5145,
-  "air": 0.97,
-  "wall": 5.2,
+  "sides": 3,
+  "kept": 48,
+  "fun": 8.86,
+  "length": 42968,
+  "drop": 5104,
+  "top": 5078,
+  "air": 0.79,
+  "wall": 4,
   "novice": {
-   "time": 16.67,
+   "time": 15.96,
    "offs": 1
   },
   "braking": {
-   "time": 16.89,
+   "time": 16.15,
    "offs": 1
   },
   "wallLine": {
-   "time": 14.28,
+   "time": 13.28,
    "offs": 0
   }
  },
  {
   "id": "r4-07",
   "medals": {
-   "author": 15.23,
-   "gold": 16.08,
-   "silver": 17.78,
-   "bronze": 22.58
+   "author": 15.97,
+   "gold": 17.49,
+   "silver": 18.71,
+   "bronze": 23.77
   },
   "level": 7,
-  "seed": 7111,
+  "seed": 7046,
   "pieces": [
    "ripples",
    "humps",
-   "sweeper",
-   "humps",
-   "spiral",
-   "sweeper",
+   "ripples",
    "esses",
    "sweeper",
-   "humps",
-   "rise"
+   "esses",
+   "ripples",
+   "esses",
+   "spiral"
   ],
-  "sides": 6,
-  "kept": 111,
-  "fun": 9.11,
-  "length": 46946,
-  "drop": 5772,
-  "top": 4937,
-  "air": 1.78,
-  "wall": 5.02,
+  "sides": 2,
+  "kept": 47,
+  "fun": 8.79,
+  "length": 51440,
+  "drop": 5845,
+  "top": 4796,
+  "air": 0.62,
+  "wall": 5.5,
   "novice": {
-   "time": 18.07,
+   "time": 19.02,
    "offs": 1
   },
   "braking": {
-   "time": 18.16,
-   "offs": 1
+   "time": 17.42,
+   "offs": 0
   },
   "wallLine": {
-   "time": 15.33,
+   "time": 15.79,
    "offs": 0
   }
  },
  {
   "id": "r4-08",
   "medals": {
-   "author": 16.95,
-   "gold": 17.87,
-   "silver": 19.72,
-   "bronze": 25.03
+   "author": 15.91,
+   "gold": 17.21,
+   "silver": 18.26,
+   "bronze": 23.15
   },
   "level": 8,
-  "seed": 8147,
+  "seed": 8104,
   "pieces": [
    "rise",
    "esses",
+   "humps",
+   "esses",
    "sweeper",
-   "spiral",
-   "rise",
-   "sweeper",
+   "humps",
    "esses",
    "ripples",
-   "sweeper",
-   "rise"
+   "humps",
+   "spiral"
   ],
   "sides": 4,
-  "kept": 95,
-  "fun": 9.27,
-  "length": 50354,
-  "drop": 6239,
-  "top": 5154,
-  "air": 1.11,
-  "wall": 4.77,
+  "kept": 44,
+  "fun": 8.97,
+  "length": 53230,
+  "drop": 6508,
+  "top": 5113,
+  "air": 1.62,
+  "wall": 5.55,
   "novice": {
-   "time": 20.02,
+   "time": 18.52,
    "offs": 1
   },
   "braking": {
-   "time": 20.47,
+   "time": 19.08,
    "offs": 1
   },
   "wallLine": {
-   "time": 18.67,
-   "offs": 1
+   "time": 15.87,
+   "offs": 0
   }
  },
  {
   "id": "r4-09",
   "medals": {
-   "author": 17.04,
-   "gold": 17.83,
-   "silver": 19.42,
-   "bronze": 24.6
+   "author": 16.79,
+   "gold": 18.6,
+   "silver": 20.05,
+   "bronze": 25.51
   },
   "level": 9,
-  "seed": 9184,
+  "seed": 9207,
   "pieces": [
-   "spiral",
+   "rise",
    "humps",
    "esses",
    "ripples",
+   "rise",
    "kink",
    "esses",
-   "kink",
    "humps",
-   "dive",
-   "kink",
-   "ripples",
-   "dive",
+   "esses",
    "humps",
-   "sweeper"
+   "kink",
+   "spiral"
   ],
-  "sides": 5,
-  "kept": 32,
-  "fun": 9.14,
-  "length": 53374,
-  "drop": 7496,
-  "top": 5495,
-  "air": 2.24,
-  "wall": 4.31,
+  "sides": 3,
+  "kept": 15,
+  "fun": 8.14,
+  "length": 56014,
+  "drop": 7007,
+  "top": 4763,
+  "air": 2.06,
+  "wall": 4.78,
   "novice": {
-   "time": 19.68,
+   "time": 20.41,
    "offs": 1
   },
   "braking": {
-   "time": 19.72,
-   "offs": 1
+   "time": 18.87,
+   "offs": 0
   },
   "wallLine": {
-   "time": 18.4,
-   "offs": 1
+   "time": 16.93,
+   "offs": 0
   }
  },
  {
   "id": "r4-10",
   "medals": {
-   "author": 19.38,
-   "gold": 20.35,
-   "silver": 22.27,
-   "bronze": 28.24
+   "author": 17.87,
+   "gold": 19.39,
+   "silver": 20.61,
+   "bronze": 26.14
   },
   "level": 10,
   "seed": 10261,
@@ -396,33 +396,33 @@
    "spiral"
   ],
   "sides": 2,
-  "kept": 28,
-  "fun": 9.11,
+  "kept": 20,
+  "fun": 8.81,
   "length": 58898,
   "drop": 7254,
-  "top": 5002,
-  "air": 1.85,
-  "wall": 5.94,
+  "top": 5006,
+  "air": 1.92,
+  "wall": 5.92,
   "novice": {
-   "time": 22.6,
+   "time": 20.91,
    "offs": 1
   },
   "braking": {
-   "time": 21.36,
+   "time": 19.94,
    "offs": 0
   },
   "wallLine": {
-   "time": 20.9,
-   "offs": 1
+   "time": 17.77,
+   "offs": 0
   }
  },
  {
   "id": "r4-11",
   "medals": {
-   "author": 20.32,
-   "gold": 21.33,
-   "silver": 23.34,
-   "bronze": 29.6
+   "author": 18.63,
+   "gold": 20.32,
+   "silver": 21.66,
+   "bronze": 27.5
   },
   "level": 11,
   "seed": 11043,
@@ -441,33 +441,33 @@
    "ripples"
   ],
   "sides": 3,
-  "kept": 26,
-  "fun": 9.38,
+  "kept": 18,
+  "fun": 9.08,
   "length": 59186,
   "drop": 7117,
-  "top": 5069,
-  "air": 0.99,
-  "wall": 5.99,
+  "top": 5071,
+  "air": 1.02,
+  "wall": 6.11,
   "novice": {
-   "time": 23.68,
+   "time": 22,
    "offs": 1
   },
   "braking": {
-   "time": 23.87,
+   "time": 22.23,
    "offs": 1
   },
   "wallLine": {
-   "time": 21.82,
+   "time": 20.18,
    "offs": 1
   }
  },
  {
   "id": "r4-12",
   "medals": {
-   "author": 20.84,
-   "gold": 21.56,
-   "silver": 22.99,
-   "bronze": 29.03
+   "author": 19.25,
+   "gold": 20.47,
+   "silver": 21.45,
+   "bronze": 27.11
   },
   "level": 12,
   "seed": 12229,
@@ -490,33 +490,33 @@
    "esses"
   ],
   "sides": 5,
-  "kept": 13,
-  "fun": 9.45,
+  "kept": 7,
+  "fun": 9.17,
   "length": 63252,
   "drop": 8042,
-  "top": 5454,
-  "air": 1.63,
-  "wall": 5.74,
+  "top": 5419,
+  "air": 1.68,
+  "wall": 6.04,
   "novice": {
-   "time": 23.22,
+   "time": 21.69,
    "offs": 1
   },
   "braking": {
-   "time": 23.71,
+   "time": 22.3,
    "offs": 1
   },
   "wallLine": {
-   "time": 22.21,
+   "time": 20.69,
    "offs": 1
   }
  },
  {
   "id": "r4-13",
   "medals": {
-   "author": 21.48,
-   "gold": 22.78,
-   "silver": 25.37,
-   "bronze": 32.25
+   "author": 19.91,
+   "gold": 22.04,
+   "silver": 23.74,
+   "bronze": 30.21
   },
   "level": 13,
   "seed": 13209,
@@ -537,81 +537,83 @@
    "ripples"
   ],
   "sides": 3,
-  "kept": 21,
-  "fun": 9.21,
+  "kept": 16,
+  "fun": 8.99,
   "length": 64160,
   "drop": 7438,
-  "top": 4968,
-  "air": 0.61,
-  "wall": 6.67,
+  "top": 4969,
+  "air": 0.65,
+  "wall": 6.85,
   "novice": {
-   "time": 25.8,
+   "time": 24.17,
    "offs": 2
   },
   "braking": {
-   "time": 26.34,
+   "time": 24.84,
    "offs": 2
   },
   "wallLine": {
-   "time": 21.07,
+   "time": 19.5,
    "offs": 0
   }
  },
  {
   "id": "r4-14",
   "medals": {
-   "author": 22.78,
-   "gold": 24.39,
-   "silver": 27.62,
-   "bronze": 35.19
+   "author": 21.02,
+   "gold": 23.14,
+   "silver": 24.85,
+   "bronze": 31.59
   },
   "level": 14,
-  "seed": 14144,
+  "seed": 14033,
   "pieces": [
-   "ripples",
-   "kink",
    "esses",
+   "dive",
+   "rise",
+   "dive",
    "spiral",
-   "esses",
-   "humps",
-   "dive",
-   "rise",
-   "esses",
-   "kink",
-   "rise",
-   "ripples",
-   "dive",
    "sweeper",
-   "esses"
+   "ripples",
+   "esses",
+   "ripples",
+   "humps",
+   "kink",
+   "esses",
+   "sweeper",
+   "esses",
+   "ripples",
+   "kink",
+   "ripples"
   ],
-  "sides": 1,
-  "kept": 25,
+  "sides": 6,
+  "kept": 18,
   "fun": 9.1,
-  "length": 68132,
-  "drop": 8985,
-  "top": 5336,
-  "air": 1.47,
-  "wall": 5.3,
+  "length": 66562,
+  "drop": 8592,
+  "top": 5481,
+  "air": 1.36,
+  "wall": 5.46,
   "novice": {
-   "time": 28.15,
+   "time": 25.27,
    "offs": 2
   },
   "braking": {
-   "time": 28.44,
-   "offs": 2
+   "time": 24.59,
+   "offs": 1
   },
   "wallLine": {
-   "time": 22.72,
-   "offs": 0
+   "time": 22.17,
+   "offs": 1
   }
  },
  {
   "id": "r4-15",
   "medals": {
-   "author": 24.75,
-   "gold": 26.18,
-   "silver": 29.02,
-   "bronze": 36.86
+   "author": 23.14,
+   "gold": 25.49,
+   "silver": 27.38,
+   "bronze": 34.81
   },
   "level": 15,
   "seed": 15128,
@@ -633,33 +635,33 @@
    "sweeper"
   ],
   "sides": 6,
-  "kept": 16,
-  "fun": 9.75,
+  "kept": 15,
+  "fun": 9.47,
   "length": 71778,
   "drop": 8578,
-  "top": 5170,
-  "air": 0.81,
-  "wall": 8.01,
+  "top": 5169,
+  "air": 0.84,
+  "wall": 8.18,
   "novice": {
-   "time": 29.49,
+   "time": 27.85,
    "offs": 2
   },
   "braking": {
-   "time": 30.06,
+   "time": 28.43,
    "offs": 2
   },
   "wallLine": {
-   "time": 24.24,
+   "time": 22.65,
    "offs": 0
   }
  },
  {
   "id": "r4-16",
   "medals": {
-   "author": 25.02,
-   "gold": 26.49,
-   "silver": 29.43,
-   "bronze": 37.4
+   "author": 23.41,
+   "gold": 25.79,
+   "silver": 27.69,
+   "bronze": 35.21
   },
   "level": 16,
   "seed": 16010,
@@ -682,33 +684,33 @@
    "humps"
   ],
   "sides": 6,
-  "kept": 15,
-  "fun": 8.88,
+  "kept": 12,
+  "fun": 8.97,
   "length": 74826,
   "drop": 9213,
-  "top": 4721,
-  "air": 2.43,
-  "wall": 7.75,
+  "top": 4873,
+  "air": 2.51,
+  "wall": 8.19,
   "novice": {
-   "time": 29.92,
+   "time": 28.17,
    "offs": 2
   },
   "braking": {
-   "time": 30.65,
+   "time": 29.12,
    "offs": 2
   },
   "wallLine": {
-   "time": 26.44,
-   "offs": 1
+   "time": 26.32,
+   "offs": 2
   }
  },
  {
   "id": "r4-17",
   "medals": {
-   "author": 25.71,
-   "gold": 26.99,
-   "silver": 29.56,
-   "bronze": 37.48
+   "author": 24.22,
+   "gold": 26.33,
+   "silver": 28.02,
+   "bronze": 35.55
   },
   "level": 17,
   "seed": 17141,
@@ -734,33 +736,33 @@
    "ripples"
   ],
   "sides": 3,
-  "kept": 6,
-  "fun": 9.28,
+  "kept": 5,
+  "fun": 9.07,
   "length": 76692,
   "drop": 10059,
-  "top": 5387,
-  "air": 2.17,
-  "wall": 6.41,
+  "top": 5390,
+  "air": 2.14,
+  "wall": 6.57,
   "novice": {
-   "time": 29.99,
+   "time": 28.44,
    "offs": 2
   },
   "braking": {
-   "time": 28.81,
+   "time": 27.35,
    "offs": 1
   },
   "wallLine": {
-   "time": 25.04,
+   "time": 23.52,
    "offs": 0
   }
  },
  {
   "id": "r4-18",
   "medals": {
-   "author": 28.95,
-   "gold": 30.5,
-   "silver": 33.61,
-   "bronze": 42.67
+   "author": 27.35,
+   "gold": 29.93,
+   "silver": 31.99,
+   "bronze": 40.63
   },
   "level": 18,
   "seed": 18208,
@@ -786,87 +788,86 @@
    "sweeper"
   ],
   "sides": 2,
-  "kept": 4,
-  "fun": 8.94,
+  "kept": 3,
+  "fun": 8.71,
   "length": 80808,
   "drop": 10274,
-  "top": 4811,
-  "air": 1.98,
-  "wall": 6.99,
+  "top": 4813,
+  "air": 2,
+  "wall": 7.1,
   "novice": {
-   "time": 34.13,
+   "time": 32.5,
    "offs": 2
   },
   "braking": {
-   "time": 35.08,
+   "time": 33.44,
    "offs": 2
   },
   "wallLine": {
-   "time": 29.89,
+   "time": 28.32,
    "offs": 1
   }
  },
  {
   "id": "r4-19",
   "medals": {
-   "author": 27.18,
-   "gold": 28.57,
-   "silver": 31.36,
-   "bronze": 39.78
+   "author": 28.92,
+   "gold": 31.49,
+   "silver": 33.54,
+   "bronze": 42.56
   },
   "level": 19,
-  "seed": 19103,
+  "seed": 19146,
   "pieces": [
-   "kink",
-   "ripples",
    "humps",
-   "kink",
+   "esses",
+   "humps",
+   "esses",
    "spiral",
-   "kink",
+   "dive",
+   "sweeper",
    "ripples",
    "sweeper",
    "esses",
-   "ripples",
    "kink",
-   "ripples",
+   "esses",
    "sweeper",
    "humps",
-   "kink",
    "esses",
-   "kink",
-   "dive",
-   "esses",
-   "kink",
-   "rise"
+   "sweeper",
+   "rise",
+   "sweeper",
+   "humps",
+   "esses"
   ],
   "sides": 4,
-  "kept": 4,
-  "fun": 9.11,
-  "length": 84410,
-  "drop": 10627,
-  "top": 5177,
-  "air": 1.64,
-  "wall": 8.04,
+  "kept": 3,
+  "fun": 9.13,
+  "length": 90218,
+  "drop": 10749,
+  "top": 5017,
+  "air": 2.01,
+  "wall": 9.53,
   "novice": {
-   "time": 31.82,
+   "time": 34.05,
    "offs": 2
   },
   "braking": {
-   "time": 29.13,
-   "offs": 0
+   "time": 33.29,
+   "offs": 1
   },
   "wallLine": {
-   "time": 26.52,
+   "time": 28.25,
    "offs": 0
   }
  },
  {
   "id": "r4-20",
   "medals": {
-   "author": 28.83,
-   "gold": 30.86,
-   "silver": 34.93,
-   "bronze": 44.51
+   "author": 27.42,
+   "gold": 30.78,
+   "silver": 33.47,
+   "bronze": 42.67
   },
   "level": 20,
   "seed": 20113,
@@ -898,90 +899,88 @@
   ],
   "sides": 7,
   "kept": 4,
-  "fun": 9.47,
+  "fun": 9.3,
   "length": 86684,
   "drop": 12209,
-  "top": 5463,
-  "air": 3.34,
-  "wall": 7.95,
+  "top": 5464,
+  "air": 3.33,
+  "wall": 7.96,
   "novice": {
-   "time": 35.61,
+   "time": 34.14,
    "offs": 3
   },
   "braking": {
-   "time": 34.88,
+   "time": 33.41,
    "offs": 2
   },
   "wallLine": {
-   "time": 30,
+   "time": 28.53,
    "offs": 1
   }
  },
  {
   "id": "r4-21",
   "medals": {
-   "author": 30.91,
-   "gold": 33.01,
-   "silver": 37.2,
-   "bronze": 47.38
+   "author": 30.75,
+   "gold": 33.91,
+   "silver": 36.45,
+   "bronze": 46.35
   },
   "level": 21,
-  "seed": 21050,
+  "seed": 21168,
   "pieces": [
+   "spiral",
+   "esses",
+   "sweeper",
+   "esses",
+   "humps",
+   "kink",
+   "sweeper",
+   "esses",
+   "ripples",
    "rise",
    "ripples",
    "esses",
+   "rise",
+   "sweeper",
+   "kink",
+   "ripples",
+   "kink",
    "humps",
-   "spiral",
-   "kink",
-   "ripples",
-   "kink",
-   "sweeper",
    "kink",
    "esses",
-   "dive",
-   "sweeper",
    "ripples",
-   "humps",
-   "ripples",
-   "kink",
    "sweeper",
-   "dive",
-   "sweeper",
-   "esses",
-   "ripples",
-   "kink",
-   "esses",
-   "sweeper"
+   "humps"
   ],
   "sides": 5,
-  "kept": 4,
-  "fun": 8.95,
-  "length": 90824,
-  "drop": 11807,
-  "top": 4796,
-  "air": 1.74,
-  "wall": 8.98,
+  "kept": 2,
+  "fun": 8.6,
+  "length": 90460,
+  "drop": 11090,
+  "top": 4847,
+  "air": 1.62,
+  "wall": 7.18,
   "novice": {
-   "time": 37.9,
+   "time": 37.08,
    "offs": 3
   },
   "braking": {
-   "time": 36.68,
+   "time": 36.11,
    "offs": 2
   },
   "wallLine": {
-   "time": 30.49,
-   "offs": 0
+   "time": 31.51,
+   "offs": 1
   }
  },
  {
   "id": "r4-22",
   "medals": {
-   "author": 33.41,
-   "gold": 35.43,
-   "silver": 39.47,
-   "bronze": 50.18
+   "author": 31.88,
+   "gold": 35.23,
+   "silver": 37.9,
+   "bronze": 48.21
   },
   "level": 22,
   "seed": 22068,
@@ -1012,32 +1011,32 @@
   ],
   "sides": 4,
   "kept": 1,
-  "fun": 8.74,
+  "fun": 8.86,
   "length": 92960,
   "drop": 11403,
-  "top": 4655,
-  "air": 1.2,
-  "wall": 8.02,
+  "top": 4893,
+  "air": 1.27,
+  "wall": 8.11,
   "novice": {
-   "time": 40.14,
+   "time": 38.57,
    "offs": 3
   },
   "braking": {
-   "time": 39.28,
-   "offs": 2
+   "time": 39.79,
+   "offs": 3
   },
   "wallLine": {
-   "time": 34.15,
+   "time": 32.56,
    "offs": 1
   }
  },
  {
   "id": "r4-23",
   "medals": {
-   "author": 33.06,
-   "gold": 34.99,
-   "silver": 38.86,
-   "bronze": 49.39
+   "author": 31.52,
+   "gold": 34.72,
+   "silver": 37.29,
+   "bronze": 47.41
   },
   "level": 23,
   "seed": 23077,
@@ -1073,22 +1072,22 @@
   ],
   "sides": 4,
   "kept": 3,
-  "fun": 9.06,
+  "fun": 8.93,
   "length": 97180,
   "drop": 13916,
-  "top": 5346,
-  "air": 2.78,
-  "wall": 7.24,
+  "top": 5365,
+  "air": 2.83,
+  "wall": 7.3,
   "novice": {
-   "time": 39.51,
+   "time": 37.93,
    "offs": 3
   },
   "braking": {
-   "time": 38.83,
+   "time": 37.24,
    "offs": 2
   },
   "wallLine": {
-   "time": 35.75,
+   "time": 33.45,
    "offs": 2
   }
  }
