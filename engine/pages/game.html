@@ -44,7 +44,7 @@ header{display:flex;align-items:center;min-height:var(--tap);margin:2px 0 14px;b
 header h2{margin:0;font:600 13px/1 var(--ui);letter-spacing:.22em;text-transform:uppercase;color:var(--ink);order:1}
 /* Back: bottom right on every page (robert Dec 30), outside the menu scale */
 .back{position:fixed;right:max(12px,calc(var(--gut) - 16px));bottom:calc(var(--bot) + 10px);min-width:88px;height:44px;line-height:44px;padding:0 16px;text-align:right;font-size:14px;color:var(--ink);z-index:2}.back:active{color:var(--acc)}
-h3{margin:22px 0 6px;font:600 11px/1 var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--acc)}
+h3{margin:14px 0 2px;font:600 11px/1 var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--acc)}
 .hint{font-size:12px;color:var(--dim);margin:8px 0 0}
 .mid,.big{display:block;width:100%;height:var(--tap);line-height:42px;border:1px solid var(--dim);font-size:14px;text-align:center;color:var(--ink)}
 .big{background:var(--acc);border-color:var(--acc);color:var(--dark);font-weight:600}.mid,.big{line-height:calc(var(--tap) - 2px)}
@@ -67,10 +67,10 @@ h3{margin:22px 0 6px;font:600 11px/1 var(--ui);letter-spacing:.18em;text-transfo
 .tbl{display:flex;flex-direction:column}.tr{display:grid;grid-template-columns:24px 12px 1fr auto;gap:10px;align-items:center;min-height:var(--tap);border-bottom:1px solid rgba(179,167,148,.12);font-size:14px}
 .tr .n{font-size:12px;color:var(--dim)}.tr .t{color:var(--ink)}.tr .p{display:none}.tr.none .nm,.tr.none .t{color:var(--off)}
 .empty{display:flex;flex-direction:column;gap:8px;padding:18px 0}.empty span{font-size:14px;color:var(--dim)}
-.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:calc(var(--tap) + 8px);border-bottom:1px solid rgba(179,167,148,.12)}.opt>span{font-size:14px}
-.seg{display:flex;border:1px solid var(--dim)}.seg button{padding:0 14px;min-height:calc(var(--tap) - 2px);display:flex;align-items:center;font-size:14px;color:var(--dim)}.seg button.on{background:var(--acc);color:var(--dark);font-weight:600}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:calc(var(--tap) + 4px);border-bottom:1px solid rgba(179,167,148,.12)}.opt>span{font-size:14px}
+.seg{display:flex;border:1px solid var(--dim)}.seg button{padding:0 14px;min-height:var(--tap);min-width:var(--tap);justify-content:center;box-sizing:border-box;display:flex;align-items:center;font-size:14px;color:var(--dim)}.seg button.on{background:var(--acc);color:var(--dark);font-weight:600}
 .sl{display:flex;align-items:center;gap:8px}.sl input{width:118px;height:var(--tap);margin:0;accent-color:var(--acc)}.sl em{font:normal 14px/1 var(--ui);width:40px;text-align:right}
-.danger{margin:22px 0 calc(var(--bot) + 24px)}.danger .mid{border-color:var(--off);color:var(--dim)}
+.danger{margin:14px 0 8px}.danger .mid{border-color:var(--off);color:var(--dim)}
 /* loading: the board's name and a thin bronze line, nothing else */
 .loading{background:#000;align-items:center;justify-content:center}
 .loading h2{margin:0;font:400 20px/1.2 var(--ui);color:var(--ink)}.lline{width:160px;height:2px;margin-top:16px;background:rgba(179,167,148,.2);overflow:hidden}.lline i{display:block;height:100%;width:0;background:var(--acc);animation:fill .9s ease-out forwards}@keyframes fill{to{width:100%}}
