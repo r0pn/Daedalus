@@ -54,13 +54,15 @@ export function makeGuideView(mat, board) {
   const hs = o.holes.filter(h => !h.end).map(h => { const j = near(h), d = pts.length ? Math.hypot(pts[j][0] - h.x, pts[j][1] - h.z) : 1e9; return [d < h.r + 24 ? cum[j] : LEN - GD(h), h]; }).sort((a, b) => a[0] - b[0]).map(e => e[1]); /* Mac 1238: on L6 the hole labelled 6 came right after 2. Holes the line passes go in the order you pass them; the others by walking distance to the goal */
   const wallD = (x, z) => Math.min(...o.walls.map(([x0, x1, z0, z1]) => Math.hypot(Math.max(x0 - x, x - x1, 0), Math.max(z0 - z, z - z1, 0))), 1e3);
   const lineD = (x, z) => { let b = 1e9; for (const [px, pz] of pts) b = Math.min(b, Math.hypot(px - x, pz - z)); return b; };
+  const put = []; /* where figures already stand: a later one keeps clear (Mac on 2143: '24' and '23' ran together as '2423') */
   hs.forEach((h, n) => {
-    const s = String(n + 1), Rn = h.r + GAP + NUM * 0.4 + 0.9; /* Mac on 1929: figures crowded their holes on L12 */ let best = null;
+    const s = String(n + 1), tw0 = [...s].reduce((p, c) => p + DIGIT_W[+c] * NUM + .25, 0), Rn = h.r + GAP + NUM * 0.4 + 0.9; /* Mac on 1929: figures crowded their holes on L12 */ let best = null;
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, dx = Math.sin(a), dz = -Math.cos(a), x = h.x + dx * Rn, z = h.z + dz * Rn;
       if (Math.abs(x) > W / 2 - 4.4 || Math.abs(z) > H / 2 - 4.4 || /* Mac on 1915: figures crowded the frame on L8 and L12 */ wallD(x, z) < GAP + NUM * .4) continue;
       const dh = Math.min(...o.holes.filter(q => q !== h).map(q => Math.hypot(q.x - x, q.z - z) - q.r), 1e3); if (dh < GAP + NUM * .4) continue;
+      if (put.some((q) => Math.abs(q[0] - x) < (q[2] + tw0) / 2 + .5 && Math.abs(q[1] - z) < NUM * .7)) continue;
       const sc = Math.min(lineD(x, z), 7.5) + Math.min(dh, 6); if (!best || sc > best[0] + 1e-6) best = [sc, a, x, z]; }
-    if (!best) return; const [, a, x, z] = best, ws = [...s].map(c => DIGIT_W[+c] * NUM + .25), tw = ws.reduce((p, q) => p + q, 0);
+    if (!best) return; const [, a, x, z] = best; put.push([x, z, tw0]); const ws = [...s].map(c => DIGIT_W[+c] * NUM + .25), tw = ws.reduce((p, q) => p + q, 0);
     const tn = Math.min(1, cum[near(h)] / LEN + 0.02); g.save(); g.translate(x, z); /* Mac 1238: figures stand upright now (turned toward their hole, a 6 read as a 9) */ let cx = -tw / 2; // the figure's foot faces its hole, its head points away
     for (let i = 0; i < s.length; i++) { const d = +s[i]; g.drawImage(im, d * 128, 0, 128, 128, cx + ws[i] / 2 - NUM / 2, -NUM * .44, NUM, NUM); cx += ws[i]; } /* robert Dec 26: the five-times bold stroke smudged the figures; one clean stroke again */
     g.globalCompositeOperation = 'source-atop'; g.fillStyle = ord(tn); g.fillRect(-tw, -NUM, tw * 2, NUM * 2); g.globalCompositeOperation = 'source-over'; /* the figure takes its hole's turn in the order */
