@@ -4,7 +4,7 @@ import rain from '../assets/sky-rain.jpg'; import snow from '../assets/sky-snow.
 import birchCol from '../assets/birch-col.jpg'; import birchBump from '../assets/birch-bump.jpg';
 import bronzeCol from '../assets/bronze-col.jpg'; import bronzeBump from '../assets/bronze-bump.jpg'; import bronzeRough from '../assets/bronze-rough.jpg';
 import scratchM from '../assets/scratch-m.jpg'; import frostCol from '../assets/frost-col.jpg'; import frostBump from '../assets/frost-bump.jpg';
-import walnutCol from '../assets/walnut-col.jpg'; import walnutBump from '../assets/walnut-bump.jpg'; import sandCol from '../assets/sand-col.jpg'; import snowCol from '../assets/snow-col.jpg'; import mudCol from '../assets/mud-col.jpg'; import holeEdge from '../assets/hole-edge-col.jpg';
+import walnutCol from '../assets/walnut-col.jpg'; import walnutBump from '../assets/walnut-bump.jpg'; import sandCol from '../assets/sand-col.jpg'; import snowCol from '../assets/snow-col.jpg'; import mudCol from '../assets/mud-col.jpg'; import holeEdge from '../assets/hole-wear-stages.jpg';
 export const SKY = { dawn, noon, dusk, rain, snow, sand };
 export const PIC = { birchCol, birchBump, bronzeCol, bronzeBump, bronzeRough, scratchM, frostCol, frostBump, sandCol, snowCol, mudCol, walnutCol, walnutBump, holeEdge };
 export function loadImage(url) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; }); }
