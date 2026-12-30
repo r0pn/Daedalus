@@ -7,8 +7,8 @@
 import { lines, session, zOf } from './crowd.mjs';
 import { squeeze } from './flow.mjs';
 import { scale } from './hand.mjs';
-/* Spots and holes here are in the level's stored measures; every distance is taken as the shortest screen shows it (z squeezed by
-   flow.mjs squeeze(): a gap along z that is fine on a tall screen closes on a short one, Dec 30), with the hand kit's margins. */
+/* Spots and holes here are in the level's stored measures; every distance is taken as the screen shows it (z squeezed by
+   flow.mjs squeeze()), with the hand kit's margins. */
 const W = 65, H = 141.3, X = W / 2, Z = H / 2, r2 = (x) => +x.toFixed(2), far = (dx, dz) => Math.hypot(dx, dz * squeeze());
 const toRect = (x, z, w) => far(x - Math.max(w[0], Math.min(w[1], x)), z - Math.max(w[2], Math.min(w[3], z)));
 

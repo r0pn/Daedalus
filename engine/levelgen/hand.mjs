@@ -2,11 +2,11 @@
 // (columns left / centre / right, rows 1 at the top to 7 at the bottom, corners, stubs, posts), and the step that proves a board:
 // the author bot must run it clean on its own ground, the simulated crowd measures it, the level check must pass.
 import fs from 'fs';
-import { author, SCREEN, BOXW, BOXH, squeeze } from './flow.mjs';
+import { author, BOXW, BOXH, squeeze } from './flow.mjs';
 import { crowd, medals, difficulty } from './crowd.mjs';
 import { checkLevel } from '../levels/check.js';
 const W = BOXW, KZ = 1 / squeeze(), H = BOXH / KZ, X = W / 2, Z = H / 2, SH = 34, HUD = 8, r2 = (x) => +x.toFixed(2);
-/* All measures here are on the SHORTEST screen (flow.mjs SCREEN): the board is W x H = 65 x 104 mm there, and what is stored is stretched back along z (x KZ) for the engine, which squeezes it again.
+/* All measures here are the board as every screen shows it, W x H = 65 x 104 mm (core/board.js SHAPE); what is stored is stretched along z (x KZ) for the engine, which squeezes it again.
    T wall thickness; G floor between a corner hole and the box; SH a stub that leaves 31 mm to pass; RING floor kept between the finish hole and any other hole (its painted ring reaches 4 mm out);
    GAP floor between two holes; CLEAR floor between a hole and any wall or side (hole lips are drawn wider than the hole); HUD the strip under the page header at the top, kept free of the finish.
    These measures are for a ball of 11.2 mm and more; under that they shrink with the ball down to 0.4 (the engine draws the finish ring and the lips the same way: view/boardView.js). */
@@ -18,7 +18,7 @@ export function kit(BALL, park = 1) { const k = scale(BALL), T = 2.5 * k, G = 3 
     L: (len, z) => [-X, -X + len, z - T / 2, z + T / 2], Rw: (len, z) => [X - len, X, z - T / 2, z + T / 2], V: (x, z0, z1) => [x - T / 2, x + T / 2, z0, z1], /* shelves from the left and the right side, a post */
     BL: [-cx, cz], BR: [cx, cz], BC: [0, cz], TL: [-cx, -cz], TR: [cx, -cz], fTL: [-side, fzT], fTR: [side, fzT], fBR: [side, fzB], fBL: [-side, fzB], fC: [0, fzT], row: (k) => -Z + 8.5 + (k - 1) * (H - 17) / 6 }; } /* rows 1 (top) to 7 (bottom) */
 
-// The rules a hand board must keep, measured on the shortest screen. Returns the list of broken ones.
+// The rules a hand board must keep, measured on the board as shown (65 x 104 mm). Returns the list of broken ones.
 export function rules(K, start, end, walls, holes) { const bad = [], { HR, RING, GAP, CLEAR, FIN } = K, mm = (x) => +x.toFixed(1), toWall = (x, z, w) => Math.hypot(x - Math.max(w[0], Math.min(w[1], x)), z - Math.max(w[2], Math.min(w[3], z))), toBox = (x, z) => Math.min(X - Math.abs(x), Z - Math.abs(z));
   for (const [i, h] of holes.entries()) { if (Math.hypot(h[0] - end[0], h[1] - end[1]) - 2 * HR < RING - 0.01) bad.push(`hole ${i + 1} stands in the finish ring`);
     for (const g of holes.slice(i + 1)) if (Math.hypot(h[0] - g[0], h[1] - g[1]) - 2 * HR < GAP - 0.01) bad.push(`hole ${i + 1} is closer than ${mm(GAP)} mm to another hole`);
@@ -28,7 +28,7 @@ export function rules(K, start, end, walls, holes) { const bad = [], { HR, RING,
   return bad; }
 
 // One board: [title, start, end, walls, holes] on kit K, with the level's own fields (id, floor, weather, cover ...) in `own`.
-// Returns { level, info } proven and measured, or null when the bot finds no clean run on the short or on the tall screen.
+// Returns { level, info } proven and measured, or null when the bot finds no clean run.
 export function prove(K, n, [title, start, end, walls, holes], own, opt = {}) { const bad0 = rules(K, start, end, walls, holes); if (bad0.length) throw new Error(`${title}: ${bad0.join('; ')}`);
   const sz = (z) => r2(z * KZ), level = { id: own.id, name: title, floor: 'birch', weather: 'dawn', ...own, ball: { r: K.R }, start: [r2(start[0]), sz(start[1])], end: [r2(end[0]), sz(end[1]), r2(K.HR)], walls: walls.map((w) => [r2(w[0]), r2(w[1]), sz(w[2]), sz(w[3])]), holes: holes.map((h) => [r2(h[0]), sz(h[1]), r2(K.HR)]), seed: n, turns: walls.length, play: { road: r2(X - K.R), gold: r2(W - SH - K.BALL), gate: r2(W - SH - K.BALL) } };
   const ride = () => author(level, { pull: K.BALL / 11.2, maxT: 60, soft: opt.soft }), line = (A) => { const g = A.g, st = Math.max(1, Math.round(g.p.length / 300)); level.line = []; for (let i = 0; i < g.p.length; i += st) level.line.push([r2(g.p[i][0]), sz(g.p[i][1]), Math.round(A.pr.v[i])]); }; /* the bot rides the squeezed board: its line goes back to stored measures */
@@ -36,7 +36,6 @@ export function prove(K, n, [title, start, end, walls, holes], own, opt = {}) { 
   if (opt.dress) for (const undo of opt.dress(level)) { const A2 = ride(); if (A2.g) { A = A2; line(A); break; } undo(); } /* dress: things laid on the proven line (puddles); it yields ways to take them back, one per failed proof */
   if (opt.rework) { opt.rework(level, () => { const a = ride(); if (a.g) A = a; return !!a.g; }); line(A); }
   if (opt.rework) { const bad1 = rules(K, start, end, walls, level.holes.map((h) => [h[0], h[1] / KZ])); if (bad1.length) throw new Error(`${title} after its holes were placed: ${bad1.join('; ')}`); } /* holes a rework placed keep the same rules */ /* rework: the board changes its own holes, each change proven by the ride it is handed */
-  SCREEN.aspect = SCREEN.tall; const tall = ride(); SCREEN.aspect = 1.6; if (!tall.g) return null; /* the same board on a tall screen (more room along z) must still ride clean */
   const C = crowd(level, { n: opt.n ?? 60, tries: opt.tries ?? 10 }); level.medals = medals(C, A.t); const bad = checkLevel(level); if (bad.length) throw new Error(`${title}: ${bad.join('; ')}`);
   const info = { run: opt.run ?? 1, level: n, act: 1, adds: title, target: r2(A.t), author: r2(A.t), vTop: Math.round(A.vTop), bends: walls.length, walls: walls.length, holes: holes.length, ball: K.BALL, grid: 'hand', lane: r2(W - SH), seed: n, wantFirst: 0.9, log: [], crowd: { n: C.n, tries: C.tries, finish1: C.finish1, finish3: C.finish3, finishAll: C.finishAll, pct: C.pct, touchFree: C.touchFree, difficulty: difficulty(C), under: {}, curve: [1, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((p) => [p, Number.isFinite(C.best[Math.floor(p / 100 * C.n)]) ? r2(C.best[Math.floor(p / 100 * C.n)]) : null]), slowest: 0 } }; /* curve: best time by player percentile, read by the page's result card */
   return { level, info }; }

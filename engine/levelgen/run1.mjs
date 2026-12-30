@@ -1,4 +1,4 @@
-// Run 1: 23 one-gesture boards at 18 mm, hand-composed on the shortest screen (hand.mjs), after robert's first-release notes of Dec 30.
+// Run 1: 23 one-gesture boards at 18 mm, hand-composed on the board as shown (hand.mjs), after robert's first-release notes of Dec 30.
 // Strategy (a Kojima lens and a Trackmania lens):
 //   - one new thing per board, readable at a glance; the next board twists the one before (a hole where the wall was, the same turn with a trap);
 //   - every board is a time attack: there is a safe line and a tighter, quicker one past a hole or a wall end; the medals reward the tight one;

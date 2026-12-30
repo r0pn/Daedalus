@@ -2,7 +2,7 @@
 // 'board 6 is too similar to board 3', 'the wall adds nothing', 'the holes are pointless', 'what is the point').
 //   node levelgen/review.mjs --run 1     prints one line per doubtful board; nothing printed = nothing found
 // Flags: same ride (the bot's line matches an earlier board's, mirrored or not); nothing asked (the line is almost straight and no hole is near it);
-// idle hole / idle wall (further than two balls from the line: it changes nothing for a player on the line); short screen rules (hand.mjs rules).
+// idle hole / idle wall (further than two balls from the line: it changes nothing for a player on the line); the rules of hand.mjs.
 import fs from 'fs'; import { squeeze } from './flow.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, zs = squeeze();
 const shape = (ln, flip) => { const p = ln.map((q) => [flip * q[0], q[1] * zs]), s = [0]; for (let i = 1; i < p.length; i++) s.push(s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const out = []; let j = 0; for (let k = 0; k < 24; k++) { const t = s[s.length - 1] * k / 23; while (j < s.length - 2 && s[j + 1] < t) j++; const f = (t - s[j]) / ((s[j + 1] - s[j]) || 1); out.push([p[j][0] + f * (p[j + 1][0] - p[j][0]), p[j][1] + f * (p[j + 1][1] - p[j][1])]); } return out; };
