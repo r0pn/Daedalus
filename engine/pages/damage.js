@@ -5,7 +5,7 @@
 import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
 import { makeLife } from '../rules/life.js';
-import { makeBot } from '../rules/bot.js';
+import { makeBot } from '../rules/bot.js'; import { route } from '../rules/route.js';
 import { makeAge, AS } from '../matter/age.js';
 import { AGE_LOOK } from '../view/ageView.js';
 import { makeStage } from '../view/stage.js';
@@ -20,8 +20,8 @@ const LANE = [[-20, -58, 0.5], [0, -56.5, 4], [21, -52, 6], [21, -38, 2.2], [20,
 const bad = checkLevel(LEVEL); if (bad.length) throw new Error(bad.join('; '));
 
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; });
-const life = makeLife(); let run = null, view = null, age = null, bot = null, botOn = Q.has('bot'), live = +Q.get('live') || 1, eyeMode = 'board', eyeHole = 1, eyeK = 0, dentLook = 'mixed', busy = true, endT = 0, lane = [];
-const set = { holes: 0, runs: 0, line: 0, walls: 0, ball: 0, size: 100 };
+const life = makeLife(); let run = null, view = null, age = null, bot = null, botOn = Q.has('bot'), live = +Q.get('live') || 1, eyeMode = 'board', eyeHole = 1, eyeK = 0, dentLook = 'mixed', busy = true, endT = 0, lane = [], guide = [];
+const faces = []; /* which way each made-up wall knock faces, for the wall view */ const set = { holes: 0, runs: 0, line: 0, walls: 0, ball: 0, size: 100 };
 let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, unit = () => { const z = rnd() * 2 - 1, a = rnd() * 6.2831853, r = Math.sqrt(1 - z * z); return [r * Math.cos(a), z, r * Math.sin(a)]; };
 const perp = (d) => { let w = unit(); const k = d[0] * w[0] + d[1] * w[1] + d[2] * w[2]; w = [w[0] - d[0] * k, w[1] - d[1] * k, w[2] - d[2] * k]; const l = Math.hypot(...w) || 1; return w.map((v) => v / l); };
 // one run's own line: the lane, strayed from smoothly by up to each point's allowance
@@ -37,16 +37,16 @@ function presetHoles(a) { age.lean.fill(0); seed = 11; const B = run.board;
     for (let k = 0; k < AS; k++) { const th = (k + 0.5) / AS * 2 * Math.PI, lobe = (t0, w) => Math.pow(Math.cos((th - t0) / 2) ** 2, w), v = Math.min(1, base + (1 - base) * lobe(h.end ? th0 + Math.PI : th0, wide) + second * lobe(th1, 6)) * (0.85 + 0.15 * Math.sin(th * 3 + ph));
       age.lean[i * AS + k] = Math.min(1, a * 1.15 * own * v); } }); age.rev++; }
 function presetRuns(n) { age.runs.fill(0); age.seen.fill(0); age.n = 0; seed = 23; for (let r = 0; r < n; r++) { age.lift(); for (const p of strayed(1)) age.roll(p[0], p[1]); age.endRun(1); } age.rev++; }
-function presetLine(a) { age.paint.fill(0); seed = 71; const n = Math.round(22 * a); for (let r = 0; r < n; r++) { const keep = age.seen.slice(); age.lift(); for (const p of strayed(0.45)) age.roll(p[0], p[1]); age.seen.set(keep); } age.lift(); age.rev++; } /* so many passes along the lane, each a little off it */
-function presetWalls(a) { seed = 37; const B = run.board, list = [], N = Math.round(26 * a);
+function presetLine(a) { age.paint.fill(0); seed = 71; const n = Math.round(34 * a); for (let r = 0; r < n; r++) { const keep = age.seen.slice(); age.lift(); const a1 = rnd() * 6.28, a2 = rnd() * 6.28; for (let i = 0; i < guide.length - 1; i++) { const p = guide[i], q = guide[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = Math.ceil(l / 1.2); for (let s = 0; s < n; s++) { const t = s / n, u = (i + t) * 0.35, off = 1.5 * (Math.sin(u + a1) * 0.6 + Math.sin(u * 2.7 + a2) * 0.4); age.roll(p[0] + (q[0] - p[0]) * t - (q[1] - p[1]) / l * off, p[1] + (q[1] - p[1]) * t + (q[0] - p[0]) / l * off); } } age.seen.set(keep); } age.lift(); age.rev++; } /* so many passes along the lane, each a little off it */
+function presetWalls(a) { seed = 37; faces.length = 0; const B = run.board, list = [], N = Math.round(26 * a);
   for (let tries = 0; tries < 900 && list.length < N; tries++) { const L = strayed(1.6), p = L[Math.floor(rnd() * L.length)]; let bd = 1e9, bx = 0, bz = 0;
     for (const w of B.walls) { if (w.soft) continue; const cx = Math.max(w.x0, Math.min(w.x1, p[0])), cz = Math.max(w.z0, Math.min(w.z1, p[1])), d = Math.hypot(cx - p[0], cz - p[1]); if (d < bd) { bd = d; bx = cx; bz = cz; } }
-    if (bd > 13 || bd < 0.5 || rnd() < bd / 16 || list.some((m) => Math.hypot(m[0] - bx, m[2] - bz) < 1.6)) continue; list.push([+bx.toFixed(2), 5.6, +bz.toFixed(2), +((0.15 + 0.85 * rnd() * rnd()) * Math.min(1, 0.35 + a)).toFixed(3)]); }
-  B.marks.set(list); }
+    if (bd > 13 || bd < 0.5 || rnd() < bd / 16 || list.some((m) => Math.hypot(m[0] - bx, m[2] - bz) < 1.6)) continue; list.push([+bx.toFixed(2), 5.6, +bz.toFixed(2), +((0.3 + 0.7 * rnd()) * Math.min(1, 0.35 + a)).toFixed(3)]); faces.push([(p[0] - bx) / bd, (p[1] - bz) / bd]); }
+  list.map((m, i) => [m, faces[i]]).sort((u, v) => v[0][3] - u[0][3]).forEach((e, i) => { list[i] = e[0]; faces[i] = e[1]; }); /* the hardest knock first: the wall view opens on it */ B.marks.set(list); }
 function presetBall(a) { seed = 53; life.sc = []; life.dents = []; const nS = Math.round(90 * a), nD = Math.round(8 * Math.pow(a, 1.3));
   for (let i = 0; i < nS; i++) { const d = unit(); life.sc.push({ d, t: perp(d), b: +(0.07 + 0.04 * rnd()).toFixed(3), L: +(0.22 + 0.5 * rnd()).toFixed(3), ty: rnd() < 0.2 ? 3 : 0, sd: +(rnd() * 50).toFixed(2), k: +((0.25 + 0.75 * rnd()) * (0.5 + 0.5 * a)).toFixed(2) }); }
-  for (let i = 0; i < nD; i++) { const d = unit(), kind = dentLook === 'mixed' ? ['flat', 'gouge', 'dimple', 'flat'][i % 4] : dentLook, h = (0.012 + 0.032 * rnd()) * (0.6 + 0.6 * a);
-    if (kind === 'dimple') life.dents.push({ d, k: 2, h: +(h * 1.2).toFixed(4) }); else if (kind === 'gouge') { const t = perp(d), l = 0.35 + 0.45 * rnd(); life.dents.push({ d, k: 0, h: +h.toFixed(4), t: t.map((v) => +(v * l).toFixed(3)) }); } else life.dents.push({ d, k: 0, h: +h.toFixed(4) }); }
+  for (let i = 0; i < nD; i++) { const d = unit(), kind = dentLook === 'mixed' ? ['flat', 'gouge', 'dimple', 'flat'][i % 4] : dentLook, h = kind === 'flat' ? (0.035 + 0.04 * rnd()) * (0.6 + 0.5 * a) : kind === 'gouge' ? (0.012 + 0.014 * rnd()) * (0.7 + 0.5 * a) : (0.05 + 0.04 * rnd()) * (0.7 + 0.4 * a); /* a flat: wide and shallow. a gouge: narrow, drawn out long. a dimple: a small deep bowl */
+    if (kind === 'dimple') life.dents.push({ d, k: 2, h: +Math.min(0.12, h).toFixed(4) }); else if (kind === 'gouge') { const t = perp(d), l = 0.75 + 0.1 * rnd(); life.dents.push({ d, k: 0, h: +h.toFixed(4), t: t.map((v) => +(v * l).toFixed(3)) }); } else life.dents.push({ d, k: 0, h: +h.toFixed(4) }); }
   life.rev++; life.redo = true; }
 const APPLY = { holes: () => presetHoles(set.holes / 100), runs: () => presetRuns(set.runs), line: () => presetLine(set.line / 100), walls: () => presetWalls(set.walls / 100), ball: () => presetBall(set.ball / 100), size: () => { AGE_LOOK.size = set.size / 100; } };
 const SHOW = { holes: (v) => v + '%', runs: (v) => v + ' runs', line: (v) => v + '%', walls: (v) => v + '%', ball: (v) => v + '%', size: (v) => v + '%' };
@@ -54,15 +54,15 @@ function put(k, v) { set[k] = +v; $('s-' + k).value = v; $('v-' + k).textContent
 
 // ---- the board ----
 async function load() { busy = true; if (view) view.clear();
-  run = makeRun(LEVEL, stage.resize(false)); run.life = life; age = makeAge(run.board); age.paintK = live; run.board.age = age; const zs = run.board.zs || 1; lane = LANE.map((p) => [p[0], p[1] * zs, p[2]]);
+  run = makeRun(LEVEL, stage.resize(false)); run.life = life; age = makeAge(run.board); age.paintK = live; run.board.age = age; const zs = run.board.zs || 1; lane = LANE.map((p) => [p[0], p[1] * zs, p[2]]); guide = route(run.board) || lane; /* the way the painted line takes (view/guideView.js draws the same road) */
   await stage.setWeather(LEVEL.weather, LEVEL.sun); view = await makeBoardView(stage.scene, run.board);
   for (const k of Object.keys(APPLY)) APPLY[k](); newBot(); for (let i = 0; i < 2; i++) draw(); busy = false; start(run); }
 function newBot() { bot = botOn ? makeBot(run.board, { speed: 95 + 40 * rnd(), line: strayed(1) }) : null; }
 // a new try on the same board: the wall marks stay (the age is the page's own and stays anyway)
-function again() { const marks = run.board.marks.list; age.endRun(live); reset(run); run.board.age = age; run.board.marks.set(marks); run.life = life; age.lift(); newBot(); start(run); $('v-runs').textContent = Math.round(age.n) + ' runs'; }
+function again() { const marks = run.board.marks.list; age.endRun(live); reset(run); run.board.age = age; run.board.marks.set(marks); run.life = life; age.lift(); newBot(); start(run); $('v-runs').textContent = Math.round(age.n) + ' runs'; $('s-runs').value = Math.min(60, age.n); } /* the slider follows the runs played */
 function eye() { const b = run.ball, B = run.board, want = eyeMode === 'board' ? 0 : 1; eyeK += (want - eyeK) * 0.12; if (eyeK < 0.004) return null;
   if (eyeMode === 'hole') { const h = B.holes[eyeHole % B.holes.length]; return { k: eyeK, pos: [h.x, 44, h.z + 4], look: [h.x, 0, h.z], fov: 46 }; }
-  if (eyeMode === 'wall') { const M = B.marks.list, m = M.length ? M[eyeHole % M.length] : null, w = B.walls.find((w) => !w.outer) || B.walls[0], x = m ? m[0] : (w.x0 + w.x1) / 2 + 6, z = m ? m[2] : w.z1; let sg = 1; if (m) { let bd = 1e9; for (const p of lane) { const d = Math.hypot(p[0] - x, p[1] - z); if (d < bd) { bd = d; sg = p[1] >= z ? 1 : -1; } } } return { k: eyeK, pos: [x, 30, z + 26 * sg], look: [x, 4, z], fov: 40 }; } /* looks at a knock from the lane's side; tap wall again for the next one */
+  if (eyeMode === 'wall') { const M = B.marks.list, m = M.length ? M[eyeHole % M.length] : null, w = B.walls.find((w) => !w.outer) || B.walls[0], x = m ? m[0] : (w.x0 + w.x1) / 2 + 6, z = m ? m[2] : w.z1; const fc = (m && faces[eyeHole % M.length]) || [0, 1]; return { k: eyeK, pos: [x + fc[0] * 40, 34, z + fc[1] * 40], look: [x, 5, z], fov: 36 }; } /* looks at a knock from the lane's side; tap wall again for the next one */
   return { k: eyeK, pos: [b.p.x, b.p.y + 30, b.p.z + 20], look: [b.p.x, b.p.y, b.p.z], fov: 38 }; }
 function draw() { view.sync(run); stage.frame(run.up, eye()); }
 

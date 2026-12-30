@@ -50,12 +50,12 @@ export function makeAgeView(mat, board) {
           /* the scoop through the plies */
           float sc = smoothstep(.3, .9, w), s = sz * 2.3 * sc * (.9 + .2 * nz);
           if (s > .03 && dp < s) { float t = 1. - dp / s, dep = sz * 1.2 * sc * pow(t, 1.5), on = smoothstep(0., .14, t - .05 * nf);
-            float v = dep / .3 + .1 * (agN(P * .7 + float(i)) - .5), fw = fwidth(v), bv = 1. - smoothstep(.3, .8, fw), b = fract(v), odd = mod(floor(v), 2.);
-            vec3 ply = mix(vec3(1.0, .86, .62), mix(vec3(1.05, .93, .70), vec3(.98, .80, .55), odd), bv); /* light and dark veneers, one flat tone when the rings get finer than a pixel */
-            ply = mix(ply, vec3(.66, .42, .26), (1. - smoothstep(0., .06 + fw, min(b, 1. - b))) * bv * .7); /* the glue lines between them */
-            ply = mix(ply, vec3(.78, .52, .30), smoothstep(0., .1, t) * (1. - smoothstep(.1, .3, t)) * .6 * (.6 + .4 * nf)); /* its burnished outer lip */
+            float v = dep / .3 + .1 * (agN(P * .7 + float(i)) - .5), fw = fwidth(v), bv = 1. - smoothstep(.3, .8, fw), b = fract(v);
+            vec3 ply = mix(vec3(1.04, .90, .66), vec3(.88, .68, .45), smoothstep(.15, 1., t)); /* one smooth bowl: raw pale wood at its rim, deepening to a darker inner lip (the Mac on 1938: stepped bands read as a water ring) */
+            ply *= 1. - .10 * (1. - smoothstep(0., .05 + fw, min(b, 1. - b))) * bv * smoothstep(.25, .6, t); /* the glue lines of the plies, hair thin and faint, only deep in the bowl */
+            ply = mix(ply, vec3(.78, .52, .30), smoothstep(0., .1, t) * (1. - smoothstep(.1, .3, t)) * .35 * (.6 + .4 * nf)); /* its burnished outer lip */
             diffuseColor.rgb *= mix(vec3(1.), ply * (1. - .12 * t * sc), on);
-            gAgG += rd * on * (.28 * sz * 1.2 * sc * 1.5 * sqrt(t) / s + bv * .07 * sin(b * 6.2831853)); gAgR += .1 * on; } } }`)
+            gAgG += rd * on * (.28 * sz * 1.2 * sc * 1.5 * sqrt(t) / s ); gAgR += .1 * on; } } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gAgR, .06, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal - mat3(viewMatrix) * vec3(gAgG.x, 0., gAgG.y)); /* the worn wood slopes down into the hole */'); };
   mat.customProgramCacheKey = () => key + '|age'; mat.needsUpdate = true;
@@ -88,11 +88,11 @@ export function makeWallAgeView(mat) {
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 p = vAgW, fn = normalize(cross(dFdx(p), dFdy(p))), tg = normalize(vec3(-fn.z, 0., fn.x) + vec3(1e-5, 0., 0.)); float lum0 = dot(diffuseColor.rgb, vec3(.3, .55, .15));
         for (int i = 0; i < ${NMK}; i++) { vec4 m = uAgM[i]; if (m.w <= 0.) continue; vec3 q = p - m.xyz; if (dot(q, q) > 12.) continue;
-          float a = dot(q, tg), b = q.y, c = dot(q, fn), rr = uAgWK * (.34 + .8 * m.w) * (.85 + .3 * agN(vec2(float(i) * 3.7, 1.))), dd = sqrt(a * a / 2.4 + b * b + c * c * 4.) / rr; if (dd > 1.5) continue;
+          float a = dot(q, tg), b = q.y, c = dot(q, fn), rr = uAgWK * (.5 + .9 * m.w) * (.85 + .3 * agN(vec2(float(i) * 3.7, 1.))), dd = sqrt(a * a / 2.4 + b * b + c * c * 4.) / rr; if (dd > 1.5) continue;
           float u = clamp(dd, 0., 1.), bowl = 1. - u * u * (3. - 2. * u), k = min(1., .45 + .8 * m.w);
-          diffuseColor.rgb *= 1. - .42 * bowl * k; diffuseColor.rgb *= mix(vec3(1.), vec3(1., .88, .72), bowl * k * .5); /* pressed fibres: darker and warmer, never orange */
-          float chip = smoothstep(.72, .95, dd) * (1. - smoothstep(1., 1.3, dd)) * smoothstep(.45, .85, m.w) * smoothstep(.35, .6, agN(vec2(atan(b, a) * 2.2, float(i) * 5.))) ;
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum0) * vec3(1.45, 1.32, 1.08), chip * .55); /* the hardest knocks lift a pale splinter of raw wood on the lip */
+          diffuseColor.rgb *= 1. - .5 * bowl * k; diffuseColor.rgb *= mix(vec3(1.), vec3(1., .88, .72), bowl * k * .5); /* pressed fibres: darker and warmer, never orange */
+          float chip = smoothstep(.72, .95, dd) * (1. - smoothstep(1., 1.3, dd)) * smoothstep(.4, .8, m.w) * smoothstep(.5, .72, agN(vec2(atan(b, a) * 2.2, float(i) * 5.))) ;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum0) * vec3(1.4, 1.3, 1.1), chip * .45); /* the hardest knocks lift a pale splinter of raw wood on the lip */
           gAgWN += (tg * a / 2.4 + vec3(0., b, 0.)) / max(rr * rr * max(dd, .05), 1e-3) * (-6. * u * (1. - u)) * .55 * k * rr; gAgWR -= .25 * bowl * k; /* the bowl's slope, and pressed wood shines a little */ } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gAgWR, .08, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * gAgWN);'); };
