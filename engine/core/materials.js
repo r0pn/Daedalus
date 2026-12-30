@@ -29,9 +29,9 @@ export const MAT = {
   //   dragQ slowing that grows with the square of speed; packed: the row a pressed trail turns into
   sand: { density: 1.6e-6, roll: 0.016, rest: 0.0215, drag: 6.5, dragQ: 0.17, slide: 0.6, bounce: 0.05, hard: 1, wear: 0, packed: 'sandPacked' },
   snow: { density: 0.2e-6, roll: 0.016, /* robert Dec 28 evening on 1635: 'slippery of snow', a little more grip, only a little. The grip is in the drag (6.0 -> 6.8), which brakes a moving ball; the roll number decides at what lean the ball starts and stays as it was (Mac on 1921: at .019 the ball nearly stuck at 1.4 degrees) */ rest: 0.010, /* robert Dec 28 'ease it': the ball sat still on snow until the board leaned 1.2 degrees (a lot of phone); now 0.6 */ drag: 6.8, dragQ: 0.17, slide: 0.1, bounce: 0.05, hard: 0.2, wear: 0, packed: 'snowPacked' },
-  mud: { density: 1.8e-6, roll: 0.018, rest: 0.0215, drag: 7.0, dragQ: 0.2, slide: 0.5, bounce: 0.02, hard: 0.3, wear: 0, packed: 'mudRut' },
+  mud: { sinks: 1, density: 1.8e-6, roll: 0.018, rest: 0.0215, drag: 7.0, dragQ: 0.2, slide: 0.5, bounce: 0.02, hard: 0.3, wear: 0, packed: 'mudRut' },
   // a pressed trail rolls easier than fresh matter (a second pass in your own rut is faster); the frozen game's rows
-  sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.006, rest: 0.008, drag: 2.3 } /* a little more grip, in the drag only (was 1.8) */ /* Dec 28: snow glides (robert: 'ease it', and sand, snow, mud must feel different): the ball coasts on its packed lane where sand stops it and mud grabs it */, mudRut: { roll: 0.010, rest: 0.0215, drag: 5.0 },
+  sandPacked: { roll: 0.009, rest: 0.0215, drag: 4.0 }, snowPacked: { roll: 0.006, rest: 0.008, drag: 2.3 } /* a little more grip, in the drag only (was 1.8) */ /* Dec 28: snow glides (robert: 'ease it', and sand, snow, mud must feel different): the ball coasts on its packed lane where sand stops it and mud grabs it */, mudRut: { sinks: 1, roll: 0.010, rest: 0.0215, drag: 5.0 },
   // a floor under more than 0.15 mm of water (matter/water.js): the frozen game's row. It rolls easy and drags a little
   water: { density: 1.0e-6, roll: 0.003, drag: 0.9 },
   // walls
