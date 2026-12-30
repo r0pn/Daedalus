@@ -9,12 +9,14 @@
 //   Keep radii >= 600 (well over GR.W + GR.Rw) and the track from passing within 2*(GR.W+GR.Rw)+30 of itself unless 230 mm apart in height.
 import { GR, buildTrack, makeGRun, releaseG, gTick, makeGBot } from './rules.js';
 export { GR, buildTrack, makeGBot };
-export const BOTS = { author: {}, nobody: { none: true }, outside: { inside: -1 }, brakes: { noLean: true, look: 0.9, climb: 74 } };
+export const BOTS = { author: {}, nobody: { none: true }, outside: { inside: -1 }, brakes: { noLean: true, look: 0.9, climb: 74 },
+  // a beginner's hand (Mac check, Dec 30): leans a quarter of a second late, only half way, and never brakes. Every track must let it get down.
+  sloppy: { noBrake: true, half: 0.5, late: 0.25 } };
 // too close to itself? returns the number of offending sample pairs (0 = fine)
 export function selfCross(track) { const S = track.S; let n = 0; for (let i = 0; i < S.length; i += 20) for (let j = i + 600; j < S.length; j += 20) if (Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) < 2 * (GR.W + GR.Rw) + 30 && Math.abs(S[i].y - S[j].y) < 230) n++; return n; }
 // One bot rides one track. who: a key of BOTS or an options object for makeGBot. Returns what a generator tunes on.
-export function ride(track, who = 'author', maxS = 180) { const run = makeGRun(track), bot = makeGBot(track, typeof who === 'string' ? BOTS[who] : who), offAt = []; releaseG(run); let n = 0;
-  while (run.state !== 'won' && n++ < 240 * maxS) { const [l, b] = bot.input(run), o = run.offs; gTick(run, l, b); if (run.offs > o) offAt.push(run.offAt * GR.ds); run.fx.length = 0; run.events.length = 0; }
+export function ride(track, who = 'author', maxS = 180) { const run = makeGRun(track), W = typeof who === 'string' ? BOTS[who] : who, bot = makeGBot(track, W), offAt = [], Qd = [], lateN = Math.round((W.late || 0) * 240); releaseG(run); let n = 0;
+  while (run.state !== 'won' && n++ < 240 * maxS) { let [l, b] = bot.input(run); const o = run.offs; if (lateN) { Qd.push(l); l = Qd.length > lateN ? Qd.shift() : 0; } l *= W.half ?? 1; gTick(run, l, b); if (run.offs > o) offAt.push(run.offAt * GR.ds); run.fx.length = 0; run.events.length = 0; }
   return { finished: run.state === 'won', time: run.t, splits: run.splits.slice(), top: run.top, offs: run.offs, offAt, air: run.airT, wall: run.wallT, board: run.boardT, highest: run.phiMax * 180 / Math.PI, braking: run.brakeT }; }
 // A whole report for a spec: builds it, checks it against itself, rides the four bots.
 export function report(spec) { const track = buildTrack(spec), r = { length: track.length, drop: track.drop, gates: track.gates.map((g) => g * GR.ds), selfCross: selfCross(track) }; for (const k of Object.keys(BOTS)) r[k] = ride(track, k); return r; }
