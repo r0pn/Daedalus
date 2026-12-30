@@ -10,6 +10,7 @@ import { squeeze } from './flow.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, r2 = (x) => +x.toFixed(2);
 export const ball2 = (L) => r2(18 * Math.pow(3 / 18, (L - 1) / 22)); /* 18, 16.6, 15.3 ... 3.25, 3 mm: the same step down on every board */
 export const light2 = (L) => L <= 6 ? 'noon' : L <= 13 ? 'afternoon' : 'golden'; /* the studio: a gradual afternoon; the engine thread: with tall walls stop at golden (sun at 32 degrees), dusk blacks out the lanes */
+export const sun2 = (L) => L === 1 ? 35 : Math.round((Math.imul(L * 2654435761 >>> 0, 40503) >>> 8) % 360 - 180); /* robert Dec 30: 'the sun can rotate randomly per board'. Fixed by the board number, so every player gets the same light; board 1 keeps the sun of run 1 */
 const far = (K) => K.W - 1.7 * K.BALL, over = (K, z) => z - K.T / 2 - Math.max(0.3 * K.BALL, K.FIN) - K.HR; /* far: a stub that leaves 1.7 balls to pass; over: a finish resting just above a wall at height z */
 const H = (K, x0, x1, z) => [x0, x1, z - K.T / 2, z + K.T / 2], V = (K, x, z0, z1) => [x - K.T / 2, x + K.T / 2, z0, z1];
 
@@ -94,5 +95,5 @@ const sow = (o) => (level, ok) => { const hr = level.end[2]; let wide = 0;
 const BAGS = (K, e) => { const kz = 141.3 / K.H, z0 = r2((e[1] - 12) * kz), z1 = r2((e[1] + 12) * kz); return [[-K.X, -K.X + 6, z0, z1], [K.X - 6, K.X, z0, z1]]; }; /* stored measures, flush on the two side walls beside the finish */
 if ((process.argv[1] || '').endsWith('run2.mjs')) B.forEach(([title, make, holes], i) => { const L = i + 1, only = +arg('only', 0); if (only && only !== L) return; const K = kit(ball2(L)), board = make(K);
   if (arg('rules', 0)) { console.log(L, title, rules(K, ...board).join('; ') || 'ok'); return; } const t0 = Date.now(), big = L >= 12;
-  const J = prove(K, L, [title, ...board], { id: 'r2-' + String(L).padStart(2, '0'), tall: true, /* robert Dec 30: the walls keep their height as the ball shrinks */ weather: light2(L), ...(L === 1 ? { bags: BAGS(K, board[1]) } : {}), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 2, n: big ? 30 : 60, tries: big ? 5 : 10, rework: holes ? sow(holes) : null }); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }
+  const J = prove(K, L, [title, ...board], { id: 'r2-' + String(L).padStart(2, '0'), tall: true, /* robert Dec 30: the walls keep their height as the ball shrinks */ weather: light2(L), sun: sun2(L), ...(L === 1 ? { bags: BAGS(K, board[1]) } : {}), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 2, n: big ? 30 : 60, tries: big ? 5 : 10, rework: holes ? sow(holes) : null }); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }
   J.info.adds = `${K.BALL} mm · ${title}`; save('run-2', L, J); say(L, J); console.log('   holes', J.level.holes.length, sown || '', Math.round((Date.now() - t0) / 1000) + ' s'); });
