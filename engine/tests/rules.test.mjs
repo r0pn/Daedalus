@@ -52,14 +52,14 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
 }
 
 { // 8b water: the frozen game's rain water. It lies as a film, runs to the low side, a hole's edge holds it back, the ground under it is whatever the ball left, and a run repeats exactly
-  const lv = { ...open, weather: 'rain', start: [0, -60], end: [25, 62, 6.3], holes: [[-15, 20, 6.3]], walls: [[-32.5, 0, -20, -17]] }, k = Math.PI / 180;
+  const lv = { ...open, weather: 'rain', water: { depth: 0.6, rain: 1 }, start: [0, -60], end: [25, 62, 6.3], holes: [[-15, 20, 6.3]], walls: [[-32.5, 0, -20, -17]] }, k = Math.PI / 180; /* a poured sheet: plain rain on bare wood only dampens it now (check 24) */
   const com = (A) => { let s = 0, m = 0; for (let j = 0; j < A.NZ; j++) for (let i = 0; i < A.NX; i++) { const v = A.D[j * A.NX + i]; s += v * A.Z(j); m += v; } return s / m; };
   const hold = (r, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) { tick(r, tx, tz); r.ball.p.x = 20; r.ball.p.z = -60; r.ball.v.x = r.ball.v.z = 0; } }; /* the ball is kept out of the way */
   let r = makeRun(lv), A = r.board.water; start(r); const z0 = com(A); hold(r, 0, 0, 3);
-  ok(Math.abs(com(A) - z0) < 1.5 && A.drained < 0.5 && A.depthAt(0, 40) > 0.15, `water: rain lays a film that stays put on a level board; the hole's edge holds it back (${A.depthAt(0, 40).toFixed(2)} mm deep, ${A.drained.toFixed(2)} mm lost)`);
+  ok(Math.abs(com(A) - z0) < 8 && A.depthAt(0, 40) > 0.3, `water: a poured sheet stays put on a level board; what stands above a hole's lip drains, the lip holds the rest back (${A.depthAt(0, 40).toFixed(2)} mm deep, ${A.drained.toFixed(2)} mm lost)`);
   hold(r, 0, 3 * k, 3); const z1 = com(A), low = A.depthAt(0, 66), high = A.depthAt(0, -66);
   ok(z1 > z0 + 25 && low > high + 0.3, `water: tilted 3 deg it runs to the low side (centre moved ${(z1 - z0).toFixed(0)} mm; ${high.toFixed(2)} mm at the high end, ${low.toFixed(2)} at the low end)`);
-  ok(r.board.matAt(0, 66).roll === 0.003 && r.board.matAt(0, -66).roll !== 0.003, 'water: the ball feels it only where it stands deeper than 0.15 mm');
+  ok(r.board.grip(0, 66) < 1 && r.board.grip(0, -66) === 1 && r.board.matAt(0, -66).roll === MAT.birch.roll, 'water: the ball feels it only where it stands deeper than 0.15 mm (there the wood has less hold on it)');
   const v1 = A.vol, r2 = makeRun(lv); start(r2); hold(r2, 0, 0, 3); hold(r2, 0, 3 * k, 3); ok(r2.board.water.vol === v1, 'water: the same run moves the same water (records replay)');
   const mud = makeRun({ ...lv, holes: [], walls: [], cover: { mat: 'mud' } }), M = mud.board.water; start(mud); const b0 = M.B[70 * M.NX + 32]; drive(mud, 0, 4 * k, 2.5); const zb = mud.ball.p.z; M.rebed();
   const cell = (Math.round(zb + mud.board.H / 2 - 12)) * M.NX + 32; ok(M.B[cell] < b0 - 0.3, `water on mud: its bed is the mud as the ball left it, so the rut becomes the channel (bed ${(b0 - M.B[cell]).toFixed(2)} mm lower in the rut)`); }
@@ -151,7 +151,7 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(high.lux > 80000 && high.lux < 130000 && oc.lux > 15000 && oc.lux < 40000 && lum(dust.sun) < lum(makeSky({ el: 36, haze: 3 }).sun) && high.expo < mid.expo && mid.expo < low.expo, `sky: daylight is the right size (clear high sun ${(high.lux / 1000).toFixed(0)} klx, overcast ${(oc.lux / 1000).toFixed(0)} klx), dust dims the sun, the eye opens as the day dims`);
 }
 { // 19 a new try in the rain: the board stays as wet as it was, and the rain goes on at the strength it had
-  const lv = { ...open, weather: 'rain', walls: [] }, a = makeRun(lv); start(a); for (let i = 0; i < 240 * 20; i++) tick(a, 0, 0); const v0 = a.board.water.volume(), k0 = a.board.water.rainK, m = a.board.water.get();
+  const lv = { ...open, weather: 'rain', walls: [], puddles: [[0, 0, 12]] }, a = makeRun(lv); start(a); for (let i = 0; i < 240 * 20; i++) tick(a, 0, 0); const v0 = a.board.water.volume(), k0 = a.board.water.rainK, m = a.board.water.get();
   reset(a); const dry = a.board.water.volume(); a.board.water.set(m); start(a); for (let i = 0; i < 10; i++) tick(a, 0, 0);
   ok(v0 > 1 && Math.abs(dry / v0 - 1) > 0.1 && Math.abs(a.board.water.volume() / v0 - 1) < 0.02 && a.board.water.rainK >= k0, `retry in rain: ${v0.toFixed(0)} mm3 of water on the board is still there after the retry (a plain reset starts over at ${dry.toFixed(0)}), rain strength ${k0.toFixed(2)} carries on`);
 }
@@ -200,4 +200,16 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   { reset(twice.run); const h = twice.run.board.holes[0]; ok(h.lid === 1 && !h.cracked && twice.run.board.ice.segs.length === 0, 'a new try starts on whole ice'); }
   { const w = makeRun(wood); ok(w.board.ice === null && w.board.holes.every((h) => !(h.lid > 0)), 'a wooden board has no ice and no lids'); }
 }
+// 24. puddles the level places (robert Dec 29: 'rain in run 2 ... the level generator should know where to put water puddle')
+{ const lv = { id: 'pud', name: 'puddle', floor: 'birch', weather: 'dawn', sun: 40, start: [0, -60], end: [20, 60, 6.3], walls: [], holes: [], puddles: [[0, 0, 10]], medals: { gold: 3, silver: 5, bronze: 8 } }, k = Math.PI / 180;
+  ok(checkLevel(lv).length === 0 && checkLevel({ ...lv, puddles: [[0, 0, 1]] }).length > 0 && checkLevel({ ...lv, cover: { mat: 'mud' } }).length > 0, 'puddles: a level may place them on bare wood, [x, z, r]');
+  const r = makeRun(lv), A = r.board.water; start(r); const park = () => { r.ball.p.x = 25; r.ball.p.z = -60; r.ball.v.x = r.ball.v.z = 0; };
+  for (let i = 0; i < 2 / STEP; i++) { tick(r, 0, 0); park(); } const d0 = A.depthAt(0, 0);
+  for (let i = 0; i < 3 / STEP; i++) { tick(r, 3.5 * k, 3.5 * k); park(); } const d1 = A.depthAt(0, 0), out = A.depthAt(0, 30);
+  ok(d0 > 0.4 && d1 > 0.25 && out < 0.1, `puddles: the water lies in its dish and stays there at full tilt (${d0.toFixed(2)} mm level, ${d1.toFixed(2)} tilted, ${out.toFixed(2)} downhill of it)`);
+  ok(r.board.grip(0, 0) < 0.75 && r.board.grip(0, -40) === 1 && Math.abs(r.board.heightAt(0, 0, r.ball)) < 1e-9, 'puddles: in one the tilt bites less; beside it the wood is dry; the ball feels no dip');
+  { const w = makeRun({ ...lv, weather: 'rain' }), W = w.board.water; start(w); for (let i = 0; i < 12 / STEP; i++) { tick(w, 0, 0); w.ball.p.x = 25; w.ball.p.z = -60; w.ball.v.x = w.ball.v.z = 0; } const damp = W.tdata[(Math.floor(W.NZ * 0.8) * W.NX + 8) * 4 + 1];
+    ok(W.depthAt(-20, 40) < 0.05 && W.depthAt(0, 0) > 0.4 && damp > 30 && w.board.grip(-20, 40) === 1, `puddles: rain darkens the bare wood and lays no sheet on it (${W.depthAt(-20, 40).toFixed(2)} mm beside the puddle, damp ${damp}/255); only the puddle stands`); }
+  const roll = (L) => { const q = makeRun(L); start(q); q.ball.p.x = 0; q.ball.p.z = -14; q.ball.v.z = 150; for (let i = 0; i < 0.12 / STEP; i++) tick(q, 0, -5 * k); return q.ball.v.z; }; const wet = roll(lv), dry = roll({ ...lv, puddles: undefined });
+  ok(wet > dry + 4, `puddles: braking hard across one, the ball keeps more of its speed than on dry wood (${wet.toFixed(0)} against ${dry.toFixed(0)} mm/s)`); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

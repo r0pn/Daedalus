@@ -9,7 +9,7 @@ function makeSheet(W, H) {
   const FL = new Float32Array(N), FR = new Float32Array(N), FU = new Float32Array(N), FD = new Float32Array(N);
   const tx = new Uint8Array(N * 4), tex = { needsUpdate: false }; /* the picture's small texture is made by the view from tx */ /* r depth, g damp, b/a flow speed x/z (Dec 25: the surface shader moves its ripples with the water) */
   tex.needsUpdate = true;
-  const O = { on: false, NX, NZ, N, D, B, tex, tdata: tx, X: (i) => X(i), Z: (j) => Z(j), gx: 0, gz: 0, rain: 0, vol: 0, spills: [], hold: .35 }; const HI = new Int16Array(N);
+  const O = { on: false, NX, NZ, N, D, B, M, tex, tdata: tx, X: (i) => X(i), Z: (j) => Z(j), gx: 0, gz: 0, rain: 0, vol: 0, spills: [], hold: .35 }; const HI = new Int16Array(N);
   const X = (i) => (i + .5) * cx - W / 2, Z = (j) => (j + .5) * cz - H / 2;
   // M: 0 water, 1 wall or hole (blocked), 3 a hole's rim (spills slowly)
   O.setup = (on, hAt, walls, holes, zones, opt = {}) => { O.on = on; D.fill(0); Wt.fill(0); FL.fill(0); FR.fill(0); FU.fill(0); FD.fill(0); tx.fill(0); for (let n = 0; n < N; n++) { tx[n * 4 + 2] = tx[n * 4 + 3] = 128; } tex.needsUpdate = true; if (!on) return;
@@ -39,8 +39,8 @@ function makeSheet(W, H) {
         const inn = FR[n - 1] + FL[n + 1] + FD[n - NX] + FU[n + NX]; let dd = D[n] + inn - (FL[n] + FR[n] + FU[n] + FD[n]);
         if (M[n] === 3) { if (O.hold <= 0) dd *= .998; else if (dd > O.hold) { const t = (dd - O.hold) * .22; /* robert Dec 29: 'water should actually fall in the hole like a drain and that reduces the volume in the maze': what stands above the lip now goes five times as fast (.04 before) */ dd -= t; if (t > .0006 && O.spills.length < 40) O.spills.push(X(i), Z(j), t, HI[n]); } } /* robert Dec 27: "water should do its stuff with surface tension at the edge of the hole, rounding up, and if pushed, should fall in hole lightly": a rim cell holds its water as a bulging lip (capillary length of water ~2.7 mm, so a film under ~half a mm never tips over a sharp edge); only what is pushed above that spills, a little at a time, and each spill is reported so the picture can drop it. hold = 0: the old slow leak */ D[n] = dd; }
       for (let j = 1, sz; j < NZ - 1; j++) { sz = gz * Z(j); for (let i = 1; i < NX - 1; i++) { const n = j * NX + i; E[n] = B[n] + D[n] - gx * X(i) - sz; } } }
-    let v = 0; for (let n = 0; n < N; n++) { if (M[n] === 1) continue; if (rainAdd) D[n] += rainAdd; D[n] = Math.max(0, D[n] - dt * 0.0006); /* a thin film evaporates */ v += D[n];
-      const wet = Math.min(1, D[n] / 0.25); Wt[n] = Math.max(wet, Wt[n] - dt / 25); }
+    let v = 0; for (let n = 0; n < N; n++) { if (M[n] === 1) continue; if (rainAdd && (!O.dampOnly || D[n] > 0.05)) D[n] += rainAdd; D[n] = Math.max(0, D[n] - dt * 0.0006); /* a thin film evaporates */ v += D[n];
+      const wet = Math.max(Math.min(1, D[n] / 0.25), O.dampOnly ? (O.rainK || 0) * 0.85 : 0); Wt[n] = Math.max(wet, Wt[n] - dt / 25); } /* dampOnly (robert Dec 29 night: 'run 2 should rain but not have all that water on the floor, just rain weting the dry floor then a few localized puddles'): on bare wood the rain darkens the floor and tops up the puddles; it no longer lays a sheet everywhere */
     O.vol = v;
     const vk = cx / h * 1.5; /* flux per substep -> mm/s, then x1.5 per byte step (about +-85 mm/s) */
     for (let n = 0; n < N; n++) { const q = n * 4; tx[q] = Math.min(255, 255 * Math.sqrt(D[n] / 8)); /* depth as a square root, 0-8 mm: it was linear to 2.3 mm, so water piled 5 mm deep in a corner was drawn as thick as a 2.3 mm sheet (robert Dec 29: 'currently it doesn't change its thickness') and a thin film had 24 steps; the view squares it back */ tx[q + 1] = Wt[n] * 255; let vx = 0, vz = 0;
@@ -55,9 +55,10 @@ function makeSheet(W, H) {
 // The engine's side. pool = { depth, rain? } from the level or the weather.
 export function makeWater(board, pool) {
   const O = makeSheet(board.W, board.H), L = board.loose;
-  const bed = L ? (x, z) => { const e = 0.4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; } /* the layer's own surface, smoothed 3x3 */ : () => 0;
-  O.setup(true, bed, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), board.holes, pool.depth > 0.5 ? [{ k: 'water', x: 0, z: 0, r: Math.hypot(board.W, board.H) }] : [], { dry: !!L && !(pool.depth > 0.5) });
-  if (pool.depth > 0.5) { for (let n = 0; n < O.N; n++) if (O.D[n] > 0) O.D[n] = pool.depth; } /* a poured sheet stands this deep everywhere to begin with */
+  const pud = (board.level.puddles || []).map(([x, z, r]) => ({ k: 'water', x, z: z * board.zs, r, R: 1.35 * r + 1 })), bed0 = L ? (x, z) => { const e = 0.4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; } /* the layer's own surface, smoothed 3x3 */ : () => 0;
+  const bed = pud.length ? (x, z) => { let h = bed0(x, z); for (const q of pud) { const d = Math.hypot(x - q.x, z - q.z) / q.R; if (d < 1) h -= 2.4 * (1 - d * d); } return h; } : bed0; /* a puddle the level asks for lies in a shallow dish (2.4 mm at its middle and a third wider than the water lying in it, so at full tilt the puddle slides to one side of its dish and stays; Mac on 2339: it ran out) so it stays put when the board tilts; too shallow for the ball to feel as a slope, so the wood stays flat to it */
+  O.setup(true, bed, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), board.holes, pool.depth > 0.5 ? [{ k: 'water', x: 0, z: 0, r: Math.hypot(board.W, board.H) }] : pud, { dry: !(pool.depth > 0.5) }); O.dampOnly = !L && !(pool.depth > 0.5);
+  if (pool.depth > 0.5) { for (let n = 0; n < O.N; n++) if (O.D[n] > 0) O.D[n] = pool.depth; } else if (pud.length) { O.D.fill(0); for (let j = 0; j < O.NZ; j++) for (let i = 0; i < O.NX; i++) { const x = O.X(i), z = O.Z(j); for (const q of pud) { const d = Math.hypot(x - q.x, z - q.z) / q.r; if (d < 1 && O.M[j * O.NX + i] !== 1) O.D[j * O.NX + i] = Math.max(O.D[j * O.NX + i], 2.4 * (q.r / q.R) ** 2 * (1 - d * d)); } } } /* water out to the radius the level asked for, level in its dish */ /* a poured sheet stands this deep everywhere to begin with */
   O.capK = L ? 0.09 : 0.26; const rain = pool.rain ? (L ? 2.2 : 1) * pool.rain / 1.2 : 0; O.rain = 0; O.rainK = 0; O.raining = rain > 0; O.drained = 0; /* on a layer the rain mostly soaks in: less stands, fed faster */
   O.rebed = ((f) => () => f(bed))(O.rebed);
   O.depthAt = (x, z) => O.depth(x, z);
