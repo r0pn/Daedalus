@@ -2,7 +2,7 @@
 // smoothly", "just areas that are more rolled by many balls ... visible after several runs ... a slow easter egg").
 // Nothing here changes how the ball rolls: the rules never read it, so a worn board is not a faster board.
 //   lean   how long balls have leaned on each hole's edge, per hole, in AS sectors round it, 0..1
-//   paint  how much the ball has rubbed the painted line and numbers off, per millimetre of floor, 0..1 (about 15 passes on one spot)
+//   paint  how much the ball has rubbed the painted line and numbers off, per millimetre of floor, 0..1 (about 20 passes on one spot)
 //   runs   how many runs have crossed each 2 mm cell of the floor. One run counts once per cell however long it dwells,
 //          so a single line never shows: only where the lines of many runs lie on each other does the count rise.
 // The picture is view/ageView.js. The page owns it (it outlives a try and a run).
@@ -20,7 +20,7 @@ export function makeAge(board) {
     roll(x, z) { const n = lx === null ? 1 : Math.max(1, Math.ceil(Math.hypot(x - lx, z - lz) / (CELL * 0.6))), x0 = lx === null ? x : lx, z0 = lx === null ? z : lz;
       if (n < 30) for (let s = 1; s <= n; s++) { const c = cell(x0 + (x - x0) * s / n, z0 + (z - z0) * s / n); if (c >= 0) A.seen[c] = 1; }
       if (lx !== null && n < 30) { const m = Math.max(1, Math.ceil(Math.hypot(x - lx, z - lz))); for (let s = 1; s <= m; s++) { const px = x0 + (x - x0) * s / m, pz = z0 + (z - z0) * s / m, i = Math.floor((px / W + 0.5) * AW), j = Math.floor((pz / H + 0.5) * AH); if (i < 1 || j < 1 || i >= AW - 1 || j >= AH - 1) continue;
-        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = (j + b) * AW + i + a; A.paint[q] = Math.min(1, A.paint[q] + 0.065 * A.paintK * (a || b ? (a && b ? 0.2 : 0.45) : 1)); } } A.rev++; } /* the track the ball rubs is narrow: about a millimetre, a little on each side */
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = (j + b) * AW + i + a; A.paint[q] = Math.min(1, A.paint[q] + 0.022 * A.paintK * (a || b ? (a && b ? 0.2 : 0.45) : 1)); } } A.rev++; } /* the track the ball rubs is narrow: about a millimetre, a little on each side */
       lx = x; lz = z; },
     lift() { lx = null; }, // the ball left the floor (a fall, a new try)
     // the run is over: every cell it crossed has seen one more run (k: the sandbox may count one run as several)
