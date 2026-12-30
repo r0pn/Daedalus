@@ -23,7 +23,7 @@ export function paintIce(board) {
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i / PK, z = j / PK, u = (x + z) * .707, v = (z - x) * .707;
     const wx = x + 9 * vn(x * .05 + 3, z * .05), wz = z + 9 * vn(x * .05, z * .05 + 7);
     const cloud = sm(.42, .78, vn(wx * .028 + 5, wz * .028) * .55 + vn(wx * .07 + 9, wz * .07) * .3 + vn(x * .2, z * .2 + 2) * .15);
-    const streak = sm(.15, .95, .5 + .5 * Math.sin(v * .2 + 5 * vn(x * .022 + 1, z * .022) + 2 * vn(u * .01, 3))) * sm(.3, .7, vn(u * .016 + 4, v * .05 + 2)) * (.7 + .3 * vn(u * .04, v * .4 + 8)); /* long pale bands slantwise: wind-packed frost */
+    const streak = sm(.05, 1., .5 + .5 * Math.sin(v * .2 + 5 * vn(x * .022 + 1, z * .022) + 2 * vn(u * .01, 3))) * sm(.2, .8, vn(u * .016 + 4, v * .05 + 2)) * (.7 + .3 * vn(u * .04, v * .4 + 8)); /* long pale bands slantwise: wind-packed frost */
     tone[j * w + i] = .3 + .1 * cloud + .5 * streak + .06 * (vn(x * .35, z * .35) - .5); }
 
   // 2. cracks: grown, then drawn as a sharp line (lin), a soft bruise (bru) and a shadow lying below (shd)

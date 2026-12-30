@@ -39,10 +39,10 @@ export function makeIceView(group, board, renderer) {
           float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); /* each point looks in at slightly other depths, so ten slices read as one curtain, not ten stripes */ for (int i = 1; i <= 10; i++) { float d = (float(i) - 1. + jit) / 10.; vec2 q = p - par * d; vec4 s = texture2D(uIceP, q / WH + .5, d * 1.6); inner += s.r * (1. - d * .8) * .6; ghost = max(ghost, s.r * (1. - d * .8));
             if (i == 3 || i == 6 || i == 9) bubs = max(bubs, texture2D(uIceP, (q + vec2(23.7, 11.3) * float(i)) / WH + .5).b * (1.15 - d * .7)); } /* bubbles: three depths, each from another part of the picture */
           inner = clamp(inner * .45, 0., 1.); float frost = pt.g, pale = frost;
-          vec3 col = mix(vec3(.05, .088, .14), vec3(.1, .17, .26), inner); /* the ice itself: an even translucent steel blue you look into (Mac on 2059: black-blue against white frost read as camouflage) */
-          col = mix(col, vec3(.3, .42, .56), ghost * .6); /* each break again and again deeper down: a pale curtain standing in the ice */
+          vec3 col = mix(vec3(.058, .082, .112), vec3(.11, .16, .215), inner); /* greyer: steel, not navy (Mac on 2116: 'navy-and-white camouflage') */ /* the ice itself: an even translucent steel blue you look into (Mac on 2059: black-blue against white frost read as camouflage) */
+          col = mix(col, vec3(.3, .39, .49), ghost * .6); /* each break again and again deeper down: a pale curtain standing in the ice */
           col = mix(col, vec3(.42, .55, .68), smoothstep(.25, .6, bubs) * .5); col = mix(col, vec3(.85, .92, .98), smoothstep(.75, 1., bubs) * .8);
-          col = mix(col, vec3(.45, .53, .62), smoothstep(.3, .95, frost) * .8); /* frost lies ON the ice: it covers the depth below it */
+          col = mix(col, vec3(.4, .46, .53), smoothstep(.25, 1., frost) * .66); /* frost lies ON the ice: it covers the depth below it */
           col = mix(col, vec3(.8, .86, .92), pt.r * .92); /* the break at the surface: crisp and white */
           vec3 snowC = mix(vec3(.3, .4, .58), vec3(.9, .915, .94), pq.b); float bk = pt.a, dust = 0., al = .97, rough = mix(.03, .6, smoothstep(.3, .95, frost)) + .2 * pt.r;
           { vec2 mb = vec2(sin(p.x * .21 + 1.7 * sin(p.y * .13 + 1.)), sin(p.y * .17 + 1.9 * sin(p.x * .11 + 2.))) * .028; /* Mac on 2059 and 2108: a checker of 3-4 point squares over all frost. It was this: ripples made from lattice noise (0.6 mm cells) bent the wide frost glare cell by cell. Fine waves instead drew a herringbone. Only the slow swell of the sheet is left; the fine imperfection is carried by the frost's roughness */ /* the surface is not flat glass: it froze in slow swells and fine ripples */
