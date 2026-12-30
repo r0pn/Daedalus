@@ -78,9 +78,9 @@ const CB = {
   pickLevel(r, i) { play(r, i); }, play() { const [r, i] = nextBoard(); play(r, i); },
   set(k, v) { save.setting(k, v); apply(); if (k === 'saver') gov.reset(); if (k === 'control' && v === 'tilt') askTilt(); }, wipe() { save.wipe(); },
   resume() { paused = false; sound.pause(false); scr.show(null); last = performance.now(); },
-  restart() { this.resume(); fresh(); start(run); },
+  restart() { this.resume(); armed = false; fresh(); start(run); },
   quit(to) { paused = false; sound.pause(false); mode = 'menu'; fresh(); this.go(to); },
-  again() { scr.show(null); fresh(); start(run); },
+  again() { scr.show(null); armed = false; fresh(); start(run); },
   next() { if (at + 1 < RUNS[rn].length) play(rn, at + 1); else if (save.runDone(RUNS, rn)) runEnd(); else this.quit('levels'); },
 };
 const scr = makeScreens(CB);
@@ -97,7 +97,7 @@ async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r 
   if (!same) await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); /* paint the loading card before the board build holds the page (Mac 1430: never seen) */
   const t0 = performance.now(); await load(r, i); if (!same) await new Promise((ok) => setTimeout(ok, Math.max(0, 900 - (performance.now() - t0)))); /* the card stays long enough to read its name */
   if (i === 0) { await new Promise((ok) => scr.card1('RUN ' + r, runName(r), ok)); scr.show(null); await new Promise((ok) => setTimeout(ok, 170)); } /* the clock starts once the card has faded (Mac 0032) */ /* a run opens like a chapter (Hana, accepted by Kenji) */
-  fresh(); save.played(r, i); mode = 'play'; swoop = 1; paused = false; $('chip').textContent = boardName(r, i); scr.show(null); start(run); last = performance.now(); }
+  fresh(); save.played(r, i); mode = 'play'; swoop = 1; armed = true; paused = false; $('chip').textContent = boardName(r, i); scr.show(null); last = performance.now(); } /* the clock starts when the swoop lands (Mac menu-1130: it ran 0.7 s during the swoop) */
 const askTilt = async () => { if (set.control === 'drag') return; const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; };
 $('allow').onclick = askTilt; $('s-title').addEventListener('click', () => { if (!asked) { asked = true; sound.unlock(); askTilt(); } }); addEventListener('click', () => sound.unlock(), { capture: true }); /* sound may only start from a tap: any tap on any screen */ $('pz').onclick = () => { if (mode !== 'play' || paused || run.state !== 'play') return; paused = true; sound.pause(true); CB.go('pause'); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) keepBall(); if (document.hidden && mode === 'play' && !paused && run && run.state === 'play') $('pz').onclick(); });
@@ -129,7 +129,8 @@ function step(dt) {
 let swoop = 0, drift = 0; const lean = [0, 0], EK = { a: 0.32, b: 0.34, y: 45, ahead: 0.55, inward: 0.35, period: 150, fov: 52, sway: 6 }, EYE = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 46 };
 // the menu's eye: close over the maze, going round an oval once every EK.period seconds, looking ahead and a little inward
 // (robert Dec 30: 'camera close turning over the maze in a oval shape infinite loop, very slow fly over'); the tilt sways it for depth
-function eyeFor(dt) { drift += dt; if (mode === 'play') { swoop = Math.max(0, swoop - dt / 0.9); if (!swoop) return null; } const W = stage.W, H = stage.H, k = mode === 'play' ? swoop * swoop * (3 - 2 * swoop) : 1;
+let armed = false;
+function eyeFor(dt) { drift += dt; if (mode === 'play') { swoop = Math.max(0, swoop - dt / 0.9); if (!swoop) { if (armed) { armed = false; start(run); } return null; } } const W = stage.W, H = stage.H, k = mode === 'play' ? swoop * swoop * (3 - 2 * swoop) : 1;
   const th = drift * 2 * Math.PI / EK.period, ta = th + EK.ahead, ox = (t) => Math.cos(t) * W * EK.a, oz = (t) => Math.sin(t) * H * EK.b;
   EYE.k = k; EYE.pos[0] = ox(th) + lean[0] * EK.sway; EYE.pos[1] = EK.y + Math.sin(drift * 0.21) * 1.5; EYE.pos[2] = oz(th) + lean[1] * EK.sway;
   EYE.look[0] = ox(ta) * (1 - EK.inward); EYE.look[1] = 0; EYE.look[2] = oz(ta) * (1 - EK.inward); EYE.fov = EK.fov; return EYE; }
