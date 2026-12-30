@@ -7,6 +7,6 @@ robert: upright phone, heights, bobsleigh and rollercoaster, a heavy ball, free 
 - view.js (grey picture), cam.js (eye bolted to the track, goes up the wall with the ball and rolls the horizon), gpage.html/js (page; thumbs or tilt behind a switch; arrows + space; R).
 - api.js: for the level generator: report(spec), ride(track, bot), selfCross(track), BOTS (author, nobody, outside, brakes). No drawing, runs in node.
 - Checks: test.mjs (bots: nobody, author, leans only, brakes only, outside line), live.cjs (real time + real keys), frame.cjs (ball stays inside the screen, horizon rolls), shot.cjs (stills). Build: bash build.sh -> dist/gravity-MMDD-HHMM.html.
-- Address: ?bot ?bot=none ?auto ?manual ?mode=thumbs|tilt.
+- Address: ?track=1..23 (the generator's run 4, gen4.js = a copy of engine/levelgen/out/run-4.js) or ?track=h1 (hand-made), ?bot ?bot=none ?auto ?manual ?mode=thumbs|tilt. Checks take TRACK=n in the environment.
 - Found: a bend that starts at once swings the ball to about twice its steady climb, so bends ease in over 700 mm; steady climb = atan(v2 / (R g 5/7)).
 - Found on the second shape: riding the wall round the outside is about as fast as the low inside line (15.0 against 15.5 s), both about 3 s quicker than touching nothing (18.2 s, over the top once in sector 3).

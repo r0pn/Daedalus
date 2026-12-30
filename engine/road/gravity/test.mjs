@@ -17,4 +17,6 @@ for (const id of Object.keys(TRACKS)) { const tr = buildTrack(TRACKS[id]), S = t
   if (T.author.t > T.nobody.t * 0.9) { console.log('  FAIL: leaning well must be at least a tenth faster than touching nothing'); fail++; }
   if (T.author.top < 4500) { console.log('  FAIL: the author must top 4.5 m/s (robert: it could be faster)'); fail++; }
   console.log(`  the line is worth ${(T['outside line'].t - T.author.t).toFixed(2)} s (inside against outside), braking instead of leaning costs ${(T['brakes, never leans'].t - T.author.t).toFixed(2)} s`); }
+// the generator's 23 tracks, as the page loads them: each builds, does not come too close to itself, and the author finishes clean at the medal time the data states
+{ const { GEN4 } = await import('./gen4.js'), { report } = await import('./api.js'); let tops = 0; for (const g of GEN4) { const r = report(g.spec); tops = Math.max(tops, r.author.top); if (r.selfCross || !r.author.finished || r.author.offs || Math.abs(r.author.time - g.medals.author) > 0.02) { console.log(`  FAIL: generated track ${g.id}: selfCross ${r.selfCross}, author ${r.author.time.toFixed(2)} s (data says ${g.medals.author}), offs ${r.author.offs}`); fail++; } } console.log(`generated run 4: ${GEN4.length} tracks checked, fastest author top speed ${(tops / 1000).toFixed(2)} m/s`); }
 if (fail) { console.log('FAILED'); process.exit(1); }
