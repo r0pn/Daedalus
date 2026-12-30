@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Daedalus gravity run (test)</title>
-<style>
+<style>/*THEME*/
+
 html,body{margin:0;height:100%;background:#c3c8cf;overflow:hidden;font:600 14px/1.2 -apple-system,system-ui,sans-serif;color:#111;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 #view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #build{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;font:500 11px ui-monospace,Menlo,monospace;color:#222;background:#fffc;padding:2px 6px;border-radius:4px;z-index:9}
@@ -14,9 +15,9 @@ html,body{margin:0;height:100%;background:#c3c8cf;overflow:hidden;font:600 14px/
 .hint{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 64px);width:38%;text-align:center;font:700 12px -apple-system,system-ui,sans-serif;color:#111a;pointer-events:none;z-index:4;transition:opacity .3s}.hint.on{color:#111;background:#ffd166;padding:5px 0;border-radius:6px}#hl{left:4%}#hr{right:4%}
 #lean{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);width:124px;height:14px;margin-left:-62px;background:#111;border-radius:7px;z-index:5}#lean:before{content:'';position:absolute;left:61px;top:2px;width:2px;height:10px;background:#777}#dot{position:absolute;left:56px;top:1px;width:12px;height:12px;border-radius:6px;background:#ffd166}
 #start,#card{position:fixed;inset:0;background:#e9dccbe8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:7;text-align:center;padding:24px}
-#card{display:flex;opacity:0;pointer-events:none;transition:opacity .16s;background:rgba(18,12,7,.78);color:#F1EAD9;gap:10px;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}#card.show{opacity:1;pointer-events:auto}
-#clabel{font-size:11px;font-weight:600;letter-spacing:.18em;color:#C8924A}#ctime{font-size:60px;font-weight:300;line-height:1}#cunit{font-size:20px;margin-left:4px}#cmedal{font-size:20px;font-weight:400}#cnext{font-size:14px;color:#F1EAD9;min-height:17px}#cbest{font-size:12px;color:#B3A794}
-#cbtns{display:flex;gap:12px;margin-top:14px}#cbtns button{height:44px;min-width:120px;padding:0 22px;background:transparent;border:1px solid #B3A794;border-radius:0;color:#F1EAD9;font:400 16px -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif}#cbtns button.main{background:#C8924A;border-color:#C8924A;color:#1A120A;font-weight:600}
+#card{display:flex;opacity:0;pointer-events:none;transition:opacity .16s;background:rgba(18,12,7,.78);color:var(--ink);gap:10px;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums}#card.show{opacity:1;pointer-events:auto}
+#clabel{font-size:11px;font-weight:600;letter-spacing:.18em;color:#C8924A}#ctime{font-size:60px;font-weight:300;line-height:1}#cunit{font-size:20px;margin-left:4px}#cmedal{font-size:20px;font-weight:400}#cnext{font-size:14px;color:var(--ink);min-height:17px}#cbest{font-size:12px;color:#B3A794}
+#cbtns{display:flex;gap:12px;margin-top:14px}#cbtns button{height:44px;min-width:120px;padding:0 22px;background:transparent;border:1px solid #B3A794;border-radius:0;color:var(--ink);font:400 16px -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif}#cbtns button.main{background:#C8924A;border-color:#C8924A;color:#1A120A;font-weight:600}
 h1{font:900 28px -apple-system,system-ui,sans-serif;margin:0;font-style:italic}p{margin:0;max-width:300px;font-weight:500}
 button.big{border:0;background:#111;color:#fff;font:800 18px -apple-system,system-ui,sans-serif;padding:14px 26px;border-radius:10px}#card button.big{background:#ffd166;color:#111}
 .pick{display:flex;gap:8px}.pick button{border:2px solid #111;background:transparent;color:#111;font:700 13px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:8px}.pick button.on{background:#111;color:#fff}
@@ -24,7 +25,7 @@ button.big{border:0;background:#111;color:#fff;font:800 18px -apple-system,syste
 #status{font:500 11px ui-monospace,Menlo,monospace;color:#333;min-height:14px;max-width:300px}
 .gmenu{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;border:2px solid #111;background:#fffc;color:#111;font:800 13px -apple-system,system-ui,sans-serif;padding:10px 14px;border-radius:8px}
 /* in the game (?from=game, road/gravity/ingame.js): the game's own look, Kenji's spec (groove/bible/ui-spec-kojima-1230.md) */
-body.ingame{--ink:#F1EAD9;--dim:#B3A794;--acc:#C8924A;--dark:#1A120A;--band:rgba(18,12,7,.78);font:400 14px/1.4 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+body.ingame{font:400 14px/1.4 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
 body.ingame #slab,body.ingame #retry,body.ingame #mode,body.ingame #speed,body.ingame #high,body.ingame .hint,body.ingame #lean,body.ingame #card,body.ingame #start{display:none!important}
 body.ingame #build{background:none;color:var(--dim);font:10px/1 -apple-system,sans-serif;padding:0;right:10px}
 body.ingame #call{font:600 20px -apple-system,sans-serif;font-style:normal;letter-spacing:.22em;text-shadow:none;color:var(--ink)}
@@ -46,7 +47,7 @@ body.ingame #delta{font:400 16px -apple-system,sans-serif;transform:none;left:au
 .gbtn{all:unset;cursor:pointer;box-sizing:border-box;height:44px;line-height:42px;text-align:center;border:1px solid var(--dim);color:var(--ink)}.gbtn.main{background:var(--acc);border-color:var(--acc);color:var(--dark);font-weight:600}
 .glink{all:unset;cursor:pointer;height:44px;line-height:44px;color:var(--dim)}
 
-#pre,#gfade{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#F1EAD9}
+#pre,#gfade{position:fixed;inset:0;background:#000;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:var(--ink)}
 #pre h2,#gfade h2{margin:0;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-style:normal}#pre .lline,#gfade .lline{width:160px;height:2px;margin-top:16px;background:rgba(179,167,148,.4);overflow:hidden}#pre .lline i,#gfade .lline i{display:block;height:100%;width:20%;background:#C8924A;animation:pfill 2.4s ease-out forwards}@keyframes pfill{to{width:100%}}
 </style></head><body><script>(function(){var n='';try{n=sessionStorage.getItem('daedalus-next');}catch(e){}if(!(/[?&]from=game/.test(location.search)))return;try{sessionStorage.removeItem('daedalus-next');}catch(e){}var d=document.createElement('div');d.id='pre';var h=document.createElement('h2');h.textContent=n||'';d.appendChild(h);var l=document.createElement('div');l.className='lline';l.appendChild(document.createElement('i'));d.appendChild(l);document.body.appendChild(d);})();</script>
 <div id="view"></div><div id="build">/*BUILD*/</div>

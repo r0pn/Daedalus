@@ -1,4 +1,4 @@
-// The game's screens as plain page elements over the board: title, runs, levels, records, settings, credits, loading,
+// The game's screens as plain page elements over the board: title, runs (shown as 'Load level'), levels, records, settings, loading,
 // and over play: the pause button, the pause menu, the result card and the end-of-run card. Only drawing and taps here:
 // what a tap does is the page's callback (pages/game.js). Every screen is built from the save and the run lists it is given.
 import { MEDALS } from './save.js';
@@ -11,22 +11,22 @@ export const medalDot = (m) => { const d = h('i', 'md m' + (m || 0)); d.title = 
 
 export function makeScreens(cb) {
   const ui = $('ui'); let cur = null;
-  const scr = {}; for (const n of ['title', 'runs', 'levels', 'records', 'settings', 'credits', 'loading', 'card1', 'pause', 'result', 'runend']) { const e = h('section', 'scr ' + n); e.id = 's-' + n; ui.appendChild(e); scr[n] = e; }
+  const scr = {}; for (const n of ['title', 'runs', 'levels', 'records', 'settings', 'loading', 'card1', 'pause', 'result', 'runend']) { const e = h('section', 'scr ' + n); e.id = 's-' + n; ui.appendChild(e); scr[n] = e; }
   const show = (n) => { for (const k in scr) scr[k].classList.toggle('on', k === n); cur = n; document.body.dataset.screen = n || 'play'; };
   const back = (to) => btn('back', 'Back', () => cb.go(to));
-  const head = (e, title, to) => { const r = h('header'); r.appendChild(back(to)); r.appendChild(h('h2', '', title)); e.appendChild(r); };
+  const head = (e, title, to) => { const r = h('header'); r.appendChild(h('h2', '', title)); e.appendChild(r); e.appendChild(back(to)); }; /* Back sits bottom right on every page (robert Dec 30) */
 
   const S = { get cur() { return cur; }, show };
 
-  // ---- title: the wordmark over a board the bot keeps rolling, the next board to play, and the other screens
+  // ---- title: the wordmark over the maze fly-over, the next board to play, and the other screens
   S.title = (next) => { const e = scr.title; e.innerHTML = ''; const w = h('div', 'tilt');
     const top = h('div', 'mark'); top.appendChild(h('h1', '', 'DAEDALUS')); w.appendChild(top);
     const m = h('nav', 'menu'); const play = btn('mi cur', next.label, () => cb.play()); play.appendChild(h('small', '', next.sub)); m.appendChild(play);
-    for (const [t, n] of [['Runs', 'runs'], ['Records', 'records'], ['Settings', 'settings'], ['Credits', 'credits']]) m.appendChild(btn('mi', t, () => cb.go(n)));
-    w.appendChild(m); e.appendChild(w); e.appendChild(h('p', 'tip', next.tip || '')); show('title'); };
+    for (const [t, n] of [['Load level', 'runs'], ['Records', 'records'], ['Settings', 'settings']]) m.appendChild(btn('mi', t, () => cb.go(n)));
+    w.appendChild(m); e.appendChild(w); e.appendChild(h('p', 'tip', next.tip || '')); e.appendChild(h('p', 'by', 'game by pittl')); show('title'); };
 
   // ---- runs: one card per run, with what it is, how far you are and its medals
-  S.runs = (cards) => { const e = scr.runs; e.innerHTML = ''; head(e, 'Runs', 'title'); const list = h('div', 'list');
+  S.runs = (cards) => { const e = scr.runs; e.innerHTML = ''; head(e, 'Load level', 'title'); const list = h('div', 'list');
     for (const c of cards) { const k = h('div', 'run' + (c.open ? '' : ' shut')); const n = h('div', 'rn', c.n); k.appendChild(n);
       const b = h('div', 'rb'); b.appendChild(h('b', '', c.name)); b.appendChild(h('span', '', c.about));
       const p = h('div', 'bar'); const f = h('i'); f.style.width = Math.round(100 * c.done / (c.count || 1)) + '%'; p.appendChild(f); b.appendChild(p);
@@ -59,18 +59,13 @@ export function makeScreens(cb) {
       i.addEventListener('input', () => { o.textContent = fmt(+i.value); cb.set(k, +i.value); }); w.appendChild(i); w.appendChild(o); r.appendChild(w); box.appendChild(r); };
     const yes = (label, k) => pick(label, k, [[true, 'On'], [false, 'Off']]);
     group('Controls'); pick('Steer with', 'control', [['tilt', 'Tilt'], ['drag', 'Finger']]);
-    slide('Tilt to reach full lean', 'sens', 20, 50, 1, (v) => v + '°'); box.appendChild(h('p', 'hint', 'Smaller = a lighter touch. The phone flat is a level board.'));
+    slide('Tilt for full lean', 'sens', 20, 50, 1, (v) => v + '°');
     group('Sound and feel'); slide('Volume', 'sound', 0, 1, 0.05, (v) => Math.round(v * 100) + '%'); yes('Vibration (iPhone app)', 'haptics');
     group('Play'); yes('Speed (mm/s)', 'clock'); pick('Ghost', 'ghost', [['off', 'Off'], ['bot', 'Author bot']]);
     pick('Frame rate', 'saver', [[false, 'Smooth'], [true, 'Battery saver']]);
-    group('Testing'); yes('Open every board', 'openAll');
+    if (set.openAll || /[?&]dev\b/.test(location.search)) { group('Testing'); yes('Open every board', 'openAll'); } /* a tester's switch: shown with ?dev, or while it is on so it can be turned off */
     const dz = h('div', 'danger'); dz.appendChild(btn('mid', 'Reset records and progress', () => { if (dz.dataset.sure) { cb.wipe(); dz.dataset.sure = ''; S.settings(set, from, info); } else { dz.dataset.sure = 1; dz.firstChild.textContent = 'Tap again to erase every best time'; } })); box.appendChild(dz);
     box.appendChild(h('p', 'hint', info)); e.appendChild(box); show('settings'); };
-
-  // ---- credits: a slow roll, any tap goes back
-  S.credits = (lines) => { const e = scr.credits; e.innerHTML = ''; const roll = h('div', 'roll');
-    for (const l of lines) { if (!l) { roll.appendChild(h('div', 'gap')); continue; } const [k, v] = l.split('|'); const d = h('div', v != null ? 'cr' : 'ct'); if (v != null) { d.appendChild(h('small', '', k)); d.appendChild(h('b', '', v)); } else d.textContent = k; roll.appendChild(d); }
-    e.appendChild(roll); e.appendChild(back('title')); e.onclick = () => cb.go('title'); show('credits'); roll.style.animation = 'none'; void roll.offsetHeight; roll.style.animation = ''; };
 
   // ---- loading: the next board's name and targets while it is built
   S.loading = (a) => { const e = scr.loading; e.innerHTML = ''; e.appendChild(h('h2', '', a.name)); const l = h('div', 'lline'); l.appendChild(h('i')); e.appendChild(l); show('loading'); };

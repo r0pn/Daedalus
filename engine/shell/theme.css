@@ -1,0 +1,3 @@
+/* The game's one palette, type and menu scale (Kenji's spec Dec 30, robert's first-release notes Dec 30: warm white, menus 30% smaller,
+   more room on the left). Inlined at build into pages/game.html and road/gravity/gpage.html (the rally dressed in the game): change it here only. */
+:root{--ink:#ECDCC0;--dim:#B3A794;--off:#7A705F;--acc:#C8924A;--dark:#1A120A;--band:rgba(18,12,7,.78);--ui:-apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;--ms:.7;--tap:44px;--gut:40px}

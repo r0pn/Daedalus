@@ -1,5 +1,5 @@
 // The game with its screens: title over a board the author bot keeps rolling, runs, boards, loading, play with pause,
-// result, end of run, records, settings and credits. The boards are the generator's runs 1 to 3 (bare wood for now);
+// result, end of run, records and settings. The boards are the generator's runs 1 to 3 (bare wood for now);
 // run 4 (rally) shows shut until its gravity track exists. Screens live in shell/screens.js, the save in shell/save.js.
 // Address: ?run=N&level=N (go straight to that board), ?all (every board open), ?manual (tests step it), ?screen=name.
 import * as THREE from 'three';
@@ -22,6 +22,7 @@ import { makeSave, MEDALS } from '../shell/save.js';
 import { makeScreens } from '../shell/screens.js';
 import { makePilot } from '../shell/pilot.js';
 import { LINES } from '../shell/lines.js';
+import { makeMenuBoard } from '../shell/menuBoard.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3.filter((b) => b.floor !== 'ice').map((b) => ({ ...b, name: String(b.name || '').replace(/ \(stand-in\)$/, '') })) /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
 const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball shrinks at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
@@ -42,10 +43,12 @@ const shareUnder = (t, r = rn, i = at) => { const c = info(r, i).crowd && info(r
 const topOf = (t, r, i) => { const s = shareUnder(t, r, i); return s === null ? '' : 'top ' + Math.max(1, Math.round(s * 100)) + '%'; };
 
 // ---- the board under the screens
-async function load(r, i, look) { const B = look ? Object.assign({}, RUNS[r][i], look) : RUNS[r][i], key = B.id + (look ? '@menu' : ''); rn = r; at = i; if (loaded === key && run) { fresh(); return; }
+async function load(r, i) { rn = r; at = i; return build(RUNS[r][i], false); }
+const loadMenu = () => build(MENU, true); /* the title's own board (shell/menuBoard.js), never a played one */
+async function build(B, look) { const key = look ? 'menu' : B.id; if (loaded === key && run) { fresh(); return; }
   busy = true; const B2 = fairWeather(B); const bad = checkLevel(B2); if (bad.length) throw new Error(B.id + ': ' + bad.join('; '));
   if (view) view.clear(); run = makeRun(B2, stage.resize(!look && !!(B2.cover || B2.water || B2.floor === 'ice' || !!(WEATHER[B2.weather] && WEATHER[B2.weather].rain)))); const lf = look ? menuLife : life; lf.coat.fill(0); lf.frost = 0; lf.ice = 0; lf.stamps.length = lf.sheds.length = 0; run.life = lf; /* the title's ball is not the player's ball: nothing it meets marks the saved ball */
-  stage.lens.mode = 'a'; stage.lens.k = look ? 0 : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* robert Dec 29: 'just stick to A' (as the play page) */ await stage.setWeather(B2.weather, B2.sun); view = await makeBoardView(stage.scene, run.board); ghostLine(); bot = makeBot(run.board);
+  stage.lens.mode = 'a'; stage.lens.k = look ? 0 : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* robert Dec 29: 'just stick to A' (as the play page) */ await stage.setWeather(B2.weather, B2.sun); view = await makeBoardView(stage.scene, run.board); view.showBall(!look); if (!look) ghostLine(); bot = makeBot(run.board);
   for (let k = 0; k < 2; k++) { view.sync(run); stage.frame(run.up); } loaded = key; endT = 0; top = 0; busy = false; }
 function fresh() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); if (bot) bot.reset(); endT = 0; top = 0; }
 
@@ -59,7 +62,6 @@ function ghostAt(t) { if (mode !== 'play' || set.ghost !== 'bot' || !gT.length |
 function nextBoard() { let { run: r, at: i } = save.last; if (!RUNS[r]) { r = 1; i = 0; } if (save.best(RUNS[r][i].id) && i + 1 < RUNS[r].length && save.isOpen(RUNS, r, i + 1)) i++; else if (save.best(RUNS[r][i].id) && i + 1 === RUNS[r].length && RUNS[r + 1] && save.isOpen(RUNS, r + 1, 0)) { r++; i = 0; } return [r, i]; }
 function titleInfo() { const [r, i] = nextBoard(), any = Object.keys(RUNS).some((k) => RUNS[k].some((b) => save.level(b.id))); return { label: any ? 'Continue' : 'New game', sub: `Run ${r} · ${boardName(r, i)}`, tip: tilt.src === 'phone' ? '' : 'Tilt the phone. Tap once if the board stays still.' }; }
 
-const credits = ['DAEDALUS', '', 'Created and directed by|r0berto', 'Code, boards, look and sound|Claude (Anthropic)', 'Studio reviews|the Daedalus studio', '', 'Sound|made live while you play, no recordings', '3D engine|three.js, by the three.js authors (MIT License)', 'Built with|esbuild', 'Played and tested on|iPhone 17 Pro', '', '', 'Thank you for playing', '', '', ''];
 
 // ---- screens and what their taps do
 const CB = {
@@ -68,7 +70,6 @@ const CB = {
     else if (n === 'levels') scr.levels(rn, runName(rn), RUNS[rn].map((b, i) => ({ open: save.isOpen(RUNS, rn, i), medal: (save.level(b.id) || {}).medal, best: save.best(b.id), here: i === at })));
     else if (n === 'records') this.records(rn, 'Mine');
     else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.');
-    else if (n === 'credits') scr.credits(credits);
     else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`);
     else if (n === 'runend') runEnd(); },
   nextRun() { if (RUNS[rn + 1] && save.isOpen(RUNS, rn + 1, 0)) play(rn + 1, 0); else this.go('title'); }, /* a finished run leads into the next run's title card, not back to the menu (studio item 3) */
@@ -88,8 +89,8 @@ function runCards() { const c = [1, 2, 3, 4].map((n) => { const t = save.tally(R
 function runEnd() { const t = save.tally(RUNS, rn), nx = RUNS[rn + 1]; mode = 'menu'; scr.runend({ rn, name: runName(rn), total: t.total || t.sum, medals: t.medals, opens: nx ? `Run ${rn + 1} · ${runName(rn + 1)} is open` : '', opensRun: !!nx }); }
 
 // ---- the board as a menu background: the author bot rolls it, again and again
-const MENU_LOOK = { weather: 'dusk' }, SHOW = [1, 17]; /* the title's board: one with turns and holes (Wood 18), lit at dusk for the menu */
-async function menuMode() { mode = 'menu'; paused = false; at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; felt = false; if (busy) return; if (loaded !== RUNS[SHOW[0]][SHOW[1]].id + '@menu') { const keep = [rn, at]; await load(SHOW[0], SHOW[1], MENU_LOOK); [rn, at] = keep; } fresh(); start(run); at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; }
+const MENU = makeMenuBoard(); /* robert Dec 30: no ball behind the menu; a close, very slow oval fly-over of a dense maze at dusk */
+async function menuMode() { mode = 'menu'; paused = false; if (busy) return; if (loaded !== 'menu') await loadMenu(); fresh(); }
 async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r > TOP) { save.played(r, i); keepBall(); scr.loading({ name: boardName(r, i) }); try { sessionStorage.setItem('daedalus-next', boardName(r, i)); } catch (e) {} setTimeout(() => { location.href = 'run4.html?track=' + (i + 1) + '&from=game'; }, 170); return; } /* the same fade to black as between boards */ if (!asked) { asked = true; sound.unlock(); askTilt(); }
   const B = RUNS[r][i], M = B.medals, same = loaded === B.id;
   if (!same) scr.loading({ name: boardName(r, i) });
@@ -115,19 +116,9 @@ function frame(now) {
   if (set.saver && now - last < 29) return; if (GOV && gov.skip(now)) return;
   const dt = Math.min(0.1, (now - last) / 1000); last = now; step(dt); if (GOV) gov.drawn(now);
 }
-// the title's ball: the author's line replayed in its own time (no physics: the rules bot is not the author and falls in),
-// rolling about the right axis, sinking into the end hole, then again
-const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), ax = new THREE.Vector3(); let at0 = 0;
-function attract(dt) { const b = run.ball, end = gT.length ? gT[gT.length - 1][0] : 0; if (!end) return; at0 += dt; const t = Math.min(at0, end);
-  let i = 1; while (i < gT.length - 1 && gT[i][0] < t) i++; const A = gT[i - 1], B = gT[i], f = Math.max(0, Math.min(1, (t - A[0]) / ((B[0] - A[0]) || 1))), x = A[1] + (B[1] - A[1]) * f, z = A[2] + (B[2] - A[2]) * f;
-  const dx = x - b.p.x, dz = z - b.p.z, d = Math.hypot(dx, dz); if (d > 1e-4 && d < 20) { ax.set(dz / d, 0, -dx / d); qb.setFromAxisAngle(ax, d / b.r); qa.set(b.q[0], b.q[1], b.q[2], b.q[3]).premultiply(qb).normalize(); b.q[0] = qa.x; b.q[1] = qa.y; b.q[2] = qa.z; b.q[3] = qa.w; }
-  b.p.x = x; b.p.z = z; b.v.x = dx / Math.max(dt, 1e-3); b.v.z = dz / Math.max(dt, 1e-3); b.p.y = b.r - (at0 > end ? Math.min(2.2 * b.r, (at0 - end) * 40) : 0);
-  if (at0 > end + 1.6) { fresh(); at0 = end * 0.4; } } /* the loop starts part way down the line: the first part rolls under the menu text, out of sight (Mac 1430: no ball seen) */
 function step(dt) {
-  const [tx, tz] = tilt.read(), ui = document.documentElement.style; ui.setProperty('--tx', (-tx / TILT_MAX * 9).toFixed(1) + 'px'); ui.setProperty('--tz', (-tz / TILT_MAX * 7).toFixed(1) + 'px'); /* the menu leans a little against the tilt */
-  if (mode === 'menu') { if (!felt && tilt.src !== 'none' && Math.abs(tx) + Math.abs(tz) > 0.004) { felt = true; if (run.state !== 'play') { fresh(); start(run); } }
-    if (!felt) attract(dt); else { advance(run, dt, tx, tz); if (run.state !== 'play') { endT += dt; if (endT > (run.state === 'won' ? 1.4 : 0.9)) { fresh(); start(run); } } } }
-  else { sound.frame(run, BN.pilot ? (BN.ms.push(dt * 1000), BN.pilot.advance(dt)) : advance(run, dt, tx, tz), dt);
+  const [tx, tz] = tilt.read(), ui = document.documentElement.style; lean[0] += (tx / TILT_MAX - lean[0]) * Math.min(1, dt * 6); lean[1] += (tz / TILT_MAX - lean[1]) * Math.min(1, dt * 6); ui.setProperty('--tx', (-lean[0]).toFixed(3)); ui.setProperty('--tz', (-lean[1]).toFixed(3)); /* parallax: the menu layers and the eye move against the tilt, each by its depth (robert Dec 30: more) */
+  if (mode !== 'menu') { sound.frame(run, BN.pilot ? (BN.ms.push(dt * 1000), BN.pilot.advance(dt)) : advance(run, dt, tx, tz), dt);
     if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = run.t.toFixed(2) + (set.clock ? ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''); }
     if (BN.pilot && (run.state !== 'play' || run.t > 60)) { benchDone(); return; }
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.state === 'won') won(); else save.fell(L().id); keepBall(); }
@@ -135,15 +126,19 @@ function step(dt) {
   ghostAt(run.t); view.sync(run); stage.frame(run.up, eyeFor(dt));
 }
 // the menu's eye: low over the near end of the board, drifting slowly; a board that starts swoops down to the playing view
-let felt = false, swoop = 0, drift = 0; const EK = { y: 0.75, z: 0.55, lz: -0.08, fov: 50 }, EYE = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 46 };
-function eyeFor(dt) { drift += dt; if (mode === 'play') { swoop = Math.max(0, swoop - dt / 0.9); if (!swoop) return null; } const W = stage.W, H = stage.H, a = Math.sin(drift * 0.11) * 0.5, k = mode === 'play' ? swoop * swoop * (3 - 2 * swoop) : 1;
-  EYE.k = k; EYE.pos[0] = Math.sin(a) * W * 0.55; EYE.pos[1] = H * EK.y + Math.sin(drift * 0.07) * H * 0.03; EYE.pos[2] = H * EK.z; EYE.look[0] = Math.sin(a) * W * 0.12; EYE.look[1] = 0; EYE.look[2] = H * EK.lz; EYE.fov = EK.fov; return EYE; }
-addEventListener('resize', () => { if (!busy && run) { loaded = ''; load(rn, at).then(() => { if (mode === 'menu') { fresh(); start(run); } }); } });
+let swoop = 0, drift = 0; const lean = [0, 0], EK = { a: 0.32, b: 0.34, y: 45, ahead: 0.55, inward: 0.35, period: 150, fov: 52, sway: 6 }, EYE = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 46 };
+// the menu's eye: close over the maze, going round an oval once every EK.period seconds, looking ahead and a little inward
+// (robert Dec 30: 'camera close turning over the maze in a oval shape infinite loop, very slow fly over'); the tilt sways it for depth
+function eyeFor(dt) { drift += dt; if (mode === 'play') { swoop = Math.max(0, swoop - dt / 0.9); if (!swoop) return null; } const W = stage.W, H = stage.H, k = mode === 'play' ? swoop * swoop * (3 - 2 * swoop) : 1;
+  const th = drift * 2 * Math.PI / EK.period, ta = th + EK.ahead, ox = (t) => Math.cos(t) * W * EK.a, oz = (t) => Math.sin(t) * H * EK.b;
+  EYE.k = k; EYE.pos[0] = ox(th) + lean[0] * EK.sway; EYE.pos[1] = EK.y + Math.sin(drift * 0.21) * 1.5; EYE.pos[2] = oz(th) + lean[1] * EK.sway;
+  EYE.look[0] = ox(ta) * (1 - EK.inward); EYE.look[1] = 0; EYE.look[2] = oz(ta) * (1 - EK.inward); EYE.fov = EK.fov; return EYE; }
+addEventListener('resize', () => { if (!busy && run) { const m = loaded === 'menu'; loaded = ''; (m ? loadMenu() : load(rn, at)).then(() => fresh()); } });
 
 // ---- start: the last board played rolls under the title (or the address's board starts at once)
 { const [r, i] = nextBoard(), qr = RUNS[+Q.get('run')] ? +Q.get('run') : 0, ql = Math.max(0, (+Q.get('level') || 1) - 1);
-  if (qr > TOP) { await load(SHOW[0], SHOW[1], MENU_LOOK); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels', 'levels'); } /* back from run 4's page */
-  else if (qr || Q.has('level')) { await load(qr || r, ql); play(qr || r, ql); } else { await load(SHOW[0], SHOW[1], MENU_LOOK); CB.go(Q.get('screen') || 'title'); } }
+  if (qr > TOP) { await loadMenu(); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels', 'levels'); } /* back from run 4's page */
+  else if (qr || Q.has('level')) { await load(qr || r, ql); play(qr || r, ql); } else { await loadMenu(); CB.go(Q.get('screen') || 'title'); } }
 { const pre = $('pre'); if (pre) { pre.style.transition = 'opacity .16s'; pre.style.opacity = 0; setTimeout(() => pre.remove(), 170); } } /* the black cover painted before the bundle ran (back from the rally) */
 // ---- ?bench: the author bot plays every board of runs 1-3 in the real game page, frame times measured (the release gate's playthrough).
 // ?bench=2,3 picks runs; ?bench&from=r-i starts there. Nothing goes into the save. Ends with a table on screen and BENCH {json} in the console.
