@@ -21,7 +21,7 @@ let HAND, gi, GEN, TID, MED, track, run, view, cam, bot, best, KEY, eye = null, 
 const fmt = (t) => t.toFixed(2), medal = (t) => !MED ? '' : t <= MED.author ? 'AUTHOR' : t <= MED.gold ? 'GOLD' : t <= MED.silver ? 'SILVER' : t <= MED.bronze ? 'BRONZE' : '';
 const showBest = () => { $('best').textContent = best ? 'BEST ' + fmt(best.t) + (medal(best.t) ? ' ' + medal(best.t) : '') : MED ? 'GOLD ' + fmt(MED.gold) : 'NO BEST YET'; };
 function load(qt) { HAND = qt[0] === 'h' && TRACKS[qt.slice(1)]; gi = Math.max(1, Math.min(GEN4.length, parseInt(qt, 10) || 1)); GEN = HAND ? null : GEN4[gi - 1]; TID = HAND ? qt : GEN.id; MED = GEN ? GEN.medals : null;
-  if (view) view.dispose(); track = buildTrack(HAND || GEN.spec); run = makeGRun(track); run.board = { floorName: 'birch' }; view = makeGView($('view'), track); cam = makeGCam(run); view.resize(); cam.aspect = view.aspect;
+  if (view) view.dispose(); track = buildTrack(HAND || GEN.spec); run = makeGRun(track); run.board = { floorName: 'birch' }; view = makeGView($('view'), track); cam = makeGCam(run); view.resize(); cam.aspect = view.aspect; view.warm();
   bot = Q.has('bot') ? makeGBot(track, Q.get('bot') === 'none' ? { none: true } : {}) : null; KEY = 'gravity-best-v2-' + TID; best = null; try { best = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} showBest();
   $('tname').textContent = GEN ? (TRIAL ? 'TRIAL: TRACK ' + GEN.n + ', LOW EDGES' : 'TRACK ' + gi + ' OF ' + GEN4.length) : 'HAND-MADE TRACK'; for (const bt of $('tracks').children) bt.className = GEN && +bt.dataset.k === gi ? 'on' : '';
   try { const q = new URLSearchParams(location.search); q.set('track', HAND ? qt : String(gi)); history.replaceState(null, '', '?' + q.toString()); } catch (e) {}
