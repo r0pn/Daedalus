@@ -69,7 +69,9 @@ const CB = {
     else if (n === 'records') this.records(rn, 'Mine');
     else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.');
     else if (n === 'credits') scr.credits(credits);
-    else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`); },
+    else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`);
+    else if (n === 'runend') runEnd(); },
+  nextRun() { if (RUNS[rn + 1] && save.isOpen(RUNS, rn + 1, 0)) play(rn + 1, 0); else this.go('title'); }, /* a finished run leads into the next run's title card, not back to the menu (studio item 3) */
   records(r, scope) { scr.records([1, 2, 3, 4].map((n) => ({ n, open: !!RUNS[n] })), r, RUNS[r].map((b, i) => ({ name: b.name, best: save.best(b.id), medal: (save.level(b.id) || {}).medal, top: topOf(save.best(b.id), r, i), open: save.isOpen(RUNS, r, i) })), save.tally(RUNS, r), scope); },
   pickRun(r) { if (!RUNS[r]) return; rn = r; const i = RUNS[r].findIndex((b, k) => save.isOpen(RUNS, r, k) && !save.best(b.id)); at = i < 0 ? 0 : i; this.go('levels'); },
   pickLevel(r, i) { play(r, i); }, play() { const [r, i] = nextBoard(); play(r, i); },
@@ -88,7 +90,7 @@ function runEnd() { const t = save.tally(RUNS, rn), nx = RUNS[rn + 1]; mode = 'm
 // ---- the board as a menu background: the author bot rolls it, again and again
 const MENU_LOOK = { weather: 'dusk' }, SHOW = [1, 17]; /* the title's board: one with turns and holes (Wood 18), lit at dusk for the menu */
 async function menuMode() { mode = 'menu'; paused = false; at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; felt = false; if (busy) return; if (loaded !== RUNS[SHOW[0]][SHOW[1]].id + '@menu') { const keep = [rn, at]; await load(SHOW[0], SHOW[1], MENU_LOOK); [rn, at] = keep; } fresh(); start(run); at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; }
-async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r > TOP) { save.played(r, i); keepBall(); location.href = 'run4.html?track=' + (i + 1) + '&from=game'; return; } if (!asked) { asked = true; sound.unlock(); askTilt(); }
+async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r > TOP) { save.played(r, i); keepBall(); scr.loading({ name: boardName(r, i) }); setTimeout(() => { location.href = 'run4.html?track=' + (i + 1) + '&from=game'; }, 170); return; } /* the same fade to black as between boards */ if (!asked) { asked = true; sound.unlock(); askTilt(); }
   const B = RUNS[r][i], M = B.medals, same = loaded === B.id;
   if (!same) scr.loading({ name: boardName(r, i) });
   if (!same) await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); /* paint the loading card before the board build holds the page (Mac 1430: never seen) */
@@ -140,7 +142,7 @@ addEventListener('resize', () => { if (!busy && run) { loaded = ''; load(rn, at)
 
 // ---- start: the last board played rolls under the title (or the address's board starts at once)
 { const [r, i] = nextBoard(), qr = RUNS[+Q.get('run')] ? +Q.get('run') : 0, ql = Math.max(0, (+Q.get('level') || 1) - 1);
-  if (qr > TOP) { await load(SHOW[0], SHOW[1], MENU_LOOK); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels'); } /* back from run 4's page */
+  if (qr > TOP) { await load(SHOW[0], SHOW[1], MENU_LOOK); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels', 'levels'); } /* back from run 4's page */
   else if (qr || Q.has('level')) { await load(qr || r, ql); play(qr || r, ql); } else { await load(SHOW[0], SHOW[1], MENU_LOOK); CB.go(Q.get('screen') || 'title'); } }
 // ---- ?bench: the author bot plays every board of runs 1-3 in the real game page, frame times measured (the release gate's playthrough).
 // ?bench=2,3 picks runs; ?bench&from=r-i starts there. Nothing goes into the save. Ends with a table on screen and BENCH {json} in the console.

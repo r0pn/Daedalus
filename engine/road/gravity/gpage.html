@@ -20,7 +20,30 @@ button.big{border:0;background:#111;color:#fff;font:800 18px -apple-system,syste
 .pick{display:flex;gap:8px}.pick button{border:2px solid #111;background:transparent;color:#111;font:700 13px -apple-system,system-ui,sans-serif;padding:9px 12px;border-radius:8px}.pick button.on{background:#111;color:#fff}
 #tname{font:800 13px ui-monospace,Menlo,monospace}#tracks{display:grid;grid-template-columns:repeat(8,34px);gap:5px}#tracks button{height:34px;border:2px solid #111;border-radius:7px;background:transparent;color:#111;font:700 13px ui-monospace,Menlo,monospace;padding:0}#tracks button.on{background:#111;color:#fff}
 #status{font:500 11px ui-monospace,Menlo,monospace;color:#333;min-height:14px;max-width:300px}
-.gmenu{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;border:2px solid #111;background:#fffc;color:#111;font:800 13px -apple-system,system-ui,sans-serif;padding:10px 14px;border-radius:8px}</style></head><body>
+.gmenu{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;border:2px solid #111;background:#fffc;color:#111;font:800 13px -apple-system,system-ui,sans-serif;padding:10px 14px;border-radius:8px}
+/* in the game (?from=game, road/gravity/ingame.js): the game's own look, Kenji's spec (groove/bible/ui-spec-kojima-1230.md) */
+body.ingame{--ink:#F1EAD9;--dim:#B3A794;--acc:#C8924A;--dark:#1A120A;--band:rgba(18,12,7,.78);font:400 14px/1.4 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+body.ingame #slab,body.ingame #retry,body.ingame #mode,body.ingame #speed,body.ingame #high,body.ingame .hint,body.ingame #lean,body.ingame #card,body.ingame #start{display:none!important}
+body.ingame #build{background:none;color:var(--dim);font:10px/1 -apple-system,sans-serif;padding:0;right:10px}
+body.ingame #call{font:600 20px -apple-system,sans-serif;font-style:normal;letter-spacing:.22em;text-shadow:none;color:var(--ink)}
+body.ingame #delta{font:400 16px -apple-system,sans-serif;transform:none;left:auto;right:14px;top:calc(env(safe-area-inset-top,0px) + 26px);padding:4px 10px}
+#gfade{position:fixed;inset:0;background:#000;opacity:1;z-index:60;pointer-events:none}
+.ghud{position:fixed;left:0;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 4px) 70px 6px 4px;background:linear-gradient(90deg,var(--band),var(--band) 60%,rgba(18,12,7,0))}
+.gpz{all:unset;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:4px}.gpz:before,.gpz:after{content:'';width:3px;height:14px;background:var(--ink)}
+.ght{display:flex;flex-direction:column;gap:2px}.gchip{font-size:12px;color:var(--dim)}body.ingame .ght #time{font:400 16px/1 -apple-system,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink)}
+.gcard1,.gpause,.gres{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 16px) 22px calc(env(safe-area-inset-bottom,0px) + 18px);transition:opacity .16s}
+.gcard1{background:#000;align-items:center;justify-content:center;text-align:center;cursor:pointer}.gcard1 small{font:600 13px/1 -apple-system,sans-serif;letter-spacing:.32em;color:var(--dim)}.gcard1 h1{margin:14px 0 0;font:600 34px/1 -apple-system,sans-serif;letter-spacing:.32em;padding-left:.32em;font-style:normal;color:var(--ink)}.gcard1 h2{margin:0;font:400 20px/1.2 -apple-system,sans-serif}.gcard1 p{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);font-size:14px;color:var(--dim);max-width:none}
+.gpause,.gres{opacity:0;visibility:hidden;pointer-events:none}.gpause.on,.gres.on{opacity:1;visibility:visible;pointer-events:auto}
+.gpause{justify-content:flex-end;background:linear-gradient(90deg,var(--band),var(--band) 40%,rgba(18,12,7,0) 62%)}.gpause nav{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:9vh}
+.glbl{font:600 11px/1 -apple-system,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--acc);margin-bottom:12px}
+.gmi{all:unset;cursor:pointer;display:block;min-height:44px;padding:7px 0;box-sizing:border-box;font:400 20px/30px -apple-system,sans-serif;color:var(--ink)}
+.gres{justify-content:flex-end;background:linear-gradient(0deg,var(--band),var(--band) 45%,rgba(18,12,7,0) 70%)}.gcard{display:flex;flex-direction:column;gap:6px}
+.gcard small{font:600 11px/1.2 -apple-system,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--acc)}.gtime{font:300 60px/1 -apple-system,sans-serif;margin:6px 0 4px}.gtime span{font-size:20px;color:var(--dim)}
+.gmedal{display:flex;gap:8px;align-items:center}.gmd{display:inline-block;width:12px;height:12px;border-radius:50%;background:#B3A794}.gmd.m2{background:#A8693A}.gmd.m3{background:#C9C7C2}.gmd.m4{background:#D9A93F}.gmd.m5{background:#8FB3A0}
+.gnb{margin:0;color:var(--acc)}.gsub{margin:0;color:var(--dim)}.grow2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.gbtn{all:unset;cursor:pointer;box-sizing:border-box;height:44px;line-height:42px;text-align:center;border:1px solid var(--dim);color:var(--ink)}.gbtn.main{background:var(--acc);border-color:var(--acc);color:var(--dark);font-weight:600}
+.glink{all:unset;cursor:pointer;height:44px;line-height:44px;color:var(--dim)}
+</style></head><body>
 <div id="view"></div><div id="build">/*BUILD*/</div>
 <div id="slab"><div id="time">0.00</div><div id="best"></div></div><div id="delta"></div><div id="call"></div>
 <button id="retry" aria-label="retry">&#8635;</button><button id="mode"></button>

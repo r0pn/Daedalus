@@ -96,7 +96,7 @@ export function makeScreens(cb) {
   S.runend = (a) => { const e = scr.runend; e.innerHTML = ''; const c = h('div', 'card'); c.appendChild(h('small', '', `Run ${a.rn} · ${a.name}`)); c.appendChild(h('h2', '', 'Run complete'));
     c.appendChild(h('div', 'time', t2(a.total))); c.appendChild(h('p', 'sub', 'sum of your best times'));
     const md = h('div', 'mds'); for (const m of [5, 4, 3, 2]) { const x = h('span'); x.appendChild(medalDot(m)); x.appendChild(document.createTextNode(' ' + a.medals[m])); md.appendChild(x); } c.appendChild(md);
-    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big', 'Continue', () => cb.go(a.opensRun ? 'runs' : 'title'))); e.appendChild(c); show('runend'); };
+    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big', a.opensRun ? 'Run ' + (a.rn + 1) : 'Continue', () => (a.opensRun ? cb.nextRun() : cb.go('title')))); e.appendChild(c); show('runend'); };
 
   return S;
 }
