@@ -22,6 +22,7 @@ export const GR = {
   crr: 0.012, drag: 1.7e-5, // rolling resistance (share of g) and air (per mm)
   ease: 700,              // mm over which a bend's curvature comes in and goes out
   side: 4.5,              // per second: how fast motion across the track dies down (the ball scrubs sideways)
+  launch: 1500,           // mm/s the ball is sent off with
   boardScrub: 1.5,        // per second: what rubbing along a flat board costs in speed (a curl carries the ball, a board drags on it)
   offTime: 0.8, back: 700, backSpeed: 0.6, // over the edge: seconds lost, how far back the ball is set, the share of its speed it keeps
   ds: 2,                  // the track is sampled every 2 mm
@@ -46,14 +47,15 @@ export function buildTrack(spec) { const ds = GR.ds, K = [], SL = [], gates = [0
 // A side is a curl (radius R, up to angle lip) and then a straight board of length b that carries on from the curl's top.
 export function sect(s, u, v) { const G = GR; if (Math.abs(u) <= G.W) return { e: G.r - v, nu: 0, nv: -1, ph: 0, past: false };
   const sg = Math.sign(u), R = sg > 0 ? s.rr : s.rl, lip = sg > 0 ? s.wr : s.wl, b = sg > 0 ? s.br : s.bl, du = Math.abs(u) - G.W, dv = v - R, a = Math.atan2(du, -dv);
-  if (a <= lip) return { e: Math.hypot(du, dv) - (R - G.r), nu: sg * Math.sin(a), nv: -Math.cos(a), ph: sg * a, past: false };
-  const sl = Math.sin(lip), cl = Math.cos(lip), rx = du - R * sl, ry = v - (R - R * cl), along = rx * cl + ry * sl; return { e: rx * sl - ry * cl + G.r, nu: sg * sl, nv: -cl, ph: sg * lip, past: along > b, board: b > 8 }; }
+  const ride = Math.min(1, Math.max(0, (R - 15) / 95)); /* how much of a ride this side is: 1 on a curl, 0 against a flat board (the eye rolls with a ride, not with a knock) */
+  if (a <= lip) return { e: Math.hypot(du, dv) - (R - G.r), nu: sg * Math.sin(a), nv: -Math.cos(a), ph: sg * a, past: false, ride };
+  const sl = Math.sin(lip), cl = Math.cos(lip), rx = du - R * sl, ry = v - (R - R * cl), along = rx * cl + ry * sl; return { e: rx * sl - ry * cl + G.r, nu: sg * sl, nv: -cl, ph: sg * lip, past: along > b, board: b > 8, ride }; }
 
 const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
-export function makeGRun(track) { const run = { gravity: true, track, ball: { r: GR.r, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, q: [0, 0, 0, 1], contact: true, hole: null }, events: [], fx: [], state: 'ready', t: 0, acc: 0, i: 0, gate: 0, splits: [], phi: 0, air: 0, airT: 0, top: 0, offs: 0, hits: 0, brakeT: 0, phiMax: 0, lean: 0, n: 0, gateV: [], u: 0, h: 0, ul: 0, wallT: 0, boardT: 0 }; place(run, 4, 0); return run; }
-export function place(run, i, speed, u = 0) { const s = run.track.S[i], b = run.ball, h = GR.r; u = Math.max(-GR.W, Math.min(GR.W, u)); b.p.x = s.x + s.B[0] * h + s.N[0] * u; b.p.y = s.y + s.B[1] * h + s.N[1] * u; b.p.z = s.z + s.B[2] * h + s.N[2] * u; b.v.x = s.T[0] * speed; b.v.y = s.T[1] * speed; b.v.z = s.T[2] * speed; run.i = i; run.phi = 0; run.u = u; run.h = h; run.ul = 0; run.air = 0; b.contact = true; }
-export function restartG(run) { run.state = 'ready'; run.t = 0; run.acc = 0; run.gate = 0; run.splits = []; run.top = 0; run.offs = 0; run.brakeT = 0; run.phiMax = 0; run.airT = 0; run.wallT = 0; run.boardT = 0; run.gateV = []; run.fx.length = 0; place(run, 4, 0); }
-export function releaseG(run) { if (run.state === 'ready') { run.state = 'play'; run.fx.push({ kind: 'go' }); } }
+export function makeGRun(track) { const run = { gravity: true, track, ball: { r: GR.r, p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, q: [0, 0, 0, 1], contact: true, hole: null }, events: [], fx: [], state: 'ready', t: 0, acc: 0, i: 0, gate: 0, splits: [], phi: 0, air: 0, airT: 0, top: 0, offs: 0, hits: 0, brakeT: 0, phiMax: 0, lean: 0, n: 0, gateV: [], u: 0, h: 0, ul: 0, wallT: 0, boardT: 0, ride: 0, rideMax: 0 }; place(run, 4, 0); return run; }
+export function place(run, i, speed, u = 0) { const s = run.track.S[i], b = run.ball, h = GR.r; u = Math.max(-GR.W, Math.min(GR.W, u)); b.p.x = s.x + s.B[0] * h + s.N[0] * u; b.p.y = s.y + s.B[1] * h + s.N[1] * u; b.p.z = s.z + s.B[2] * h + s.N[2] * u; b.v.x = s.T[0] * speed; b.v.y = s.T[1] * speed; b.v.z = s.T[2] * speed; run.i = i; run.phi = 0; run.ride = 0; run.u = u; run.h = h; run.ul = 0; run.air = 0; b.contact = true; }
+export function restartG(run) { run.state = 'ready'; run.t = 0; run.acc = 0; run.gate = 0; run.splits = []; run.top = 0; run.offs = 0; run.brakeT = 0; run.phiMax = 0; run.airT = 0; run.wallT = 0; run.boardT = 0; run.rideMax = 0; run.gateV = []; run.fx.length = 0; place(run, 4, 0); }
+export function releaseG(run) { if (run.state === 'ready') { run.state = 'play'; const s = run.track.S[run.i], b = run.ball; b.v.x = s.T[0] * GR.launch; b.v.y = s.T[1] * GR.launch; b.v.z = s.T[2] * GR.launch; run.fx.push({ kind: 'go' }); } } // the ball is sent off at speed: the opening straight is for trying the lean, not for waiting (studio review, Dec 30: 'the first 2 s crawl')
 
 // lean: -1 (left) .. 1 (right). brake: true or false.
 export function gTick(run, lean, brake) { const b = run.ball, S = run.track.S, N = S.length, dt = STEP, G = GR; run.n++; lean = Math.max(-1, Math.min(1, lean || 0)); run.lean = lean;
@@ -71,7 +73,7 @@ export function gTick(run, lean, brake) { const b = run.ball, S = run.track.S, N
   if (run.state === 'won') { ax -= b.v.x * 3; ay -= b.v.y * 3; az -= b.v.z * 3; }
   b.v.x += ax * dt; b.v.y += ay * dt; b.v.z += az * dt; b.p.x += b.v.x * dt; b.p.y += b.v.y * dt; b.p.z += b.v.z * dt;
   // the wood: keep the ball on the surface while it presses on it; above it the ball flies; past the top edge there is none
-  s = near(); { const c = at(s); run.phi = c.ph; run.u = c.u; run.h = c.v; run.ul = b.v.x * s.N[0] + b.v.y * s.N[1] + b.v.z * s.N[2];
+  s = near(); { const c = at(s); run.phi = c.ph; run.ride = c.ph * (c.ride ?? 1); if (Math.abs(run.ride) > run.rideMax) run.rideMax = Math.abs(run.ride); run.u = c.u; run.h = c.v; run.ul = b.v.x * s.N[0] + b.v.y * s.N[1] + b.v.z * s.N[2];
     if (!c.past) { const vn = b.v.x * c.nx + b.v.y * c.ny + b.v.z * c.nz;
       if (c.e >= -0.4 && (c.e >= 0 || vn > -60)) { b.p.x -= c.nx * c.e; b.p.y -= c.ny * c.e; b.p.z -= c.nz * c.e; if (vn > 0) { if (!b.contact && vn > 250) { run.events.push({ kind: 'hit', speed: vn, x: b.p.x, y: b.p.y, z: b.p.z, nx: -c.nx, nz: -c.nz, slide: sp, energy: 0 }); run.fx.push({ kind: 'land', speed: vn, air: run.air }); } b.v.x -= vn * c.nx; b.v.y -= vn * c.ny; b.v.z -= vn * c.nz; } b.contact = true; run.air = 0; if (Math.abs(c.ph) > 0.5) run.wallT += dt; }
       else { b.contact = false; run.air += dt; run.airT += dt; }
