@@ -6,6 +6,7 @@ robert: upright phone, heights, bobsleigh and rollercoaster, a heavy ball, free 
 - tracks.js: a track is a list of ['s', length, slope], ['t', degrees (>0 right), radius, slope], ['gate']; slope = mm of drop per 100 mm, negative climbs.
 - view.js (grey picture), cam.js (eye bolted to the track, goes up the wall with the ball and rolls the horizon), gpage.html/js (page; thumbs or tilt behind a switch; arrows + space; R).
 - api.js: for the level generator: report(spec), ride(track, bot), selfCross(track), BOTS (author, nobody, outside, brakes). No drawing, runs in node.
+- Start: the ball is launched at GR.launch (1.5 m/s). Finish card per the UI spec (groove/bible/ui-spec-kojima-1230.md): time, medal reached, next medal's time, Again and Next; Next loads the following track in place (view.dispose), so sound and tilt permission carry on. The author's time is a hidden medal.
 - Checks: test.mjs (bots: nobody, author, leans only, brakes only, outside line), live.cjs (real time + real keys), frame.cjs (ball stays inside the screen, horizon rolls), shot.cjs (stills). Build: bash build.sh -> dist/gravity-MMDD-HHMM.html.
 - Address: ?track=1..23 (the generator's run 4, gen4.js = a copy of engine/levelgen/out/run-4.js) or ?track=h1 (hand-made), ?bot ?bot=none ?auto ?manual ?mode=thumbs|tilt. Checks take TRACK=n in the environment.
 - Found: a bend that starts at once swings the ball to about twice its steady climb, so bends ease in over 700 mm; steady climb = atan(v2 / (R g 5/7)).

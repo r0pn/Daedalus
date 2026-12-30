@@ -58,4 +58,6 @@ export function makeGView(el, track) { const S = track.S, N = S.length, G = GR, 
     // the shadows: one sheet that reaches from behind the eye to where the haze takes the track (robert: 'the shadows don't compute to the end'), moved in whole texels so it does not shimmer
     const R = LOOK.shadow, s = sun.shadow.camera; if (s.right !== R) { s.left = -R; s.right = R; s.top = R; s.bottom = -R; s.near = 10; s.far = 9000; s.updateProjectionMatrix(); } const q = R * 2 / 4096 * 8, cx = Math.round((b.p.x + eye.hx * R * 0.62) / q) * q, cy = Math.round(b.p.y / q) * q, cz = Math.round((b.p.z + eye.hz * R * 0.62) / q) * q;
     sun.target.position.set(cx, cy, cz); sun.position.set(cx + SUN[0] * 4000, cy + SUN[1] * 4000, cz + SUN[2] * 4000); renderer.render(scene, camera); };
+  // leaving this track for another: give the pictures, the meshes and the drawing surface back
+  v.dispose = () => { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) { for (const k of ['map', 'envMap']) if (m[k] && m[k].dispose) m[k].dispose(); m.dispose(); } }); if (scene.background && scene.background.dispose) scene.background.dispose(); renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) {} renderer.domElement.remove(); };
   v.resize(); return v; }
