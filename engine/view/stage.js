@@ -75,9 +75,9 @@ export function makeStage(el) {
   // up: the board's up as the player holds it. eye (optional, for acts such as the shrunk ball): { k: 0..1, pos: [x,y,z], look: [x,y,z], fov: degrees }.
   // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
   st.frame = (up, eye) => { cloudFrame(st.gaps, performance.now() / 1000);
-    const lm = st.lens.mode, lk = lm ? st.lens.k : 0, mg = lm === 'b' ? 1 + FISH * lk : 1, LN = LEAN * (1 + (lm === 'b' ? .5 : .35) * lk); /* the lens trial: the small ball's walls are a third as high, so the same lean shows a third of the sideways shift; the eye leans further to give it back */
-    const D = EYE * (1 - (lm === 'b' ? .35 : .25) * lk), hw = st.W / 2 * mg, hh = st.H / 2 * mg, n = 2, ex = up.x / up.y * EYE * LN, ez = up.z / up.y * EYE * LN, y = BOX.wallH;
-    glint.value.set(SUN.x * 30 + up.x / up.y * 420, SUN.z * 30 + up.z / up.y * 420, 40, lm ? lk : 0); /* the sun's sheen on the wood: it slides uphill as the board leans, as a real highlight does */
+    const lm = st.lens.mode, lk = lm ? st.lens.k : 0, mg = lm === 'b' ? 1 + FISH * lk : 1, LN = LEAN * (1 + (lm === 'b' ? .5 : .85) * lk) /* Mac on 2002: A at x1.35 looked like today's camera at every tilt */; /* the lens trial: the small ball's walls are a third as high, so the same lean shows a third of the sideways shift; the eye leans further to give it back */
+    const D = EYE * (1 - (lm === 'b' ? .35 : .3) * lk), hw = st.W / 2 * mg, hh = st.H / 2 * mg, n = 2, ex = up.x / up.y * EYE * LN, ez = up.z / up.y * EYE * LN, y = BOX.wallH;
+    glint.value.set(SUN.x * 30 + up.x / up.y * 600, SUN.z * 30 + up.z / up.y * 600, 34, lm ? lk : 0); /* the sun's sheen on the wood: it slides uphill as the board leans, as a real highlight does */
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
     if (eye && eye.k > 0) { const k = Math.min(1, eye.k); eyeP.set(eye.pos[0], eye.pos[1], eye.pos[2]); eyeL.set(eye.look[0], eye.look[1], eye.look[2]);
