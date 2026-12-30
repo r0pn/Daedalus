@@ -12,7 +12,7 @@ export function makeBall(board) {
 // g: gravity in the box frame (mm/s2). dt: a small fixed step.
 export function stepBall(b, board, g, dt, out) {
   const p = b.p, v = b.v, R = b.r, was = b.contact, bm = mat(b.mat);
-  const gl = board.glide || 0, k = was ? 5 / 7 + 2 / 7 * gl : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
+  const gl = board.glide || 0, k = was ? (5 / 7 + 2 / 7 * gl) * (board.grip ? board.grip(p.x, p.z) : 1) : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
   v.x += g.x * k * dt; v.y += g.y * dt; v.z += g.z * k * dt;
   p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
   b.contact = false; let flat = false;
@@ -61,7 +61,8 @@ export function stepBall(b, board, g, dt, out) {
   // walls: a circle against rectangles (the box sides are walls like any other)
   const wasBag = b.bag === undefined ? -1 : b.bag; b.bag = -1;
   if (p.y <= board.wallH + R) for (let i = 0; i < board.walls.length; i++) {
-    const w = board.walls[i], cx = Math.max(w.x0, Math.min(w.x1, p.x)), cz = Math.max(w.z0, Math.min(w.z1, p.z));
+    const w = board.walls[i]; let cx = Math.max(w.x0, Math.min(w.x1, p.x)), cz = Math.max(w.z0, Math.min(w.z1, p.z));
+    if (w.round) { const ex = p.x - w.cx, ez = p.z - w.cz, ed = Math.hypot(ex, ez); if (ed >= w.round + R || ed < 1e-6) continue; cx = w.cx + ex / ed * w.round; cz = w.cz + ez / ed * w.round; } /* a dowel: the nearest point of its round side */
     let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz); if (d >= R || d < 1e-6) continue;
     dx /= d; dz /= d;
     if (w.soft) { // an impact bag (robert Dec 29: 'the impact bag avoids the dent'): the ball sinks into the leather and is pushed back by it, no hard stop, so nothing marks it

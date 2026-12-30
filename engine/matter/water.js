@@ -55,9 +55,10 @@ function makeSheet(W, H) {
 // The engine's side. pool = { depth, rain? } from the level or the weather.
 export function makeWater(board, pool) {
   const O = makeSheet(board.W, board.H), L = board.loose;
-  const bed = L ? (x, z) => { const e = 0.4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; } /* the layer's own surface, smoothed 3x3 */ : () => 0;
-  O.setup(true, bed, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), board.holes, pool.depth > 0.5 ? [{ k: 'water', x: 0, z: 0, r: Math.hypot(board.W, board.H) }] : [], { dry: !!L && !(pool.depth > 0.5) });
-  if (pool.depth > 0.5) { for (let n = 0; n < O.N; n++) if (O.D[n] > 0) O.D[n] = pool.depth; } /* a poured sheet stands this deep everywhere to begin with */
+  const pud = (board.level.puddles || []).map(([x, z, r]) => ({ k: 'water', x, z: z * board.zs, r })), bed0 = L ? (x, z) => { const e = 0.4; let s = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) s += L.top(x + a * e, z + b * e); return s / 9; } /* the layer's own surface, smoothed 3x3 */ : () => 0;
+  const bed = pud.length ? (x, z) => { let h = bed0(x, z); for (const q of pud) { const d = Math.hypot(x - q.x, z - q.z) / (q.r + 1); if (d < 1) h -= 1.6 * (1 - d * d); } return h; } : bed0; /* a puddle the level asks for lies in a shallow dish (1.6 mm at its middle, its rim steeper than the board ever tilts) so it stays put when the board tilts; too shallow for the ball to feel as a slope, so the wood stays flat to it */
+  O.setup(true, bed, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), board.holes, pool.depth > 0.5 ? [{ k: 'water', x: 0, z: 0, r: Math.hypot(board.W, board.H) }] : pud, { dry: !!L && !(pool.depth > 0.5) });
+  if (pool.depth > 0.5) { for (let n = 0; n < O.N; n++) if (O.D[n] > 0) O.D[n] = pool.depth; } else if (pud.length) for (let n = 0; n < O.N; n++) O.D[n] *= 1.3; /* filled nearly to the dish's rim */ /* a poured sheet stands this deep everywhere to begin with */
   O.capK = L ? 0.09 : 0.26; const rain = pool.rain ? (L ? 2.2 : 1) * pool.rain / 1.2 : 0; O.rain = 0; O.rainK = 0; O.raining = rain > 0; O.drained = 0; /* on a layer the rain mostly soaks in: less stands, fed faster */
   O.rebed = ((f) => () => f(bed))(O.rebed);
   O.depthAt = (x, z) => O.depth(x, z);

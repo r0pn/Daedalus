@@ -14,7 +14,7 @@ function capShape(c) { const P = c.m.geometry.attributes.position, top = c.top, 
     for (let a = 0; a < NA; a++) { const u = a / (NA - 1) * 2 - 1, sg = u < 0 ? -1 : 1, au = Math.abs(u), o = sg < 0 ? 1 : 3;
       const A = W2 + ov * hk * (.3 + 1.4 * nz(t, 7, o)) + .25 * hk * (nz(t, 2.3, o + 6) - .5), dr = (c.ob ? 9.5 * (.6 + .7 * nz(t, 9, o + 1)) : 1.7 * (.45 + 1.1 * nz(t, 5, o + 1))) * Math.min(1, h * 2);
       let q, y; if (au <= .62) { const ph = au / .62 * Math.PI / 2; q = sg * A * Math.pow(Math.sin(ph), .72); y = top + hh * Math.pow(Math.cos(ph), .72); } /* the pillow: flat on top, a full quarter round at each shoulder */
-      else { const ps = (au - .62) / .38, e = ps * ps * (3 - 2 * ps); q = sg * (A - (A - W2 + .12) * ps * ps); y = top - dr * (.25 * ps + .75 * e); } /* the underside curls back in to the wood face */
+      else { const ps = (au - .62) / .38, e = ps * ps * (3 - 2 * ps); q = sg * (A - (A - W2 + .12) * ps * ps); y = top - dr * (.25 * ps + .75 * e); } if (c.round) q *= Math.sqrt(Math.max(.03, 1 - (2 * t / c.len - 1) ** 2)); /* on a dowel the cap is round like the stick under it */ /* the underside curls back in to the wood face */
       const n = c.base + k * NA + a; if (c.ax === 'x') P.setXYZ(n, c.x0 + t, y, (c.z0 + c.z1) / 2 + q); else P.setXYZ(n, (c.x0 + c.x1) / 2 + q, y, c.z0 + t); } }
   capNormals(c); }
 // All the caps of a board are one mesh (Dec 28: each wall's cap was its own draw in the main, shadow and mirror pictures: some 36 draws a frame on a snow board).
@@ -43,7 +43,7 @@ export function makeCapView(group, board) {
     const m = new THREE.Mesh(g, mat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.name = 'caps'; group.add(m); let base = 0, i0 = 0;
     for (const r of C.w) { const { ax, nl } = r, NA = r.ob ? 29 : 23; let sd = 91 + r.wi * 17, q = i0; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
       for (let k = 0; k < nl; k++) for (let a = 0; a < NA - 1; a++) { const p = base + k * NA + a; if (ax === 'x') { I[q] = p; I[q + 1] = p + 1; I[q + 2] = p + NA; I[q + 3] = p + 1; I[q + 4] = p + NA + 1; I[q + 5] = p + NA; } else { I[q] = p; I[q + 1] = p + NA; I[q + 2] = p + 1; I[q + 3] = p + 1; I[q + 4] = p + NA; I[q + 5] = p + NA + 1; } q += 6; }
-      const c = { ax, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, len: r.len, wd: r.wd, nl, NA, s: r.s, m, base, i0, i1: q, top: r.top, ob: r.ob, lump: Float32Array.from({ length: (nl + 1) * NA }, () => rnd()), rev: r.rev, grown: r.grown, wait: 0 }; base += (nl + 1) * NA; i0 = q; capShape(c); caps.set(r, c); } }
+      const c = { round: r.round, ax, x0: r.x0, x1: r.x1, z0: r.z0, z1: r.z1, len: r.len, wd: r.wd, nl, NA, s: r.s, m, base, i0, i1: q, top: r.top, ob: r.ob, lump: Float32Array.from({ length: (nl + 1) * NA }, () => rnd()), rev: r.rev, grown: r.grown, wait: 0 }; base += (nl + 1) * NA; i0 = q; capShape(c); caps.set(r, c); } }
   return {
     // C: the board's caps (rules); dt: seconds since the last picture
     sync(C, dt, ball, onSnow) { if (C !== of) build(C); if (!C) return;

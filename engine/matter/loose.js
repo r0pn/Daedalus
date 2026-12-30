@@ -56,7 +56,7 @@ function makeGrid(W, H, R, seed) {
     const sd = Math.abs(holes.reduce((t, o) => t + o.x * 7.3 + o.z * 3.1 + o.r * 11, 0) + walls.reduce((t, w) => t + w[0] * 1.7 + w[2] * 2.9, 0)) % 97;
     const k0 = KIND[kind]; O.cap = LOOSE_MATS[k0].depth * (k0 === 0 ? opt.depthK || 1 : 1) * 1.35;
     const kept = opt.pour && opt.pour.M.length === NN && opt.pour; /* a new try on the same board: the first pour is laid back as it fell, not poured again (pouring took 50 to 70 ms, a hitch at every retry) */
-    if (kept) { S.set(kept.S); K.set(kept.K); M.set(kept.M); X.set(kept.X); MB.set(kept.MB); DU.set(kept.DU); P.fill(0); D.fill(0); } else { DU.fill(0);
+    if (kept) { S.set(kept.S); K.set(kept.K); M.set(kept.M); X.set(kept.X); MB.set(kept.MB); DU.set(kept.DU); if (kept.P) P.set(kept.P); else P.fill(0); D.fill(0); } else { DU.fill(0);
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const q = j * NX + i, x = (i + 0.5) * h - W / 2, z = (j + 0.5) * h - H / 2; let k = k0;
       for (const zn of zones) if (zn.k in KIND && (x - zn.x) ** 2 + (z - zn.z) ** 2 < (zn.r * (0.85 + 0.3 * vn(x * 0.15 + 3, z * 0.15, 5))) ** 2) k = KIND[zn.k];
       M[q] = k; let x0 = 0; for (const o of holes) if ((x - o.x) ** 2 + (z - o.z) ** 2 < (o.r - 0.3) ** 2) x0 = 1; /* the cut itself is per pixel */ for (const w of walls) if (x > w[0] - 0.5 && x < w[1] + 0.5 && z > w[2] - 0.5 && z < w[3] + 0.5) x0 = 1;
@@ -80,7 +80,13 @@ function makeGrid(W, H, R, seed) {
         for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let sum = 0, c = 0; for (let o = -r; o <= r; o += 2) { const ii = pass ? i : Math.max(0, Math.min(NX - 1, i + o)), jj = pass ? Math.max(0, Math.min(NZ - 1, j + o)) : j; sum += A[jj * NX + ii]; c++; } Bo[j * NX + i] = sum / c; } }
       for (let q = 0; q < NN; q++) K[q] = Math.min(S[q], Math.max(LOOSE_MATS[M[q]].film, K[q])); }
     { const r = 3; for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { let sum = 0, c = 0; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const ii = Math.max(0, Math.min(NX - 1, i + a)), jj = Math.max(0, Math.min(NZ - 1, j + b)); sum += M[jj * NX + ii]; c++; } MB[j * NX + i] = sum / c; } }
-    if (opt.keep) opt.keep({ S: S.slice(), K: K.slice(), M: M.slice(), X: X.slice(), MB: MB.slice(), DU: DU.slice() }); }
+    for (const o of holes) if (o.end) { /* the finish on a covered board (robert Dec 29: 'a fine ring carved in each material, like someone took a stick and circled the hole'). A real groove in the layer, drawn once round by hand: the circle wanders a little, the stick digs deeper here and lighter there, pushes a small lip up on both sides, and ends beside where it began instead of meeting it */
+      const sc = Math.max(0.45, Math.min(1, R / 5.6)), R0 = o.r + 2.6 * sc, wd = 0.5 * Math.max(0.8, sc), ph = sd * 0.37, reach = R0 + 2.5;
+      for (let j = Math.floor(cj(o.z - reach)); j <= Math.ceil(cj(o.z + reach)); j++) for (let i = Math.floor(ci(o.x - reach)); i <= Math.ceil(ci(o.x + reach)); i++) { if (i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const q = j * NX + i; if (X[q]) continue;
+        const x = (i + 0.5) * h - W / 2, z = (j + 0.5) * h - H / 2, d = Math.hypot(x - o.x, z - o.z), an = Math.atan2(z - o.z, x - o.x) + ph, u = ((an / 6.2832) % 1 + 1) % 1;
+        const rr = R0 + 0.22 * sc * Math.sin(an * 2 + 1.3) + 0.1 * sc * Math.sin(an * 5 + 0.4) + 0.55 * sc * (u - 0.5), e = (d - rr) / wd, dig = Math.exp(-e * e) * (0.7 + 0.3 * Math.sin(an * 3 + 2)), lip = Math.exp(-(Math.abs(e) - 1.9) * (Math.abs(e) - 1.9) * 2.2) * 0.22;
+        const mud = M[q] === 1, cut = Math.min(S[q] * (mud ? 0.96 : 0.75), (mud ? 3 : 1.25) * Math.max(0.7, sc)) * Math.min(1, dig * (mud ? 1.5 : 1)); /* in mud the stick scrapes down to the wood, which shows pale in the dark mud (Mac on 2310: still barely visible) */ /* Mac on 2258: clear on sand, subtle on snow, invisible on mud: the stick went deeper */ S[q] = Math.max(0.05, S[q] - cut + lip * 0.5 * cut / Math.max(dig, 0.2)); P[q] = Math.max(P[q], Math.min(1, 1.2 * dig)); K[q] = Math.min(K[q], S[q]); } }
+    if (opt.keep) opt.keep({ S: S.slice(), K: K.slice(), M: M.slice(), X: X.slice(), MB: MB.slice(), DU: DU.slice(), P: P.slice() /* the finish ring's pressed floor */ }); }
     if (saved) O.decode(saved);
     O.rims = holes.map((o, n) => { const L = [], r0 = o.r - 0.3, r1 = o.r + 0.9; if (o.end) return L; /* the end hole stays clean: the goal never swallows the board */
       for (let j = Math.floor(cj(o.z - r1)); j <= Math.ceil(cj(o.z + r1)); j++) for (let i = Math.floor(ci(o.x - r1)); i <= Math.ceil(ci(o.x + r1)); i++) { if (i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const q = j * NX + i; if (X[q]) continue;

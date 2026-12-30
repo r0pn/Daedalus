@@ -12,7 +12,7 @@ export function makeCaps(board) {
   board.walls.forEach((w, wi) => { const { x0, x1, z0, z1 } = w, ob = !!w.outer, ax = (x1 - x0) >= (z1 - z0) ? 'x' : 'z', len = ax === 'x' ? x1 - x0 : z1 - z0, wd = ax === 'x' ? z1 - z0 : x1 - x0, nl = Math.max(4, Math.round(len));
     let sd = 7 + wi * 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; const s = new Float32Array(nl + 1), th = new Float32Array(nl + 1);
     for (let k = 0; k <= nl; k++) { s[k] = 1.5 + .5 * Math.sin(k * .7 + wi) * Math.sin(k * .23 + 2 * wi) + .3 * Math.sin(k * 1.9 + 3 * wi) + .45 * rnd(); /* lumpy along the wall */ th[k] = .065 + .004 * rnd(); } /* only a hard, held tilt sheds it, so it stays a surprise: 3.7 to 3.95 deg */
-    C.w.push({ wi, ax, x0, x1, z0, z1, len, wd, nl, s, th, rnd, top: ob ? w.h : w.h - 1.5, ob, rev: 0, grown: 0 }); });
+    C.w.push({ round: w.round || 0, wi, ax, x0, x1, z0, z1, len, wd, nl, s, th, rnd, top: ob ? w.h : w.h - 1.5, ob, rev: 0, grown: 0 }); });
   const puff = (p) => { if (C.puffs.length < 48) C.puffs.push(p); }; /* with no picture to take them, nothing piles up */
 
   // a wall knock at (px, pz), speed `hit`, wall normal (nx, nz) pointing at the ball
