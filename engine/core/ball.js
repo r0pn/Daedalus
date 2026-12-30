@@ -12,7 +12,8 @@ export function makeBall(board) {
 // g: gravity in the box frame (mm/s2). dt: a small fixed step.
 export function stepBall(b, board, g, dt, out) {
   const p = b.p, v = b.v, R = b.r, was = b.contact, bm = mat(b.mat);
-  const gl = board.glide || 0, k = was ? (5 / 7 + 2 / 7 * gl) * (board.grip ? board.grip(p.x, p.z) : 1) : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
+  let gp = board.grip ? board.grip(p.x, p.z) : 1; if (gp < 1 && was) b.wet = 1.5; else if (b.wet > 0) { b.wet = Math.max(0, b.wet - dt); gp = Math.min(gp, 1 - 0.67 * b.wet / 1.5); } /* out of the water the ball is still wet: its grip comes back over a second and a half (robert Dec 30: 'behavior of the ball should be change for a second or two after rolling in water') */
+  const gl = board.glide || 0, k = was ? (5 / 7 + 2 / 7 * gl) * gp : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
   v.x += g.x * k * dt; v.y += g.y * dt; v.z += g.z * k * dt;
   p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
   b.contact = false; let flat = false;
