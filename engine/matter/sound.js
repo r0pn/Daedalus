@@ -30,7 +30,7 @@ export function makeSound() {
   // bronze on wood: a short hollow body note and a bright tick, as loud as the hit was hard
   // bronze ringing: a struck bell's uneven partials, each dying at its own pace (studio, Dec 30: 'a short wooden thunk with a bronze ring', 'a soft two-note bronze chime')
   const bell = (f, a, dur, when = 0) => { tone(f, a, dur, when); tone(f * 2.76, a * 0.42, dur * 0.6, when); tone(f * 5.4, a * 0.16, dur * 0.32, when); };
-  const knock = (k) => { if (!ok('knock', 0.07)) return; k = Math.min(1, k); const f = 250 + 190 * Math.sqrt(k) + 25 * Math.random(); /* a harder hit rings higher as well as louder */ tone(f, (0.12 + 0.3 * k) * Math.min(1, k * 6), 0.07 + 0.05 * k); tone(f * 2.13, 0.14 * k, 0.05, 0, 'triangle'); click(1700 + 1500 * k, 1.2, 0.55 * k, 0.025); };
+  const knock = (k) => { if (!ok('knock', 0.07)) return; k = Math.min(1, k); const f = 250 + 190 * Math.sqrt(k) + 25 * Math.random(); /* a harder hit rings higher as well as louder */ tone(f, 0.08 + 0.5 * Math.pow(k, 0.7), 0.07 + 0.05 * k); /* loudness keeps rising to the hardest hits (it flattened above 90 mm/s) */ tone(f * 2.13, 0.14 * k, 0.05, 0, 'triangle'); click(1700 + 1500 * k, 1.2, 0.55 * k, 0.025); };
 
   // once a frame, after the rules have stepped. events: what advance() returned.
   S.frame = (run, events, dt) => {
@@ -40,7 +40,7 @@ export function makeSound() {
     rollG.gain.setTargetAtTime(0.11 * Math.pow(k, 0.8), t, 0.04); rollF.frequency.setTargetAtTime((380 + 900 * k) * G[0], t, 0.05);
     rumbleG.gain.setTargetAtTime(0.26 * Math.pow(k, 1.2), t, 0.06);
     bedF.frequency.setTargetAtTime(G[1] * (0.8 + 0.4 * k), t, 0.08); bedF.Q.setTargetAtTime(G[2], t, 0.08); bedG.gain.setTargetAtTime(G[3] * Math.pow(k, 0.9), t, 0.06);
-    { const wx = WEATHER[run.board.level.weather], wet = wx && wx.rain ? 1 : 0; rainG.gain.setTargetAtTime(wet * 0.3 * (0.8 + 0.2 * Math.sin(t * 0.7) * Math.sin(t * 1.9)), t, 0.3); } /* it comes and goes a little, like rain does */
+    { const wx = WEATHER[run.board.level.weather], wet = wx && wx.rain ? 1 : 0; rainG.gain.setTargetAtTime(wet * 0.1 * (1 - 0.5 * k) * (0.8 + 0.2 * Math.sin(t * 0.7) * Math.sin(t * 1.9)), t, 0.3); /* Mac on 0013: at .3 the hiss buried the roll and the soft knocks. 10 dB down, and it steps back further while the ball rolls */ } /* it comes and goes a little, like rain does */
     let rim = false;
     for (const e of events) {
       if (e.kind === 'hit' && e.soft) { if (ok('bag', 0.1)) { const k = Math.min(1, e.speed / 260); tone(95, 0.4 * k, 0.2); tone(142, 0.18 * k, 0.12); click(320, 0.7, 0.3 * k, 0.09); } } // leather on stuffing: a soft low thud, no ring
