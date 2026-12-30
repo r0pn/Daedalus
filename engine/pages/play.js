@@ -2,6 +2,7 @@
 // Address: ?level=N (1-based), ?weather=dawn|noon|dusk|rain|snow|sand, ?cover=bare|sand|snow|mud|water (any ground on any board), ?manual (no loop: tests step it by hand).
 import { BOARDS } from '../levels/boards.js';
 import { GEN as SET_A } from '../levelgen/out/set-a.js';
+import { TRIAL } from '../levels/trial.js';
 import { GEN as SET_B } from '../levelgen/out/set-b.js'; // boards made by the level generator (its thread owns levelgen/)
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
@@ -15,7 +16,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
@@ -34,6 +35,7 @@ async function load(i) {
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();
   run = makeRun(L, stage.resize(!!(L.cover || L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain)))); woodKey = L.id + '/' + (cover || ''); if (wood.has(woodKey)) { const m = wood.get(woodKey); if (run.board.polish && m.rub) run.board.polish.set(m.rub); run.board.marks.set(m.marks); run.board.rims.set(m.rims); if (run.board.loose && m.ground) run.board.loose.set(m.ground); } life.coat.fill(0); life.frost = 0; life.ice = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
+  stage.lens.mode = Q.get('cam') || ''; stage.lens.k = Q.has('camk') ? +Q.get('camk') : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* camera trial for small balls (robert Dec 29: 'the tilt is getting harder to see when all get small'): ?cam=a the eye comes closer and leans more as the ball shrinks, ?cam=b the same with a fisheye lens; nothing at the first ball size, all of it at 1.83 mm; ?camk=0..1 forces the amount */
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   if (view) for (let i = 0; i < 2; i++) { view.sync(run); stage.frame(run.up); } /* the ball's mirror picture is made by the first frame and read from the second: drawn twice here, no black ball is ever shown at a level's start */
   chips(); say(''); endT = 0; if (started) start(run); busy = false;

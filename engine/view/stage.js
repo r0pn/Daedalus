@@ -13,7 +13,7 @@ const SUN = new THREE.Vector3(0, 1, 0);
 const ROOM = { open: +(typeof location !== 'undefined' && new URLSearchParams(location.search).get('open') || 0.08), col: [0.78, 0.64, 0.48], gain: 0.5 }; // the room the box sits in: the share of the dome that is window, and the colour of its walls (?open= to try others while tuning)
 const DOME = typeof location !== 'undefined' && new URLSearchParams(location.search).has('dome');
 const MODEL = typeof location !== 'undefined' && new URLSearchParams(location.search).get('sky') === 'model'; // the computed sky (matter/sky.js) instead of a sky photo and hand-set light numbers per weather. Switch added Dec 28 for the old-beside-new comparison; to become the only way, and the photos and numbers to go, once robert has judged it
-const EYE = 145, LEAN = 2.6; // eye height above the rim (mm); the eye leans more than the board, so the walls read
+const EYE = 145, LEAN = 2.6, FISH = 0.16; // eye height above the rim (mm); the eye leans more than the board, so the walls read
 
 export function makeStage(el) {
   const QS = typeof location !== 'undefined' ? new URLSearchParams(location.search) : new URLSearchParams(''), PXQ = +QS.get('px') || 0; /* measuring switches (Dec 28, the phone ran snow at 20 and mud at 15 frames a second): ?px=1.5 sets the pixels drawn per screen point, ?aa=0 turns edge smoothing off. To find what the graphics chip spends its time on; they go when the frame rate is settled */
@@ -32,6 +32,10 @@ export function makeStage(el) {
   const mirror = scene.userData.mirror = { uSkyP: { value: null }, uSkyG: { value: 1 } }; /* what wet ground mirrors: the weather's sky picture itself and how bright it shows. Seen from above, a wet floor's reflection goes up past the walls into the sky, so it reads the sky directly: steady whatever the ball does (the ball's own mirror picture goes dark while it falls down a hole) */
   const light = makeRayLight(renderer), sunC = new THREE.Vector3(), sunD = new THREE.Vector3(); scene.userData.light = light; light.U.uSky = { value: new THREE.Vector3(1, 1, 1) }; const bounce = scene.userData.bounce = { value: new THREE.Vector3() }; scene.userData.eye = camera.position; scene.userData.stage = { renderer, camera, sun, cubeRT }; /* the ball's skin bakes its scratches with the renderer and lights itself from the sun (view/ballView.js) */ camera.layers.enable(1); /* layer 1 = what only the player's eye sees: the water sheet, falling rain and flakes. The ball's mirror picture leaves them out: drawing the water six more times every third frame gave a stutter in that beat on mud in the rain (Mac check of build 2257) */ scene.userData.pixels = () => renderer.domElement.height; /* what the sand pour needs to light and size itself (view/pourView.js) */ /* the ground's light: view/rayLight.js */
   const st = { renderer, scene, camera, sun, W: BOX.w, H: BOX.h, px: 1 };
+  /* lens trial (?cam=a|b): k = 0 the plain window onto the box, 1 the whole effect. b draws the board through a fisheye: the middle of each side stays where it is, the corners pull in and the centre swells */
+  st.lens = { mode: '', k: 0 }; const glint = scene.userData.glint = { value: new THREE.Vector4() }, fishV = new THREE.Vector2(); let fishRT = null;
+  const fishM = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, a: { value: 0 } }, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'uniform sampler2D t; uniform float a; varying vec2 vUv; void main() { vec2 c = vUv * 2. - 1.; vec2 s = c * (1. - a + a * dot(c, c)) / (1. + a); gl_FragColor = texture2D(t, s * .5 + .5);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' });
+  const fishS = new THREE.Scene(), fishC = new THREE.Camera(); { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fishM); q.frustumCulled = false; fishS.add(q); }
 
   // The box rim is the screen edge: the box follows the real screen, the camera looks straight down through it.
   // heavy: the board is under sand, snow, mud or water. Their sheet's shading costs several times bare wood per pixel, so those boards are
@@ -71,7 +75,9 @@ export function makeStage(el) {
   // up: the board's up as the player holds it. eye (optional, for acts such as the shrunk ball): { k: 0..1, pos: [x,y,z], look: [x,y,z], fov: degrees }.
   // At k = 0 the picture is the window onto the box; toward 1 the camera goes to pos, looks at look, stands upright and takes a plain lens.
   st.frame = (up, eye) => { cloudFrame(st.gaps, performance.now() / 1000);
-    const D = EYE, hw = st.W / 2, hh = st.H / 2, n = 2, ex = up.x / up.y * D * LEAN, ez = up.z / up.y * D * LEAN, y = BOX.wallH;
+    const lm = st.lens.mode, lk = lm ? st.lens.k : 0, mg = lm === 'b' ? 1 + FISH * lk : 1, LN = LEAN * (1 + (lm === 'b' ? .5 : .35) * lk); /* the lens trial: the small ball's walls are a third as high, so the same lean shows a third of the sideways shift; the eye leans further to give it back */
+    const D = EYE * (1 - (lm === 'b' ? .35 : .25) * lk), hw = st.W / 2 * mg, hh = st.H / 2 * mg, n = 2, ex = up.x / up.y * EYE * LN, ez = up.z / up.y * EYE * LN, y = BOX.wallH;
+    glint.value.set(SUN.x * 30 + up.x / up.y * 420, SUN.z * 30 + up.z / up.y * 420, 40, lm ? lk : 0); /* the sun's sheen on the wood: it slides uphill as the board leans, as a real highlight does */
     camera.position.set(ex, y + D, ez); camera.up.set(0, 0, -1); camera.lookAt(ex, 0, ez); camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective((-hw - ex) * n / D, (hw - ex) * n / D, (ez + hh) * n / D, (ez - hh) * n / D, n, 4000);
     if (eye && eye.k > 0) { const k = Math.min(1, eye.k); eyeP.set(eye.pos[0], eye.pos[1], eye.pos[2]); eyeL.set(eye.look[0], eye.look[1], eye.look[2]);
@@ -94,7 +100,10 @@ export function makeStage(el) {
       frameN++; scene.background = bg; scene.backgroundIntensity = 1; sh.mesh.visible = true; for (const m of [sh.material, ...(sh.also || [])]) if (m.envMap !== cubeRT.texture) { m.envMap = cubeRT.texture; m.needsUpdate = true; }
       { const tn = performance.now(); if (first || (did5 && !rest && tn - pmT > 3000)) { cubeRT.texture.needsPMREMUpdate = true; pmT = tn; } } /* the blurred copy of the mirror picture (only the brass hole sleeves read it; the ball reads the picture itself) took 7 ms to rebuild and was rebuilt after every round of six sides: a slow frame every 6th or 12th (found by the cover thread, Dec 28). The sleeves sit still down their holes: every 3 s is plenty, and at once for a new ball or board */ scene.userData.cubeTex = cubeRT.texture; scene.userData.cubePos = sh.falling ? null : cubeCam.position; /* where the picture was taken: the ball corrects its reflection for the distance it has rolled since (ballView bxFix) */ /* water mirrors the same picture */ }
     renderer.shadowMap.needsUpdate = true; /* the shadow map is drawn with the picture itself, never with the ball's mirror picture before it: there the ball is hidden, so the map came out without the ball's shadow on every frame that drew a mirror side, and with it on the others (robert's phone on bench 1510: 'shadow of the ball is stuttery'). The mirror picture reads the map of the frame before */
-    renderer.render(scene, camera);
+    if (lm === 'b' && lk > 0) { const sz = renderer.getDrawingBufferSize(fishV), w = Math.round(sz.x * 1.25), h = Math.round(sz.y * 1.25);
+      if (!fishRT || fishRT.width !== w || fishRT.height !== h) { if (fishRT) fishRT.dispose(); fishRT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4, depthBuffer: true }); fishM.uniforms.t.value = fishRT.texture; }
+      fishM.uniforms.a.value = FISH * lk; renderer.setRenderTarget(fishRT); renderer.render(scene, camera); renderer.setRenderTarget(null); const sa = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false; renderer.render(fishS, fishC); renderer.shadowMap.needsUpdate = sa; }
+    else renderer.render(scene, camera);
   };
 
   return st;

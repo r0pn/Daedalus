@@ -82,6 +82,12 @@ export async function makeBoardView(scene, board) {
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBncP; uniform vec3 uFlB;')
         .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>\n{ vec3 fnw = normalize(cross(dFdx(vBncP), dFdy(vBncP))); float sd = 1. - smoothstep(.3, .8, abs(fnw.y)); irradiance += uFlB * sd * mix(1., .6, clamp(vBncP.y / ${BOX.wallH.toFixed(1)}, 0., 1.)); }`); };
     wallMat.customProgramCacheKey = () => key + '|bounce'; wallMat.needsUpdate = true; }
+  for (const m of [wallMat, floorMat]) { const before = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : ''; /* lens trial: the sun's sheen on the wood, a soft bright patch that slides as the board leans (stage sets where and how strong; strength 0 = nothing) */
+    m.onBeforeCompile = (sh, r) => { if (before) before(sh, r); sh.uniforms.uGlint = scene.userData.glint;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGlP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGlP = (modelMatrix * vec4(transformed, 1.)).xz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGlP; uniform vec4 uGlint;')
+        .replace('#include <opaque_fragment>', '{ vec2 gd = (vGlP - uGlint.xy) / uGlint.z; float gg = exp(-dot(gd, gd)) * uGlint.w; outgoingLight = outgoingLight * (1. + .55 * gg) + vec3(.06, .05, .035) * gg; }\n#include <opaque_fragment>'); };
+    m.customProgramCacheKey = () => key + '|glint'; m.needsUpdate = true; }
   cloudy(floorMat); cloudy(wallMat);
   const wallView = makeWallView(wallMat, await tex('walnutCol', true), await tex('walnutBump'), BOX.wallH), wallRain = !!(WEATHER[board.level.weather] && WEATHER[board.level.weather].rain); wallView.winter(board.floorName === 'ice' ? 1 : 0); wallView.grey(board.floorName === 'ice' ? 0.6 : (WEATHER[board.level.weather] && WEATHER[board.level.weather].greyWood) || 0); /* an iced board's wood has weathered grey (robert's targets) */ if (light && board.level.cover) { const cl = (WEATHER[board.level.weather] && WEATHER[board.level.weather].cloud) || 0; light.U.uBsS.value = 1 + 3 * cl; light.U.uBsA.value = 0.45 - 0.2 * cl; } /* under cloud the ball's shadow has a wider, softer edge and takes less of the sky's light */ /* the walls' own wood, wet when it rains */ /* and where the ball has rubbed it */
   // floor: a sheet with the holes cut out
