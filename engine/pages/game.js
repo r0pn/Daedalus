@@ -20,6 +20,8 @@ import { WEATHER } from '../matter/weather.js';
 import { makeGovernor } from '../view/governor.js';
 import { makeSave, MEDALS } from '../shell/save.js';
 import { makeScreens } from '../shell/screens.js';
+import { makePilot } from '../shell/pilot.js';
+import { LINES } from '../shell/lines.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3.filter((b) => b.floor !== 'ice') /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
 const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball gets smaller at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
@@ -121,8 +123,9 @@ function step(dt) {
   const [tx, tz] = tilt.read(), ui = document.documentElement.style; ui.setProperty('--tx', (-tx / TILT_MAX * 9).toFixed(1) + 'px'); ui.setProperty('--tz', (-tz / TILT_MAX * 7).toFixed(1) + 'px'); /* the menu leans a little against the tilt */
   if (mode === 'menu') { if (!felt && tilt.src !== 'none' && Math.abs(tx) + Math.abs(tz) > 0.004) { felt = true; if (run.state !== 'play') { fresh(); start(run); } }
     if (!felt) attract(dt); else { advance(run, dt, tx, tz); if (run.state !== 'play') { endT += dt; if (endT > (run.state === 'won' ? 1.4 : 0.9)) { fresh(); start(run); } } } }
-  else { sound.frame(run, advance(run, dt, tx, tz), dt);
+  else { sound.frame(run, BN.pilot ? (BN.ms.push(dt * 1000), BN.pilot.advance(dt)) : advance(run, dt, tx, tz), dt);
     if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = set.clock ? run.t.toFixed(2) + ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''; }
+    if (BN.pilot && (run.state !== 'play' || run.t > 60)) { benchDone(); return; }
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.state === 'won') won(); else save.fell(L().id); keepBall(); }
     if (endT && run.state === 'lost' && performance.now() - endT > 900) { fresh(); start(run); } }
   ghostAt(run.t); view.sync(run); stage.frame(run.up, eyeFor(dt));
@@ -137,5 +140,17 @@ addEventListener('resize', () => { if (!busy && run) { loaded = ''; load(rn, at)
 { const [r, i] = nextBoard(), qr = RUNS[+Q.get('run')] ? +Q.get('run') : 0, ql = Math.max(0, (+Q.get('level') || 1) - 1);
   if (qr > TOP) { await load(SHOW[0], SHOW[1], MENU_LOOK); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels'); } /* back from run 4's page */
   else if (qr || Q.has('level')) { await load(qr || r, ql); play(qr || r, ql); } else { await load(SHOW[0], SHOW[1], MENU_LOOK); CB.go(Q.get('screen') || 'title'); } }
-window.D = { EK,  get run() { return run; }, get mode() { return mode; }, get screen() { return scr.cur; }, save, set, stage, RUNS, INFO, STEP, play, step, scr, win: () => { const e = L().end; run.ball.p.x = e[0]; run.ball.p.z = e[1] * run.board.zs; run.ball.v.x = run.ball.v.z = 0; for (let i = 0; i < 2400 && run.state === 'play'; i++) tick(run, 0, 0); return run.state; }, bot: (n) => { for (let i = 0; i < n && run.state === 'play'; i++) { const [tx, tz] = bot.tilt(run.ball); tick(run, tx, tz); } }, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, draw: () => { view.sync(run); stage.frame(run.up); } };
+// ---- ?bench: the author bot plays every board of runs 1-3 in the real game page, frame times measured (the release gate's playthrough).
+// ?bench=2,3 picks runs; ?bench&from=r-i starts there. Nothing goes into the save. Ends with a table on screen and BENCH {json} in the console.
+const BN = { list: [], k: 0, rows: [], pilot: null, ms: [] };
+async function benchNext() { if (BN.k >= BN.list.length) return benchEnd(); const [r, i] = BN.list[BN.k], B = RUNS[r][i]; $('chip').textContent = `bench ${BN.k + 1}/${BN.list.length} · ${r} · ${i + 1}`;
+  BN.pilot = null; await load(r, i); fresh(); mode = 'play'; swoop = 0; scr.show(null); start(run); for (let q = 0; q < 30; q++) { view.sync(run); } BN.ms = []; BN.t0 = performance.now(); BN.pilot = LINES[B.id] ? makePilot(run, LINES[B.id]) : null; if (!BN.pilot) { BN.rows.push({ id: B.id, r, i: i + 1, out: 'no line' }); BN.k++; benchNext(); } last = performance.now(); }
+function benchDone() { const B = L(), m = BN.ms.slice(3).sort((a, b) => a - b), n = m.length || 1, avg = m.reduce((a, b) => a + b, 0) / n, q = (f) => m[Math.min(m.length - 1, Math.floor(f * m.length))] || 0;
+  BN.rows.push({ id: B.id, r: rn, i: at + 1, name: B.name, ground: (B.cover && B.cover.mat) || B.floor, weather: B.weather, out: run.state === 'play' ? 'stall' : run.state, t: +run.t.toFixed(2), bot: LINES[B.id].t, bronze: B.medals && B.medals.bronze, frames: m.length, avg: +avg.toFixed(1), p95: +q(0.95).toFixed(1), worst: +q(1).toFixed(1), over20: +(100 * m.filter((x) => x > 20).length / n).toFixed(1), over33: +(100 * m.filter((x) => x > 33).length / n).toFixed(1), px: stage.px, load: Math.round(BN.t0 - BN.tl) });
+  BN.pilot = null; BN.k++; BN.tl = performance.now(); setTimeout(benchNext, 300); }
+function benchEnd() { mode = 'menu'; const T = BN.rows, el = document.createElement('pre'); el.id = 'bench'; el.style.cssText = 'position:fixed;inset:0;overflow:auto;margin:0;padding:12px;background:#000d;color:#eee;font:10px/1.35 ui-monospace,Menlo,monospace;z-index:99';
+  const won = T.filter((o) => o.out === 'won').length, bad = T.filter((o) => o.out !== 'won'); el.textContent = `BENCH ${document.getElementById('build').firstChild.textContent.trim()}  ${won}/${T.length} won  ${navigator.userAgent.slice(0, 60)}\nid      ground weather   out   t     bot   avg  p95  worst >20% >33% px\n` + T.map((o) => `${String(o.id).padEnd(7)} ${String(o.ground || '').padEnd(6)} ${String(o.weather || '').padEnd(9)} ${String(o.out).padEnd(5)} ${String(o.t).padEnd(5)} ${String(o.bot).padEnd(5)} ${String(o.avg).padEnd(4)} ${String(o.p95).padEnd(4)} ${String(o.worst).padEnd(5)} ${String(o.over20).padEnd(4)} ${String(o.over33).padEnd(4)} ${o.px}`).join('\n') + (bad.length ? '\nNOT WON: ' + bad.map((o) => o.id + ' ' + o.out).join(', ') : '');
+  document.body.appendChild(el); console.log('BENCH ' + JSON.stringify(T)); window.BENCH = T; }
+if (Q.has('bench')) { const want = (Q.get('bench') || '1,2,3').split(',').map(Number).filter((r) => RUNS[r] && r <= TOP), [fr, fi] = (Q.get('from') || '1-1').split('-').map(Number); for (const r of want) RUNS[r].forEach((b, i) => { if (r > fr || (r === fr && i + 1 >= fi)) BN.list.push([r, i]); }); BN.tl = performance.now(); setTimeout(benchNext, 500); }
+window.D = { BN, EK,  get run() { return run; }, get mode() { return mode; }, get screen() { return scr.cur; }, save, set, stage, RUNS, INFO, STEP, play, step, scr, win: () => { const e = L().end; run.ball.p.x = e[0]; run.ball.p.z = e[1] * run.board.zs; run.ball.v.x = run.ball.v.z = 0; for (let i = 0; i < 2400 && run.state === 'play'; i++) tick(run, 0, 0); return run.state; }, bot: (n) => { for (let i = 0; i < n && run.state === 'play'; i++) { const [tx, tz] = bot.tilt(run.ball); tick(run, tx, tz); } }, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, draw: () => { view.sync(run); stage.frame(run.up); } };
 requestAnimationFrame(frame);
