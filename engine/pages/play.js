@@ -71,6 +71,7 @@ function frame(now) {
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
 }
+if (Q.has('top')) stage.top = +Q.get('top'); /* trial: a header strip of this many points above the board */
 await load(at);
 // for tests and the Mac check: step and draw by hand
 // A new try on the same board: the wood keeps its rub, marks and worn hole edges, the ground keeps the last try's ruts by its matter.
