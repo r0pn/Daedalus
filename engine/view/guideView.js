@@ -5,7 +5,7 @@
 // Drawn once per board into a board-space canvas; the floor's material mixes it into the wood colour, so the paint takes the
 // board's light and shadows. level.guide: 'line' (line and numbers), 'numbers' (default on bare wood), 'none'.
 import * as THREE from 'three'; import { DIGITS, DIGIT_W } from './guideDigits.js'; import { route } from '../rules/route.js';
-const K = 16, LINE = 0.42, GAP = 0.6, NUM = 5.4; // px per mm; stroke mm; clear wood kept round holes, start and walls; digit cell mm (figures ~3 mm tall: 2 mm could not be read at phone size)
+const K = 16, LINE = 0.85, GAP = 0.6, NUM = 5.4, SHY = 3.2; /* SHY: the line stops this far before every hole's edge (robert Dec 29: 'it should end before the holes') */ // px per mm; stroke mm; clear wood kept round holes, start and walls; digit cell mm (figures ~3 mm tall: 2 mm could not be read at phone size)
 let img = null; const digits = () => img || (img = new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = DIGITS; }));
 function rdp(p, eps) { if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]]; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; let dm = 0, im = 0;
   for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((p[i][0] - a[0]) * dz - (p[i][1] - a[1]) * dx) / L; if (d > dm) { dm = d; im = i; } }
@@ -20,11 +20,12 @@ export function makeGuideView(mat, board) {
   const U = { uGuide: { value: tex }, uGuideT: { value: 1.1 } }, before = mat.onBeforeCompile, key = mat.customProgramCacheKey ? mat.customProgramCacheKey() : '';
   mat.onBeforeCompile = (sh, r) => { if (before) before(sh, r); Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGdP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvGdP = (modelMatrix * vec4(transformed, 1.)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGdP; uniform sampler2D uGuide; uniform float uGuideT;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vGdP; uniform sampler2D uGuide; uniform float uGuideT; float gGd = 0.; float gdN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); vec4 h = fract(sin(vec4(dot(i, vec2(127.1, 311.7)), dot(i + vec2(1., 0.), vec2(127.1, 311.7)), dot(i + vec2(0., 1.), vec2(127.1, 311.7)), dot(i + 1., vec2(127.1, 311.7)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         { vec4 gq = texture2D(uGuide, (vGdP + vec2(${(W / 2).toFixed(3)}, ${(H / 2).toFixed(3)})) / vec2(${W.toFixed(3)}, ${H.toFixed(3)})); float gaw = max(fwidth(gq.a), 1e-3), gaS = mix(gq.a, clamp((gq.a - .38) / gaw + .5, 0., 1.), smoothstep(.35, .12, gaw)); /* the ink edge re-sharpened where the picture is magnified */
           float ga = gaS * (1. - smoothstep(uGuideT - .012, uGuideT, gq.r / max(gq.a, .02) * 1.02)); /* the colour holds the paint order: it can be painted in along its way */
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(2.1, 2.07, 1.98), ga); } /* white paint on the wood, lit and shaded like it. Above 1 because sunlit birch already sits near white */`); };
+          ga *= .9 + .1 * gdN(vGdP * 3.); gGd = ga; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085, .045, .024) * (.8 + .5 * gdN(vGdP * 1.7)), ga); } /* dark brown enamel, hand painted (robert Dec 29: 'dark brown glossy paint (with defects in the reflections)'; it was white). As a colour of the wood's own material it is lit and shaded like the board */`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, clamp(.1 + .5 * smoothstep(.45, .8, gdN(vGdP * 2.3)) + .25 * gdN(vGdP * 9.), .08, .9), gGd); /* glossy, with flaws: dull patches where the paint sank into the grain, fine brush drag */'); };
   mat.customProgramCacheKey = () => key + '|guide'; mat.needsUpdate = true;
   const o = { W, H, drawLine: mode === 'line', holes: board.holes, walls: board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), start: [board.start.x, board.start.z], R: board.ball.r,
     line: (board.level.line && board.level.line.map((p) => [p[0], p[1] * board.zs])) || route(board) };
@@ -33,7 +34,11 @@ export function makeGuideView(mat, board) {
   g.strokeStyle = '#fff'; g.lineWidth = LINE; g.lineCap = 'round'; g.lineJoin = 'round';
   /* the colour holds the paint order (0 at the start, 1 at the end), so the shader can paint the guide in stroke by stroke at level start */
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); const LEN = cum[cum.length - 1] || 1, ord = t => { const v = Math.round(Math.min(1, t) * 250); return `rgb(${v},${v},${v})`; };
-  if (o.drawLine) for (let i = 1; i < pts.length; i++) { g.strokeStyle = ord(cum[i] / LEN); g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1]); g.lineTo(pts[i][0], pts[i][1]); g.stroke(); }
+  if (o.drawLine) { /* robert Dec 29 7:28 PM: hand painted, dashed, a little wider, dark brown glossy paint. Dashes of uneven length, each a brush stroke: loaded and wide where the brush lands, thinner as it runs dry, never quite straight */
+    let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647, at = (d) => { let i = 1; while (i < pts.length - 1 && cum[i] < d) i++; const u = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]), a = pts[i - 1], b = pts[i], nx = -(b[1] - a[1]), nz = b[0] - a[0], l = Math.hypot(nx, nz) || 1; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, nx / l, nz / l]; };
+    for (let d = 2.5; d < LEN - 2;) { const len = 4.2 + 2.2 * rn(), wob = (rn() - .5) * .5, w0 = LINE * (.85 + .4 * rn()), n = Math.max(2, Math.ceil(len / .5)); g.strokeStyle = ord((d + len / 2) / LEN);
+      for (let k = 0; k < n; k++) { const u0 = k / n, u1 = (k + 1) / n, A = at(d + len * u0), B = at(d + len * u1), o0 = wob * Math.sin(u0 * 3.1) , o1 = wob * Math.sin(u1 * 3.1); if (o.holes.some((h) => Math.hypot(A[0] - h.x, A[1] - h.z) < h.r + SHY || Math.hypot(B[0] - h.x, B[1] - h.z) < h.r + SHY)) continue; g.lineWidth = w0 * (1.08 - .5 * u0 * u0) * (.9 + .2 * rn()); g.beginPath(); g.moveTo(A[0] + A[2] * o0, A[1] + A[3] * o0); g.lineTo(B[0] + B[2] * o1, B[1] + B[3] * o1); g.stroke(); }
+      d += len + 2.4 + 1.2 * rn(); } }
   // numbers: holes in the order the line passes them, each on the side of its hole with the most room
   const near = h => { let b = 1e9, j = 0; pts.forEach(([x, z], i) => { const d = (x - h.x) ** 2 + (z - h.z) ** 2; if (d < b) { b = d; j = i; } }); return j; };
   // robert Dec 26: the numbers always count toward the goal. Order = walking distance to the end hole round the walls (farthest is 1), so a
