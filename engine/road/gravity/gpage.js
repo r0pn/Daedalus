@@ -3,6 +3,7 @@
 import { GR, buildTrack, makeGRun, restartG, releaseG, gAdvance, gTick, makeGBot } from './rules.js';
 import { TRACKS } from './tracks.js';
 import { GEN4 } from './gen4.js';
+import { makeSave } from '../../shell/save.js'; /* in the game, run 4's times and medals go into the game's own save */
 import { makeGView } from './view.js';
 import { makeGCam } from './cam.js';
 import { makeTilt } from '../../input/tilt.js';
@@ -14,7 +15,7 @@ const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.
 const track = buildTrack(HAND || GEN.spec), run = makeGRun(track); run.board = { floorName: 'birch' };
 const view = makeGView($('view'), track), cam = makeGCam(run), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound(); tilt.full = 28;
 const KEY = 'gravity-best-v2-' + TID, KMODE = 'gravity-mode-v2'; let best = null; try { best = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} let mode = Q.get('mode') || (() => { try { return localStorage.getItem(KMODE); } catch (e) { return null; } })() || 'tilt'; /* robert on the first track: 'i think tilt is fine' */
-const bot = Q.has('bot') ? makeGBot(track, Q.get('bot') === 'none' ? { none: true } : {}) : null; let started = false, wonAt = 0;
+const bot = Q.has('bot') ? makeGBot(track, Q.get('bot') === 'none' ? { none: true } : {}) : null; let started = false, wonAt = 0; const GSAVE = makeSave(); if (GEN) GSAVE.played(4, gi - 1); if (Q.get('from') === 'game') { for (const host of [document.body, $('card')]) { const b = document.createElement('button'); b.textContent = 'MENU'; b.className = host === document.body ? 'gmenu' : 'big'; b.addEventListener('click', () => { location.href = 'game.html?screen=levels&run=4'; }); host.appendChild(b); } }
 const fmt = (t) => t.toFixed(2), setMode = (m) => { mode = m; try { localStorage.setItem(KMODE, m); } catch (e) {} $('pt').className = m === 'thumbs' ? 'on' : ''; $('pp').className = m === 'tilt' ? 'on' : ''; $('mode').textContent = m === 'thumbs' ? 'THUMBS' : 'TILT';
   $('how').textContent = m === 'thumbs' ? 'Hold the left or right side of the screen to lean. Both sides together brake. (Keys: arrows, space.)' : 'Lean the phone left or right. Touch anywhere to brake.'; $('hl').textContent = m === 'thumbs' ? 'LEAN LEFT' : ''; $('hr').textContent = m === 'thumbs' ? 'LEAN RIGHT' : 'TOUCH = BRAKE'; };
 setMode(mode === 'thumbs' ? 'thumbs' : 'tilt'); $('pt').onclick = () => setMode('thumbs'); $('pp').onclick = () => setMode('tilt'); $('mode').onclick = async () => { setMode(mode === 'thumbs' ? 'tilt' : 'thumbs'); if (mode === 'tilt') await tilt.ask(); };
@@ -38,6 +39,7 @@ function fx() { for (const f of run.fx) {
   if (f.kind === 'split') { if (best && best.splits && best.splits[f.i] != null) { const d = f.t - best.splits[f.i], el = $('delta'); el.textContent = (d <= 0 ? '-' : '+') + Math.abs(d).toFixed(2); el.style.background = d <= 0 ? '#1f6feb' : '#d1242f'; el.style.opacity = 1; setTimeout(() => { el.style.opacity = 0; }, 1600); } }
   else if (f.kind === 'off') call('OVER THE EDGE'); else if (f.kind === 'land' && f.air > 0.25) call('AIR ' + f.air.toFixed(1) + ' s');
   else if (f.kind === 'won') { wonAt = performance.now(); const first = !best, pb = !best || run.t < best.t; $('ctime').textContent = fmt(run.t); $('cnote').textContent = (pb ? (first ? 'FIRST TIME SET' : 'NEW BEST  -' + (best.t - run.t).toFixed(2)) : 'BEST ' + fmt(best.t) + '  +' + (run.t - best.t).toFixed(2)) + (medal(run.t) ? '\n' + medal(run.t) + ' MEDAL' : MED ? '\nbronze ' + fmt(MED.bronze) + '  silver ' + fmt(MED.silver) + '  gold ' + fmt(MED.gold) : '') + '\ntop speed ' + (run.top / 1000).toFixed(2) + ' m/s' + (run.offs ? '\nover the edge ' + run.offs + ' time' + (run.offs > 1 ? 's' : '') : '\nnever left the track');
+    if (GEN && !bot) { try { GSAVE.finish(GEN.id, run.t, MED); } catch (e) {} }
     if (pb) { best = { t: run.t, splits: run.splits.slice() }; try { localStorage.setItem(KEY, JSON.stringify(best)); } catch (e) {} showBest(); } $('card').style.display = 'flex'; } } run.fx.length = 0; }
 let last = performance.now(), eye = null, acc = 0;
 function step(dt) { let lean = 0, brake = false; if (!bot) [lean, brake] = input(); let evs;
