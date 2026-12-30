@@ -3,7 +3,7 @@
   "id": "r4-01",
   "medals": {
    "author": 10.44,
-   "gold": 11.04,
+   "gold": 10.81,
    "silver": 11.64,
    "bronze": 13.7
   },
@@ -41,7 +41,7 @@
   "id": "r4-02",
   "medals": {
    "author": 11.3,
-   "gold": 11.9,
+   "gold": 11.78,
    "silver": 12.5,
    "bronze": 14.91
   },
@@ -83,7 +83,7 @@
   "id": "r4-03",
   "medals": {
    "author": 12.05,
-   "gold": 12.65,
+   "gold": 12.53,
    "silver": 13.25,
    "bronze": 15.85
   },
@@ -204,7 +204,7 @@
   "medals": {
    "author": 13.52,
    "gold": 14.74,
-   "silver": 15.71,
+   "silver": 15.72,
    "bronze": 19.95
   },
   "level": 6,
@@ -244,7 +244,7 @@
   "id": "r4-07",
   "medals": {
    "author": 15.97,
-   "gold": 17.49,
+   "gold": 17.5,
    "silver": 18.71,
    "bronze": 23.77
   },
@@ -420,7 +420,7 @@
   "id": "r4-11",
   "medals": {
    "author": 18.63,
-   "gold": 20.32,
+   "gold": 20.31,
    "silver": 21.66,
    "bronze": 27.5
   },
@@ -562,7 +562,7 @@
   "medals": {
    "author": 21.02,
    "gold": 23.14,
-   "silver": 24.85,
+   "silver": 24.84,
    "bronze": 31.59
   },
   "level": 14,
@@ -611,7 +611,7 @@
   "id": "r4-15",
   "medals": {
    "author": 23.14,
-   "gold": 25.49,
+   "gold": 25.5,
    "silver": 27.38,
    "bronze": 34.81
   },
@@ -761,7 +761,7 @@
   "medals": {
    "author": 27.35,
    "gold": 29.93,
-   "silver": 31.99,
+   "silver": 31.98,
    "bronze": 40.63
   },
   "level": 18,
@@ -812,7 +812,7 @@
   "id": "r4-19",
   "medals": {
    "author": 28.92,
-   "gold": 31.49,
+   "gold": 31.48,
    "silver": 33.54,
    "bronze": 42.56
   },
@@ -1034,7 +1034,7 @@
   "id": "r4-23",
   "medals": {
    "author": 31.52,
-   "gold": 34.72,
+   "gold": 34.73,
    "silver": 37.29,
    "bronze": 47.41
   },
