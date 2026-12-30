@@ -79,7 +79,10 @@ h3{margin:22px 0 6px;font:600 11px/1 var(--ui);letter-spacing:.18em;text-transfo
 .card .time{font:300 60px/1 var(--ui);color:var(--ink);margin:6px 0 4px}.card .time span{font-size:20px;color:var(--dim)}
 .card .medal{display:flex;gap:8px;align-items:center;font-size:14px;text-transform:capitalize}.card .medal .md{width:12px;height:12px}
 .card .nb{margin:0;color:var(--acc);font-size:14px}.card .sub{margin:0;font-size:14px;color:var(--dim)}.card .link{padding:0}
-</style></head><body>
+
+#pre,#gfade{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#F1EAD9}
+#pre h2,#gfade h2{margin:0;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-style:normal}#pre .lline,#gfade .lline{width:160px;height:2px;margin-top:16px;background:rgba(179,167,148,.2);overflow:hidden}#pre .lline i,#gfade .lline i{display:block;height:100%;width:0;background:#C8924A;animation:pfill 2.4s ease-out forwards}@keyframes pfill{to{width:100%}}
+</style></head><body><script>(function(){var n='';try{n=sessionStorage.getItem('daedalus-next');}catch(e){}if(!(n!==null))return;try{sessionStorage.removeItem('daedalus-next');}catch(e){}var d=document.createElement('div');d.id='pre';var h=document.createElement('h2');h.textContent=n||'';d.appendChild(h);var l=document.createElement('div');l.className='lline';l.appendChild(document.createElement('i'));d.appendChild(l);document.body.appendChild(d);})();</script>
 <div id="view"></div>
 <div id="hud"><button id="pz" aria-label="Pause"></button><div id="hudt"><div id="chip"></div><div id="clock"></div></div></div>
 <div id="ui"></div>

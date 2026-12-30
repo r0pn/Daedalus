@@ -3,15 +3,15 @@
 // the game's result card (time, medal, the next medal's time, Again / Next), a pause list whose Main menu goes home,
 // and a 160 ms fade to black at every page change. Look and words only: the rules, camera and view are untouched.
 const word = (n) => n.replace(/\s*\d+$/, '') || 'Track';
-const fadeTo = (url) => { const f = document.getElementById('gfade'); f.style.transition = 'opacity .16s'; f.style.opacity = 1; setTimeout(() => { location.href = url; }, 170); };
+const fadeTo = (url, next = '') => { try { sessionStorage.setItem('daedalus-next', next); } catch (e) {} const f = document.getElementById('gfade'); if (next) { f.innerHTML = ''; const h = document.createElement('h2'); h.textContent = next; f.appendChild(h); const l = document.createElement('div'); l.className = 'lline'; l.appendChild(document.createElement('i')); f.appendChild(l); } f.style.transition = 'opacity .16s'; f.style.opacity = 1; setTimeout(() => { location.href = url; }, 170); };
 
 export function inGame(o) {
   const { GEN, GEN4, gi, MED, save, retry, setPaused, start, sound } = o, $ = (id) => document.getElementById(id), body = document.body; body.classList.add('ingame');
-  const name = `Board ${gi} · ${GEN ? (GEN.name && !/\d$/.test(GEN.name) ? GEN.name : word(GEN.name || 'Rally')) : 'Rally'}`;
+  const name = `Board ${gi} · ${GEN ? word(GEN.name || 'Rally') : 'Rally'}`, nameOf = (k) => `Board ${k} · ${word((GEN4[k - 1] && GEN4[k - 1].name) || 'Rally')}`;
   const el = (tag, cls, text, host = body) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; host.appendChild(e); return e; };
   const btn = (cls, text, on, host) => { const b = el('button', cls, text, host); b.addEventListener('click', (e) => { e.stopPropagation(); on(); }); return b; };
   // arrival: black, fading out
-  const fade = el('div', '', null); fade.id = 'gfade'; requestAnimationFrame(() => requestAnimationFrame(() => { fade.style.transition = 'opacity .16s'; fade.style.opacity = 0; }));
+  const fade = el('div', '', null); fade.id = 'gfade'; { const pre = document.getElementById('pre'); if (pre) pre.remove(); } requestAnimationFrame(() => requestAnimationFrame(() => { fade.style.transition = 'opacity .16s'; fade.style.opacity = 0; }));
   // HUD: pause, board name, time (the page's own time element moves in)
   const hud = el('div', 'ghud'), pz = btn('gpz', '', () => pause(true), hud); pz.setAttribute('aria-label', 'Pause'); const ht = el('div', 'ght', null, hud); el('div', 'gchip', name, ht); ht.appendChild($('time'));
   // the run's title card (track 1) or the board's name, then a tap drops in (the tap also lets iPhone ask for tilt)
@@ -31,7 +31,7 @@ export function inGame(o) {
     el('p', 'gnb', r.isBest ? (r.was ? `new best · ${(t - r.was).toFixed(2)} s` : 'first finish') : `best ${r.best.toFixed(2)} · +${(t - r.best).toFixed(2)} s`, rc); if (nm) el('p', 'gsub', `${nm[1]} at ${nm[2].toFixed(2)} s`, rc);
     const row = el('div', 'grow2', null, rc); btn('gbtn', 'Again', () => { res.classList.remove('on'); retry(); }, row);
     const last = gi >= GEN4.length, done = save.runDone({ 4: GEN4 }, 4);
-    btn('gbtn main', !last ? 'Next' : done ? 'Finish run' : 'Boards', () => fadeTo(!last ? 'run4.html?track=' + (gi + 1) + '&from=game' : done ? 'game.html?screen=runend&run=4' : 'game.html?screen=levels&run=4'), row);
-    btn('glink', 'Boards', () => fadeTo('game.html?screen=levels&run=4'), rc); res.classList.add('on'); };
+    btn('gbtn main', !last ? 'Next' : done ? 'Finish run' : 'Boards', () => fadeTo(!last ? 'run4.html?track=' + (gi + 1) + '&from=game' : done ? 'game.html?screen=runend&run=4' : 'game.html?screen=levels&run=4', !last ? nameOf(gi + 1) : ''), row);
+    if (!last || done) btn('glink', 'Boards', () => fadeTo('game.html?screen=levels&run=4'), rc); res.classList.add('on'); };
   return { won, name };
 }
