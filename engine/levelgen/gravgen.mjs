@@ -1,13 +1,15 @@
 // Run 4, the gravity run: 23 downhill tracks composed from named pieces and tuned on the road thread's bots
 // (road/gravity/api.js: author leans to the inside = the medal reference; nobody touches nothing = a novice; brakes only brakes).
 // A track is kept only if it never passes too close to itself, the author rides it without leaving the track, a braking player
-// finishes, and the novice leaves the track no more often than the level allows. Among the kept ones the liveliest wins (fun score).
+// finishes, the novice leaves the track no more often than the level allows, and a ball nobody steers is clearly slower than the author
+// (5% up to level 5, 10% after): the medals lie between those two times. Among the kept ones the liveliest wins (fun score).
 //   node levelgen/gravgen.mjs [--from a --to b] [--tries n]   -> out/run-4/track-N.json, out/run-4.js, out/run-4-report.json
 import fs from 'fs';
 import { report, buildTrack } from '../road/gravity/api.js';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, f2 = (x) => +x.toFixed(2), lerp = (a, b, t) => a + (b - a) * t;
 const rng = (seed) => { let s = (seed * 2654435761 >>> 0) || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
 
+const TOP = 5500; /* mm/s: the fastest the clean rider may go, until robert has tried a late track by hand (he has judged up to about 4.8 m/s) */
 // What level L asks: d = difficulty 0..1; time = the author's ride in seconds; offs = how often the novice may leave the track.
 export const ask = (L) => { const d = (L - 1) / 22; return { L, d, time: lerp(11, 32, d), offs: L <= 5 ? 0 : L <= 12 ? 1 : L <= 19 ? 2 : 3, rMin: lerp(1500, 800, d), dive: lerp(40, 60, d) }; };
 
@@ -27,7 +29,7 @@ const ORDER = ['sweeper', 'esses', 'humps', 'spiral', 'rise', 'kink', 'dive'];
 function compose(q, seed) { const r = rng(seed), spec = [['s', 1300, 10], ...P.dive(q, r)], used = []; let len = 2700, side = r() < 0.5 ? 1 : -1, turned = 0; const want = q.time * lerp(2600, 3000, q.d), kinds = ORDER.slice(0, q.L <= 3 ? 3 : q.L <= 8 ? 5 : 7);
   while (len < want - 2600) { let k = kinds[Math.floor(r() * kinds.length)]; if (k === used[used.length - 1] || (k === 'spiral' && used.includes('spiral'))) continue;
     if (Math.abs(turned) > 150) side = -Math.sign(turned); else if (r() < 0.6) side = -side; /* keep the track from curling onto itself */
-    const seg = P[k](q, r, side); for (const s of seg) { spec.push(s); if (s[0] === 't') { turned += s[1]; len += Math.abs(s[1]) * Math.PI / 180 * s[2]; } else len += s[1]; } used.push(k); }
+    const seg = P[k](q, r, side); for (const s of seg) { spec.push(s); if (s[0] === 't') { if (q.L <= 5 && !turned) s[2] = Math.max(s[2], 1500); /* a first-timer meets the first bend at full speed before trusting the lean: keep it wide */ turned += s[1]; len += Math.abs(s[1]) * Math.PI / 180 * s[2]; } else len += s[1]; } used.push(k); }
   spec.push(['s', 1200, q.dive], ['s', 600, 0], ['s', 900, 2]); const out = [], third = (len + 2700) / 3; let run = 0, cut = 1; /* gates near the thirds, between pieces */
   for (const s of spec) { out.push(s); run += s[0] === 't' ? Math.abs(s[1]) * Math.PI / 180 * s[2] : s[1]; if (cut < 3 && run > third * cut && s[0] === 's') { out.push(['gate']); cut++; } }
   return { spec: out, used }; }
@@ -37,10 +39,10 @@ function fun(R, used) { const A = R.author, mean = R.length / A.time, range = Ma
   return f2(10 * (0.3 * range + 0.25 * wallS + 0.2 * air + 0.25 * kinds)); }
 
 export function make(L, tries = 60) { const q = ask(L); let best = null, seen = 0;
-  for (let i = 0; i < tries; i++) { const c = compose(q, L * 1000 + i), R = report(c.spec); if (R.selfCross || !R.author.finished || R.author.offs || !R.brakes.finished || !R.nobody.finished || R.nobody.offs > q.offs || Math.abs(R.author.time / q.time - 1) > 0.15) continue; seen++;
-    const f = fun(R, c.used) - 4 * Math.abs(R.author.time / q.time - 1); if (!best || f > best.f) best = { f, c, R, seed: L * 1000 + i }; }
+  for (let i = 0; i < tries; i++) { const c = compose(q, L * 1000 + i), R = report(c.spec); if (R.selfCross || !R.author.finished || R.author.offs || !R.brakes.finished || !R.nobody.finished || R.nobody.offs > q.offs || R.author.top > TOP || R.nobody.time < R.author.time * (q.L <= 5 ? 1.05 : 1.1) || Math.abs(R.author.time / q.time - 1) > 0.15) continue; seen++;
+    const f = fun(R, c.used) - 4 * Math.abs(R.author.time / q.time - 1) + 20 * Math.min(0.2, R.nobody.time / R.author.time - 1); /* the more the lean saves, the better */ if (!best || f > best.f) best = { f, c, R, seed: L * 1000 + i }; }
   if (!best) return null; const { c, R } = best, a = R.author.time;
-  return { id: 'r4-' + String(L).padStart(2, '0'), name: 'Descent ' + L, spec: c.spec, medals: { author: f2(a), gold: f2(a * 1.08), silver: f2(a * 1.2), bronze: f2(a * 1.4) },
+  return { id: 'r4-' + String(L).padStart(2, '0'), name: 'Descent ' + L, spec: c.spec, medals: { author: f2(a), gold: f2(a + 0.3 * (R.nobody.time - a)), silver: f2(a + 0.6 * (R.nobody.time - a)), bronze: f2(a + 0.9 * (R.nobody.time - a)) }, /* every medal sits between the clean rider and the ball nobody steers, so each one needs the player's lean */
     info: { level: L, seed: best.seed, pieces: c.used, kept: seen, fun: fun(R, c.used), length: Math.round(R.length), drop: Math.round(R.drop), top: Math.round(R.author.top), air: f2(R.author.air), wall: f2(R.author.wall), novice: { time: f2(R.nobody.time), offs: R.nobody.offs }, braking: { time: f2(R.brakes.time), offs: R.brakes.offs }, wallLine: { time: f2(R.outside.time), offs: R.outside.offs } } }; }
 
 if (process.argv[1].endsWith('gravgen.mjs')) { const dir = new URL('./out/run-4/', import.meta.url); fs.mkdirSync(dir, { recursive: true });
