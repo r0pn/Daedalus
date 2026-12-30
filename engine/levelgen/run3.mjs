@@ -2,11 +2,16 @@
 // one ground over the whole board (mud, sand or snow as a layer, ice as the floor, snow on ice), and a weather recipe.
 // What the sketch asks and the engine lacks is written beside each board as `gap`, and listed on the sheet.
 //   node levelgen/run3.mjs [--part k/n] [--only N]   -> out/run-3/level-N.json
+import { traces, visitMap, addHot } from './visits.mjs';
 import { kit, prove, save, say } from './hand.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const MUD = { K: kit(14, 4), own: { cover: { mat: 'mud' }, weather: 'clearing' } }, SAND = { K: kit(13, 4), own: { cover: { mat: 'sand' }, weather: 'sand' } }, ICE = { K: kit(12), own: { floor: 'ice', weather: 'dusk' } },
   SNOW = { K: kit(10, 4), own: { cover: { mat: 'snow' }, weather: 'snow' } };
 // [ground, title, board(K) -> [start, end, walls, holes], gap]
+// Holes from the drift on the board's own ground (the studio, Dec 30): simulated first tries ride the board without holes, and the holes go
+// where a good share of them strays (never on the line everyone takes). As many holes as the design had, at least one. Each is proven by the bot.
+function drift(level, ok) { const want = Math.max(1, level.holes.length), old = level.holes, T = traces(level, 16); if (!T) return; const M = visitMap(T, level.end[2] * 0.8); level.holes = [];
+  if (!addHot(level, M, 0.05, ok, { max: want })) { level.holes = old; ok(); } }
 export const B = [
   [MUD, 'Meet the mud', (K) => [K.BL, K.fTR, [], []], ''],
   [MUD, 'Sinking', (K) => [K.BL, K.fTR, [K.Rw(K.SH, K.row(4))], []], 'mud is one depth everywhere: the corner pocket is not deeper'],
@@ -34,5 +39,5 @@ export const B = [
 ];
 const [pk, pn] = arg('part', '0/1').split('/').map(Number), only = +arg('only', 0);
 if (process.argv[1].endsWith('run3.mjs')) B.forEach(([Gd, name, make, gap], i) => { const title = gap ? name + ' (stand-in)' : name; /* a board whose design the engine cannot build yet says so in its name */ const n = i + 1; if (only ? n !== only : i % pn !== pk) return; const t0 = Date.now(), slow = !!Gd.own.cover;
-  const J = prove(Gd.K, n, [title, ...make(Gd.K)], { id: 'r3-' + String(n).padStart(2, '0'), ...Gd.own }, { run: 3, n: slow ? 20 : 60, tries: slow ? 3 : 10, soft: 3 }); if (!J) { console.log(n, title, ': NO CLEAN BOT RUN'); return; }
+  const J = prove(Gd.K, n, [title, ...make(Gd.K)], { id: 'r3-' + String(n).padStart(2, '0'), ...Gd.own }, { run: 3, n: slow ? 20 : 60, tries: slow ? 3 : 10, soft: 3, rework: Gd.own.cover && ![1, 6, 16].includes(n) ? drift : null }); if (!J) { console.log(n, title, ': NO CLEAN BOT RUN'); return; }
   save('run-3', n, J); say(n, J); console.error(n, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); });

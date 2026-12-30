@@ -21,7 +21,7 @@ let rn = RUNS[Q.get('run')] ? +Q.get('run') : +localStorage.getItem('daedalus-ru
 const LIST = () => RUNS[rn], info = () => (INFO[rn] && INFO[rn].levels[at]) || {}, key = () => 'daedalus-runs-best-' + LIST()[at].id, best = () => +localStorage.getItem(key()) || 0;
 const pc = (x) => Math.round(x * 100) + '%';
 // the share of simulated players whose best time (ten tries) beats t, read off the crowd's curve
-function shareUnder(t) { const c = info().crowd && info().crowd.curve; if (!c) return null; let s = 0; for (const [p, v] of c) if (v !== null && v <= t) s = p; if (s === 0 && c[0][1] !== null && t < c[0][1]) return 0; return s / 100; }
+function shareUnder(t) { const c = info().crowd && info().crowd.curve; if (!c || !c.length) return null; /* a board without a stored curve shows no share */ let s = 0; for (const [p, v] of c) if (v !== null && v <= t) s = p; if (s === 0 && c[0][1] !== null && t < c[0][1]) return 0; return s / 100; }
 // the author bot's run as a ghost: the stored line with its planned speed, played in the bot's own time
 const ghost = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.38, depthWrite: false })); ghost.visible = false; stage.scene.add(ghost); let gT = [];
 function ghostLine() { const L = LIST()[at], ln = L.line || [], zs = run.board.zs; gT = []; let t = 0; for (let i = 0; i < ln.length; i++) { if (i) t += 2 * Math.hypot(ln[i][0] - ln[i - 1][0], (ln[i][1] - ln[i - 1][1]) * zs) / Math.max(8, ln[i][2] + ln[i - 1][2]); gT.push([t, ln[i][0], ln[i][1] * zs]); }
