@@ -21,4 +21,8 @@ export const WEATHER = {
   snow: { haze: 3, cloud: 0.6, sun: [0.999, 1.0, 0.998], sunPower: 1.57, skyCol: [0.863, 0.903, 1.0], skyPower: 1.13, el: 46, soft: 11, expo: 1, skyGain: 1.15 },
   sand: { haze: 4.5, cloud: 0, sun: [1.0, 0.959, 0.892], sunPower: 2.13, skyCol: [1.0, 0.9, 0.694], skyPower: 0.83, el: 36, soft: 7, expo: 1, skyGain: 1.2 },
 };
+// The afternoon between noon and dusk, in two steps (run 2's studio review, Dec 30: the light should move gradually). Each is noon and dusk
+// mixed number by number; the sun stays above 30 degrees so tall walls on a small-ball board do not black out the lanes.
+{ const mixW = (a, b, t, extra) => { const o = {}; for (const k of Object.keys(a)) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => x + (b[k][i] - x) * t) : typeof a[k] === 'number' && typeof b[k] === 'number' ? a[k] + (b[k] - a[k]) * t : a[k]; return Object.assign(o, extra); };
+  WEATHER.afternoon = mixW(WEATHER.noon, WEATHER.dusk, 0.35, { pic: 'noon', el: 44 }); WEATHER.golden = mixW(WEATHER.noon, WEATHER.dusk, 0.7, { pic: 'dusk', el: 32 }); }
 export const GROUND_LIGHT = [0.539, 0.296, 0.133]; /* the colour of the light that comes up from the room below (the frozen game's) */
