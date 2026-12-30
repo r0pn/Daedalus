@@ -60,11 +60,14 @@ function frame(now) {
   const dt = (now - last) / 1000; last = now;
   if (run && !busy) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
-    sound.frame(run, advance(run, dt, tx, tz), dt);
+    let eye = null; const cutV = view.cut;
+    if (cutV && cutV.active) { const r = cutV.step(dt); if (r) { eye = r.eye; for (const [n, k] of r.sounds) sound.cut(n, k); } else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } } /* the fall plays in place of the rules; when it ends the board starts again */
+    else { const ev = advance(run, dt, tx, tz); sound.frame(run, ev, dt);
+      if (run.state === 'lost' && cutV && !cutV.active && !endT) { endT = now; cutV.start(run.ball.hole, run.ball, Q.has('cut') ? +Q.get('cut') : undefined); } }
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
-    if (endT && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
-    view.sync(run); stage.frame(run.up); if (GOV) gov.drawn(now);
+    if (endT && !(view.cut && view.cut.active) && run.state !== 'lost' && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
+    view.sync(run); stage.frame(run.up, eye); if (GOV) gov.drawn(now);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
 }
