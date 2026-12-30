@@ -909,9 +909,9 @@
     "level": 1,
     "act": 1,
     "adds": "fresh board",
-    "target": 1,
-    "author": 1.1,
-    "vTop": 280,
+    "target": 1.13,
+    "author": 1.13,
+    "vTop": 253,
     "bends": 1,
     "walls": 1,
     "holes": 0,
@@ -1006,16 +1006,17 @@
       ]
      ],
      "slowest": 3.17
-    }
+    },
+    "dry": 1.1
    },
    {
     "run": 2,
     "level": 2,
     "act": 1,
     "adds": "turn",
-    "target": 1.15,
-    "author": 1.15,
-    "vTop": 237,
+    "target": 1.2,
+    "author": 1.2,
+    "vTop": 218,
     "bends": 1,
     "walls": 2,
     "holes": 0,
@@ -1122,16 +1123,17 @@
       ]
      ],
      "slowest": 5.45
-    }
+    },
+    "dry": 1.15
    },
    {
     "run": 2,
     "level": 3,
     "act": 1,
     "adds": "hole",
-    "target": 1.31,
-    "author": 1.22,
-    "vTop": 232,
+    "target": 1.2,
+    "author": 1.2,
+    "vTop": 238,
     "bends": 2,
     "walls": 2,
     "holes": 1,
@@ -1243,16 +1245,17 @@
       ]
      ],
      "slowest": 7.75
-    }
+    },
+    "dry": 1.22
    },
    {
     "run": 2,
     "level": 4,
     "act": 2,
     "adds": "fresh board",
-    "target": 1.5,
-    "author": 1.76,
-    "vTop": 219,
+    "target": 1.77,
+    "author": 1.77,
+    "vTop": 223,
     "bends": 3,
     "walls": 2,
     "holes": 1,
@@ -1362,16 +1365,17 @@
       ]
      ],
      "slowest": 9.89
-    }
+    },
+    "dry": 1.76
    },
    {
     "run": 2,
     "level": 5,
     "act": 2,
     "adds": "hole",
-    "target": 1.72,
-    "author": 1.9,
-    "vTop": 228,
+    "target": 1.87,
+    "author": 1.87,
+    "vTop": 218,
     "bends": 4,
     "walls": 2,
     "holes": 2,
@@ -1476,16 +1480,17 @@
       ]
      ],
      "slowest": 6.36
-    }
+    },
+    "dry": 1.9
    },
    {
     "run": 2,
     "level": 6,
     "act": 2,
     "adds": "turn",
-    "target": 1.98,
-    "author": 2.22,
-    "vTop": 243,
+    "target": 2.23,
+    "author": 2.23,
+    "vTop": 233,
     "bends": 5,
     "walls": 3,
     "holes": 2,
@@ -1592,16 +1597,17 @@
       ]
      ],
      "slowest": 15.16
-    }
+    },
+    "dry": 2.22
    },
    {
     "run": 2,
     "level": 7,
     "act": 3,
     "adds": "fresh board",
-    "target": 2.26,
-    "author": 2.25,
-    "vTop": 183,
+    "target": 2.34,
+    "author": 2.34,
+    "vTop": 166,
     "bends": 4,
     "walls": 3,
     "holes": 3,
@@ -1706,16 +1712,17 @@
       ]
      ],
      "slowest": 14.7
-    }
+    },
+    "dry": 2.25
    },
    {
     "run": 2,
     "level": 8,
     "act": 3,
     "adds": "hole (no turn fitted)",
-    "target": 2.59,
-    "author": 2.25,
-    "vTop": 180,
+    "target": 2.33,
+    "author": 2.33,
+    "vTop": 167,
     "bends": 4,
     "walls": 3,
     "holes": 4,
@@ -1820,16 +1827,17 @@
       ]
      ],
      "slowest": 12.86
-    }
+    },
+    "dry": 2.25
    },
    {
     "run": 2,
     "level": 9,
     "act": 3,
     "adds": "hole",
-    "target": 2.97,
-    "author": 2.25,
-    "vTop": 180,
+    "target": 2.33,
+    "author": 2.33,
+    "vTop": 167,
     "bends": 4,
     "walls": 3,
     "holes": 5,
@@ -1934,16 +1942,17 @@
       ]
      ],
      "slowest": 12.97
-    }
+    },
+    "dry": 2.25
    },
    {
     "run": 2,
     "level": 10,
     "act": 1,
     "adds": "7.14 mm · 0 slalom 1 gates 1 clear",
-    "target": 3.41,
-    "author": 2.03,
-    "vTop": 219,
+    "target": 2.07,
+    "author": 2.07,
+    "vTop": 197,
     "bends": 1,
     "walls": 1,
     "holes": 3,
@@ -2034,16 +2043,17 @@
       ]
      ],
      "slowest": 7.99
-    }
+    },
+    "dry": 2.03
    },
    {
     "run": 2,
     "level": 11,
     "act": 1,
     "adds": "6.68 mm · 1 slalom 1 gates 2 clear",
-    "target": 3.9,
-    "author": 2.02,
-    "vTop": 145,
+    "target": 2.01,
+    "author": 2.01,
+    "vTop": 138,
     "bends": 3,
     "walls": 3,
     "holes": 7,
@@ -2134,16 +2144,17 @@
       ]
      ],
      "slowest": 11.95
-    }
+    },
+    "dry": 2.02
    },
    {
     "run": 2,
     "level": 12,
     "act": 1,
     "adds": "6.24 mm · 0 slalom 1 gates 1 clear",
-    "target": 4.47,
-    "author": 2.16,
-    "vTop": 204,
+    "target": 2.23,
+    "author": 2.23,
+    "vTop": 181,
     "bends": 1,
     "walls": 1,
     "holes": 5,
@@ -2234,16 +2245,17 @@
       ]
      ],
      "slowest": 9.62
-    }
+    },
+    "dry": 2.16
    },
    {
     "run": 2,
     "level": 13,
     "act": 1,
     "adds": "5.84 mm · 1 slalom 2 gates 1 clear",
-    "target": 5.12,
-    "author": 2.15,
-    "vTop": 140,
+    "target": 2.17,
+    "author": 2.17,
+    "vTop": 131,
     "bends": 3,
     "walls": 3,
     "holes": 9,
@@ -2334,16 +2346,17 @@
       ]
      ],
      "slowest": 18.19
-    }
+    },
+    "dry": 2.15
    },
    {
     "run": 2,
     "level": 14,
     "act": 1,
     "adds": "5.47 mm · 1 slalom 1 gates 1 clear",
-    "target": 5.87,
-    "author": 2.38,
-    "vTop": 193,
+    "target": 2.46,
+    "author": 2.46,
+    "vTop": 170,
     "bends": 1,
     "walls": 1,
     "holes": 10,
@@ -2434,16 +2447,17 @@
       ]
      ],
      "slowest": 11.17
-    }
+    },
+    "dry": 2.38
    },
    {
     "run": 2,
     "level": 15,
     "act": 1,
     "adds": "5.11 mm · 1 slalom 2 gates 2 clear",
-    "target": 6.73,
-    "author": 3.48,
-    "vTop": 131,
+    "target": 3.44,
+    "author": 3.44,
+    "vTop": 123,
     "bends": 4,
     "walls": 4,
     "holes": 14,
@@ -2534,16 +2548,17 @@
       ]
      ],
      "slowest": 14.18
-    }
+    },
+    "dry": 3.48
    },
    {
     "run": 2,
     "level": 16,
     "act": 1,
     "adds": "4.78 mm · 2 slalom 1 gates 3 clear",
-    "target": 7.71,
-    "author": 4.12,
-    "vTop": 184,
+    "target": 4.16,
+    "author": 4.16,
+    "vTop": 162,
     "bends": 2,
     "walls": 2,
     "holes": 13,
@@ -2634,16 +2649,17 @@
       ]
      ],
      "slowest": 19.53
-    }
+    },
+    "dry": 4.12
    },
    {
     "run": 2,
     "level": 17,
     "act": 1,
     "adds": "4.48 mm · 1 slalom 3 gates 2 clear",
-    "target": 8.83,
-    "author": 5.02,
-    "vTop": 121,
+    "target": 4.77,
+    "author": 4.77,
+    "vTop": 114,
     "bends": 5,
     "walls": 5,
     "holes": 18,
@@ -2734,16 +2750,17 @@
       ]
      ],
      "slowest": 24.07
-    }
+    },
+    "dry": 5.02
    },
    {
     "run": 2,
     "level": 18,
     "act": 1,
     "adds": "4.19 mm · 3 slalom 1 gates 4 clear",
-    "target": 10.12,
-    "author": 4.8,
-    "vTop": 174,
+    "target": 4.86,
+    "author": 4.86,
+    "vTop": 147,
     "bends": 2,
     "walls": 2,
     "holes": 17,
@@ -2834,16 +2851,17 @@
       ]
      ],
      "slowest": 27.12
-    }
+    },
+    "dry": 4.8
    },
    {
     "run": 2,
     "level": 19,
     "act": 1,
     "adds": "3.92 mm · 4 slalom 1 gates 2 clear",
-    "target": 11.6,
-    "author": 6.66,
-    "vTop": 112,
+    "target": 6.37,
+    "author": 6.37,
+    "vTop": 102,
     "bends": 6,
     "walls": 6,
     "holes": 19,
@@ -2934,16 +2952,17 @@
       ]
      ],
      "slowest": 40.8
-    }
+    },
+    "dry": 6.66
    },
    {
     "run": 2,
     "level": 20,
     "act": 1,
     "adds": "3.66 mm · 6 slalom 1 gates 3 clear",
-    "target": 13.29,
+    "target": 5.89,
     "author": 5.89,
-    "vTop": 119,
+    "vTop": 115,
     "bends": 2,
     "walls": 2,
     "holes": 32,
@@ -3034,16 +3053,17 @@
       ]
      ],
      "slowest": 27.81
-    }
+    },
+    "dry": 5.89
    },
    {
     "run": 2,
     "level": 21,
     "act": 1,
     "adds": "3.43 mm · 4 slalom 2 gates 2 clear",
-    "target": 15.23,
-    "author": 8.69,
-    "vTop": 105,
+    "target": 8.18,
+    "author": 8.18,
+    "vTop": 97,
     "bends": 7,
     "walls": 7,
     "holes": 31,
@@ -3134,16 +3154,17 @@
       ]
      ],
      "slowest": 52.73
-    }
+    },
+    "dry": 8.69
    },
    {
     "run": 2,
     "level": 22,
     "act": 1,
     "adds": "3.21 mm · 7 slalom 7 gates 3 clear",
-    "target": 17.45,
-    "author": 8.76,
-    "vTop": 123,
+    "target": 9,
+    "author": 9,
+    "vTop": 119,
     "bends": 3,
     "walls": 3,
     "holes": 58,
@@ -3234,16 +3255,17 @@
       ]
      ],
      "slowest": 37.85
-    }
+    },
+    "dry": 8.76
    },
    {
     "run": 2,
     "level": 23,
     "act": 1,
     "adds": "3 mm · 4 slalom 4 gates 1 clear",
-    "target": 20,
-    "author": 10.42,
-    "vTop": 98,
+    "target": 10.05,
+    "author": 10.05,
+    "vTop": 93,
     "bends": 8,
     "walls": 8,
     "holes": 59,
@@ -3334,7 +3356,8 @@
       ]
      ],
      "slowest": 35.68
-    }
+    },
+    "dry": 10.42
    }
   ]
  },

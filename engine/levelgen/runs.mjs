@@ -2,19 +2,21 @@
 // top-down boards grown by grow.mjs; run 4 is rally tracks (rallygen.mjs). Bare: wood only, weather goes on later.
 //   node levelgen/runs.mjs make --run 1 --act 2      grow one act (acts are independent: run them side by side)
 //   node levelgen/runs.mjs crowd --run 1 --part 0/4  the player crowd on every board of a run (medals, shares), in parts
+//   node levelgen/runs.mjs weather --run R --part k/n   put the run's weather on its dry boards, re-proven by the bot
 //   node levelgen/runs.mjs join                      out/run-N.js, out/runs-info.js (for the page), out/runs-report.json
 import fs from 'fs';
 import { addHoles, gridFor, blank, prove, addTurn, addHole, fill, toLevel, bends } from './grow.mjs';
 import { crowd, medals, difficulty, shareUnder } from './crowd.mjs';
 import { checkLevel } from '../levels/check.js';
+import { author } from './flow.mjs';
 
 const lin = (a, b) => (L) => a + (b - a) * (L - 1) / 22, geo = (a, b) => (L) => a * Math.pow(b / a, (L - 1) / 22);
 // seq: what each level adds (index = level; T a turn, H a hole). kinds: the family of each level's hole. carry: a fresh act board
 // starts with the holes the run has shown so far (run 1, 2) or with none (run 3: each ground starts over).
 export const RUNS = {
-  1: { key: 'r1', name: 'Wood', damage: 'light', guide: { 1: 'line', 2: 'line', 3: 'line' }, acts: [1, 6, 12, 18], balls: [13, 13, 13, 13], ratio: 1.5, wall: 2, holeK: 0.53, carryN: [0, 0, 1, 1], freshWalls: [0, 2, 2, 2], time: lin(0.8, 3), first: (L) => 0.97 - 0.45 * (L - 1) / 22, centre: true, carry: true, wallShare: [1, 1, 1, 1],
+  1: { key: 'r1', name: 'Wood', damage: 'light', guide: (L) => L <= 3 && 'line', acts: [1, 6, 12, 18], balls: [13, 13, 13, 13], ratio: 1.5, wall: 2, holeK: 0.53, carryN: [0, 0, 1, 1], freshWalls: [0, 2, 2, 2], time: lin(0.8, 3), first: (L) => 0.97 - 0.45 * (L - 1) / 22, centre: true, carry: true, wallShare: [1, 1, 1, 1],
     seq: ' .TTHTHTHTHTHTHTHTHHTHTH', kinds: {} }, // robert Dec 29: a big ball (13 to 17 mm) so the shrink in run 2 surprises; tight is fine. The box holds about 8 things, so each act starts light and builds up again
-  2: { key: 'r2', name: 'Smaller ball', bags: { 1: [[-6, 18, -22.88, -16.38]] }, acts: [1, 4, 7, 10, 13, 16, 19, 22], balls: [13, 10.5, 8.6, 6.9, 5.6, 4.6, 3.7, 3], ratio: [1.5, 1.7, 1.9, 2.1, 2.3, 2.5, 2.75, 3], wall: [2, 0, 0, 0, 0, 0, 0, 0], holeK: 0.53, multiply: true, pass: 0.25, carryN: [0, 1, 3, 5, 8, 13, 21, 34], holesPer: [1, 1, 1, 2, 2, 3, 5, 8], time: geo(1, 20), many: true, first: (L) => 0.92 - 0.5 * (L - 1) / 22, carry: true, wallShare: [1, 1, 1, 1, 1, 0.9, 0.85, 0.8],
+  2: { key: 'r2', name: 'Smaller ball', weather: 'rain', guide: (L) => L >= 10 && 'none', /* painted hole numbers stop where the holes multiply */ bags: { 1: [[-6, 18, -22.88, -16.38]] }, acts: [1, 4, 7, 10, 13, 16, 19, 22], balls: [13, 10.5, 8.6, 6.9, 5.6, 4.6, 3.7, 3], ratio: [1.5, 1.7, 1.9, 2.1, 2.3, 2.5, 2.75, 3], wall: [2, 0, 0, 0, 0, 0, 0, 0], holeK: 0.53, multiply: true, pass: 0.25, carryN: [0, 1, 3, 5, 8, 13, 21, 34], holesPer: [1, 1, 1, 2, 2, 3, 5, 8], time: geo(1, 20), many: true, first: (L) => 0.92 - 0.5 * (L - 1) / 22, carry: true, wallShare: [1, 1, 1, 1, 1, 0.9, 0.85, 0.8],
     seq: ' .THTHTHTHTHTHTHTHTHTHTH', kinds: {} }, // robert Dec 29: starts on run 1's ball, then scale and lane width change as it goes: every three levels a smaller ball on wider lanes
   3: { key: 'r3', name: 'Ground feel test', acts: [1, 6, 11, 16, 21], balls: [9, 7, 5, 6, 5], ratio: [2.2, 2.2, 2.6, 2.4, 2.6], holeK: 0.53, time: lin(1.2, 7), first: (L) => 0.9 - 0.3 * (L - 1) / 22 - 0.04 * ((L - 1) % 5), carry: false, wallShare: [0.7, 0.6, 0.75, 0.7, 0.85], grounds: ['Mud', 'Sand', 'Ice', 'Snow', 'Mixed'],
     seq: ' .THTH.TTTT.THTH.THTH.TH', kinds: {} }, // sand boards count a filled hole as a turn: the sand act adds turns only
@@ -47,11 +49,20 @@ function crowdPart(r, part) { const [k, n] = part.split('/').map(Number);
     fs.writeFileSync(f, JSON.stringify(J)); log(`run ${r} L${L}: first try ${Math.round(C.finish1 * 100)}% in ten ${Math.round(C.finishAll * 100)}% gold ${M.gold} silver ${M.silver} bronze ${M.bronze} author ${M.author} difficulty ${J.info.crowd.difficulty} [${((Date.now() - t0) / 1000).toFixed(0)}s]`); } }
 
 function join() { const report = {}, page = {};
-  for (const r of Object.keys(RUNS)) { const levels = [], infos = []; for (let L = 1; L <= 23; L++) { const f = new URL(`level-${L}.json`, dir(r)); if (!fs.existsSync(f)) { log(`run ${r} level ${L} missing`); continue; } const J = JSON.parse(fs.readFileSync(f)), R = RUNS[r]; if (R.damage) J.level.damage = R.damage; if (R.bags && R.bags[L]) J.level.bags = R.bags[L]; if (R.guide && R.guide[L]) J.level.guide = R.guide[L]; /* a run's damage, a level's impact bags and painted guide come from the spec */
+  for (const r of Object.keys(RUNS)) { const levels = [], infos = []; for (let L = 1; L <= 23; L++) { const f = new URL(`level-${L}.json`, dir(r)); if (!fs.existsSync(f)) { log(`run ${r} level ${L} missing`); continue; } const J = JSON.parse(fs.readFileSync(f)), R = RUNS[r]; if (R.damage) J.level.damage = R.damage; if (R.bags && R.bags[L]) J.level.bags = R.bags[L]; if (R.guide && R.guide(L)) J.level.guide = R.guide(L); /* a run's damage, a level's impact bags and painted guide come from the spec */
       const bad = checkLevel(J.level); if (bad.length) throw new Error(`run ${r} level ${L}: ${bad.join('; ')}`); levels.push(J.level); infos.push(J.info); }
     fs.writeFileSync(new URL(`./out/run-${r}.js`, import.meta.url), `// Made by levelgen/runs.mjs (grow.mjs + crowd.mjs). Do not edit by hand.\nexport const GEN = ${JSON.stringify(levels)};\n`); report[r] = { name: RUNS[r].name, levels: infos };
     page[r] = { name: RUNS[r].name, levels: infos.map((i) => ({ adds: i.adds, target: i.target, author: i.author, vTop: i.vTop, ball: i.ball, crowd: i.crowd && { finish1: i.crowd.finish1, finishAll: i.crowd.finishAll, difficulty: i.crowd.difficulty, curve: i.crowd.curve } })) }; }
   fs.writeFileSync(new URL('./out/runs-report.json', import.meta.url), JSON.stringify(report, null, 1)); fs.writeFileSync(new URL('./out/runs-info.js', import.meta.url), `// Made by levelgen/runs.mjs join. Do not edit by hand.\nexport const INFO = ${JSON.stringify(page)};\n`); log('joined'); }
 
-const cmd = process.argv[2];
+// A run's weather (spec.weather) put on boards that were made dry: the bot must run each one clean again under that weather;
+// its new line and time are stored and the medals move by the same ratio (robert Dec 29: 'rain in run 2 in the first build').
+function weatherPart(r, part) { const [k, n] = part.split('/').map(Number), wx = RUNS[r].weather, f2b = (x) => +x.toFixed(2);
+  for (let L = 1; L <= 23; L++) { if ((L - 1) % n !== k) continue; const f = new URL(`level-${L}.json`, dir(r)); if (!fs.existsSync(f)) continue; const J = JSON.parse(fs.readFileSync(f)); if (J.level.weather === wx) { log(`run ${r} L${L}: already ${wx}`); continue; }
+    const level = { ...J.level, weather: wx }, t0 = Date.now(), A = author(level, { pull: level.ball.r / 5.6, maxT: J.info.author * 3 + 15 }); if (!A.g) { log(`run ${r} L${L}: NO CLEAN RUN under ${wx}, left dry`); continue; }
+    const q = A.t / J.info.author, g = A.g, st = Math.max(1, Math.round(g.p.length / 300)); level.line = []; for (let i = 0; i < g.p.length; i += st) level.line.push([f2b(g.p[i][0]), f2b(g.p[i][1]), Math.round(A.pr.v[i])]);
+    if (level.medals) for (const m of Object.keys(level.medals)) level.medals[m] = f2b(level.medals[m] * q); J.info.dry = J.info.author; J.info.author = J.info.target = f2b(A.t); J.info.vTop = Math.round(A.vTop); J.level = level;
+    fs.writeFileSync(f, JSON.stringify(J)); log(`run ${r} L${L}: ${wx} bot ${f2b(A.t)} s (dry ${J.info.dry}) [${((Date.now() - t0) / 1000).toFixed(0)}s]`); } }
+
+const cmd = process.argv[2]; if (cmd === 'weather') weatherPart(+arg('run', 2), arg('part', '0/1'));
 if (cmd === 'make') makeAct(+arg('run', 1), +arg('act', 1) - 1); else if (cmd === 'crowd') crowdPart(+arg('run', 1), arg('part', '0/1')); else if (cmd === 'join') join();
