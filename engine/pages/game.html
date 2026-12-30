@@ -20,7 +20,7 @@ button{all:unset;cursor:pointer;box-sizing:border-box;font-variant-numeric:tabul
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s;pointer-events:none;box-sizing:border-box;padding:calc(var(--top) + 16px) 22px calc(var(--bot) + 18px)}
 .scr.on{opacity:1;visibility:visible;transition:opacity .16s;pointer-events:auto}.loading.on,.card1.on{transition:none}
 /* title and pause: the board behind smoked glass, the left 62% darkened */
-.title,.pause{background:linear-gradient(90deg,var(--band),var(--band) 30%,rgba(18,12,7,0) 62%)}
+.title,.pause{background:linear-gradient(90deg,var(--band),var(--band) 40%,rgba(18,12,7,0) 62%)}
 .tilt{display:flex;flex-direction:column;height:100%;transform:translate3d(var(--tx),var(--tz),0);will-change:transform}
 .mark{margin-top:auto}.mark h1{margin:0 0 26px;font:600 34px/1 var(--ui);letter-spacing:.32em;color:var(--ink)}
 .menu{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:9vh}.pause .menu{margin-top:auto}
@@ -28,7 +28,7 @@ button{all:unset;cursor:pointer;box-sizing:border-box;font-variant-numeric:tabul
 .mi.cur:before,.mi:active:before{content:'';position:absolute;left:0;top:10px;height:24px;width:2px;background:var(--acc)}
 .mi small{display:block;font-size:12px;line-height:1.3;color:var(--dim);margin:2px 0 4px}
 .lbl{font:600 11px/1 var(--ui);letter-spacing:.18em;text-transform:uppercase;color:var(--acc);margin-bottom:12px}
-.tip{position:absolute;left:22px;right:22px;bottom:calc(var(--bot) + 14px);margin:0;font-size:14px;color:var(--dim)}
+.tip{position:absolute;left:22px;max-width:46%;bottom:calc(var(--bot) + 14px);margin:0;font-size:14px;color:var(--dim)}
 /* panels */
 .runs,.levels,.records,.settings,.credits{background:var(--band)}
 .runs>*,.levels>*,.records>*,.settings>*{flex:none}.runs,.levels,.records,.settings{overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
