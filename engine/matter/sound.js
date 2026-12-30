@@ -6,12 +6,12 @@ const GROUND = { ice: [1.7, 2600, 1.4, 0.05] /* a thin high hiss, like a skate *
 
 import { WEATHER } from './weather.js';
 export function makeSound() {
-  const S = { on: false }; let c, master, noise, rollG, rollF, rumbleG, bedG, bedF, rainG, rainF, starts = 0, budget = 0, onRim = 0; const last = {};
+  const S = { on: false, vol: 1 /* the settings screen's volume, 0..1, on top of the calm 0.5 */ }; let c, master, noise, rollG, rollF, rumbleG, bedG, bedF, rainG, rainF, starts = 0, budget = 0, onRim = 0; const last = {};
   // must be called from a tap
   S.unlock = () => {
     if (c) { if (c.state !== 'running') c.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; c = new AC();
-    master = c.createGain(); master.gain.value = 0.5;
+    master = c.createGain(); master.gain.value = 0.5 * S.vol;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150;
     master.connect(hp); hp.connect(lp); lp.connect(c.destination);
     const n = c.sampleRate * 2; noise = c.createBuffer(1, n, c.sampleRate); const d = noise.getChannelData(0); let b = 0;
@@ -24,6 +24,8 @@ export function makeSound() {
     [rainF, rainG] = band(5200, 0.5);         // rain on the board: a light hiss, only while it rains
     src.start(); S.on = true;
   };
+  S.setVolume = (v) => { S.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(0.5 * S.vol, c.currentTime, 0.05); };
+  S.pause = (p) => { if (c) p ? c.suspend() : c.resume(); };
   const ok = (name, gap) => { const now = performance.now(); if (now - (last[name] || 0) < gap * 1000 || starts > 25) return false; last[name] = now; starts++; return true; };
   const tone = (f, a, dur, when = 0, type = 'sine') => { const t = c.currentTime + when, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(a, t + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02); };
   const click = (f, q, a, dur, when = 0) => { const t = c.currentTime + when, s = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(); s.buffer = noise; bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(bp); bp.connect(g); g.connect(master); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02); };
