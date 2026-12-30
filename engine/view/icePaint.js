@@ -24,7 +24,7 @@ export function paintIce(board) {
     const wx = x + 9 * vn(x * .05 + 3, z * .05), wz = z + 9 * vn(x * .05, z * .05 + 7);
     const cloud = sm(.42, .78, vn(wx * .028 + 5, wz * .028) * .55 + vn(wx * .07 + 9, wz * .07) * .3 + vn(x * .2, z * .2 + 2) * .15);
     const streak = sm(.15, .95, .5 + .5 * Math.sin(v * .2 + 5 * vn(x * .022 + 1, z * .022) + 2 * vn(u * .01, 3))) * sm(.3, .7, vn(u * .016 + 4, v * .05 + 2)) * (.7 + .3 * vn(u * .04, v * .4 + 8)); /* long pale bands slantwise: wind-packed frost */
-    tone[j * w + i] = .15 + .3 * cloud + .48 * streak + .07 * (vn(x * .9, z * .9) - .5) + .04 * (vn(x * 3.1, z * 3.1) - .5); }
+    tone[j * w + i] = .15 + .3 * cloud + .48 * streak + .06 * (vn(x * .35, z * .35) - .5); }
 
   // 2. cracks: grown, then drawn as a sharp line (lin), a soft bruise (bru) and a shadow lying below (shd)
   const lin = new Float32Array(n), bru = new Float32Array(n), shd = new Float32Array(n), occ = new Int16Array(Math.ceil(W) * Math.ceil(H)), OW = Math.ceil(W), deep = new Float32Array(n); let segs = [];
@@ -66,17 +66,19 @@ export function paintIce(board) {
     const t = F - .5 + .12 * (vn(gx * 1.1, gz * 1.1 + 5) - .5) + .05 * (vn(gx * 4, gz * 4) - .5);
     snow[j * w + i] = t; }
 
-  // 4. the picture
-  const data = new Uint8Array(n * 4), mix = (a, b, t) => a + (b - a) * t, C0 = [.27, .32, .385], C1 = [.55, .605, .665], C2 = [.84, .88, .91];
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = i / PK, z = j / PK; let t = Math.max(0, Math.min(1, tone[k]));
-    t = Math.min(1, t + .35 * sm(-.45, 0, snow[k])); /* frost reaching out from the snow's edge */
-    let c = t < .5 ? C0.map((v, q) => mix(v, C1[q], t * 2)) : C1.map((v, q) => mix(v, C2[q], t * 2 - 2 + 1));
-    { const dp = deep[k]; c = [mix(c[0], .7, dp * .3), mix(c[1], .78, dp * .3), mix(c[2], .88, dp * .3)]; } const sh = shd[k] * (1 - lin[k]); c = c.map((v, q) => v * (1 - .38 * sh) + [.0, .01, .03][q] * sh); /* the crack's own shadow down in the ice */
-    const b = bru[k]; c = c.map((v) => mix(v, .93, b * .75)); const l = lin[k]; c = [mix(c[0], .95, l * .92), mix(c[1], .97, l * .92), mix(c[2], 1, l * .92)];
-    if (hs(i * 3 + 1, j * 7 + 2) > .9988) c = c.map((v) => mix(v, .96, .3 + .5 * hs(i, j))); /* specks */
-    let a = 0; const s = snow[k] + .06 * (vn(x * .8 + 3, z * .8) - .5); if (s > -.36) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)];
-      const hgt = Math.min(1, Math.max(0, s) * 1.5), lit = Math.max(0, Math.min(1, .62 + (sx * .6 + sz * .8) * PK * .9 * (1 - .5 * hgt))) /* the sun stands up-left: a heap's flank facing it is bright, the far flank blue */, g = .96 + .04 * vn(x * 5, z * 5);
-      const sc = [mix(.6, .97, lit) * g, mix(.68, .975, lit) * g, mix(.8, .985, lit) * g]; const body = sm(-.04, .75, s) * (.82 + .18 * sm(.2, .6, s)), pw = hs(i * 5 + 3, j * 3 + 11) * .6 + vn(x * 2.2, z * 2.2) * .4; a = Math.max(body, sm(-.34, .2, s) * sm(.8 - .7 * sm(-.3, .2, s), .96, pw + .2 * sm(-.1, .2, s))); /* the heap itself, then powder thinning out over the ice in grains */ c = c.map((v, q) => mix(v, sc[q], a)); }
-    data[k * 4] = Math.round(255 * Math.max(0, Math.min(1, c[0]))); data[k * 4 + 1] = Math.round(255 * Math.max(0, Math.min(1, c[1]))); data[k * 4 + 2] = Math.round(255 * Math.max(0, Math.min(1, c[2]))); data[k * 4 + 3] = Math.round(255 * a); }
+  // 4. bubbles: air caught as the water froze, in clouds and short strings (the shader floats them at several depths)
+  const bub = new Float32Array(n);
+  for (let c = 0, m = Math.max(4, Math.round(W * H / 420)); c < m; c++) { const cx = rnd() * W, cz = rnd() * H, sp = 1.5 + 5 * rnd() * rnd(), cnt = 6 + Math.floor(30 * rnd() * rnd()), str = rnd() < .3, a = rnd() * 6.283;
+    for (let b = 0; b < cnt; b++) { const x = str ? cx + Math.cos(a) * b * .7 + gau() * .3 : cx + gau() * sp, z = str ? cz + Math.sin(a) * b * .7 + gau() * .3 : cz + gau() * sp, r = .06 + .32 * rnd() * rnd(); stamp(bub, x, z, x + .01, z, r, .06, .45 + .55 * rnd()); } }
+
+  // 5. the pictures the shader reads. data: R cracks at the surface, G frost (how cloudy the ice froze, and rime reaching out from the snow), B bubbles, A snow.
+  //    tilt: R,G how each plate leans, B how the snow is lit (the sun stands up-left: a heap's flank facing it is bright, the far flank blue)
+  const data = new Uint8Array(n * 4), by = (v) => Math.round(255 * Math.max(0, Math.min(1, v)));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = i / PK, z = j / PK;
+    const fr = Math.min(1, Math.max(0, tone[k]) + .35 * sm(-.45, 0, snow[k]) + (hs(i * 3 + 1, j * 7 + 2) > .9988 ? .5 : 0));
+    let a = 0, lit = .6; const sn = snow[k] + .06 * (vn(x * .8 + 3, z * .8) - .5); if (sn > -.36) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)], hgt = Math.min(1, Math.max(0, sn) * 1.5);
+      lit = Math.max(0, Math.min(1, .62 + (sx * .6 + sz * .8) * PK * .9 * (1 - .5 * hgt))) * (.96 + .04 * vn(x * 5, z * 5));
+      const body = sm(-.04, .75, sn) * (.82 + .18 * sm(.2, .6, sn)), pw = hs(i * 5 + 3, j * 3 + 11) * .6 + vn(x * 2.2, z * 2.2) * .4; a = Math.max(body, sm(-.34, .2, sn) * sm(.8 - .7 * sm(-.3, .2, sn), .96, pw + .2 * sm(-.1, .2, sn))); } /* the heap itself, then powder thinning out over the ice in grains */
+    data[k * 4] = by(Math.max(lin[k], bru[k] * .75)); data[k * 4 + 1] = by(fr); data[k * 4 + 2] = by(bub[k]); data[k * 4 + 3] = by(a); tilt[k * 4 + 2] = by(lit); }
   return { data, tilt, w, h };
 }
