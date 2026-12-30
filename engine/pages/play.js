@@ -32,7 +32,7 @@ async function load(i) {
   if (Q.get('bag')) L = { ...L, bags: Q.get('bag').split(';').map((b) => b.split(',').map(Number)) }; if (Q.get('damage')) L = { ...L, damage: Q.get('damage') }; /* for trying: ?bag=x0,x1,z0,z1 pads a wall with an impact bag, ?damage=none|light|full */
   L = fairWeather(L); /* no rain on snow */
   if (Q.get('guide')) L = { ...L, guide: Q.get('guide') }; else if (L.guide === undefined && i < 3) L = { ...L, guide: 'line' }; /* the painted line teaches on the first three boards of a list; every bare board has its numbers. A level may say its own (guide: line | numbers | none); ?guide= tries one */
-  const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
+  const bad = checkLevel(L); if (bad.length) console.warn('level check: ' + L.id + ': ' + bad.join('; ')); /* this is the engine's own test page: a board the check refuses is still shown (its old boards and trial sets were drawn before the hole gap rule); the game's own gate is what refuses boards for players */
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();
   run = makeRun(L, stage.resize(!!(L.cover || L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain)))); woodKey = L.id + '/' + (cover || ''); if (wood.has(woodKey)) { const m = wood.get(woodKey); if (run.board.polish && m.rub) run.board.polish.set(m.rub); run.board.marks.set(m.marks); run.board.rims.set(m.rims); if (run.board.loose && m.ground) run.board.loose.set(m.ground); } life.coat.fill(0); life.frost = 0; life.ice = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
@@ -61,6 +61,7 @@ function frame(now) {
   if (run && !busy) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
     let eye = null; const cutV = view.cut;
+    $('clock').style.visibility = cutV && cutV.active ? 'hidden' : 'visible'; /* no race clock over the fall scene */
     if (cutV && cutV.active) { const r = cutV.step(dt); if (r) { eye = r.eye; for (const [n, k] of r.sounds) sound.cut(n, k); } else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } } /* the fall plays in place of the rules; when it ends the board starts again */
     else { const ev = advance(run, dt, tx, tz); sound.frame(run, ev, dt);
       if (run.state === 'lost' && cutV && !cutV.active && !endT) { endT = now; cutV.start(run.ball.hole, run.ball, Q.has('cut') ? +Q.get('cut') : undefined); } }

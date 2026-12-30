@@ -13,7 +13,11 @@ const BD = 34, G = 9810; // the box's depth below the floor top, as in the froze
 
 export function makeCutView(scene, board, wood) {
   const { W, H } = board, T = BOX.wallT, R = board.ball.r, grp = new THREE.Group(); grp.visible = false; grp.name = 'cut'; scene.add(grp);
-  const matA = new THREE.MeshStandardMaterial({ color: 0xd9b98a, roughness: 0.7, map: wood || null }), matB = new THREE.MeshStandardMaterial({ color: 0xc4a274, roughness: 0.75, map: wood || null });
+  // the box body's wood: pale birch like the rim, with a drawn grain (the walls' own picture is cut for thin strips and came out near black here)
+  const grain = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#e2c79a'; g.fillRect(0, 0, 256, 256); let sd2 = 5; const rn = () => (sd2 = (sd2 * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 420; i++) { const y = rn() * 256, l = 40 + rn() * 216, x = rn() * 256, a = .04 + .1 * rn(); g.strokeStyle = rn() < .5 ? `rgba(120,84,44,${a})` : `rgba(255,240,210,${a})`; g.lineWidth = .6 + 1.6 * rn(); g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * .3, y + (rn() - .5) * 3, x + l * .7, y + (rn() - .5) * 3, x + l, y + (rn() - .5) * 2); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1); return t; })();
+  const matA = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, map: grain, emissive: 0x2a1f12 }), matB = new THREE.MeshStandardMaterial({ color: 0xe9dcc6, roughness: 0.75, map: grain, emissive: 0x2a1f12 });
   const box = (x0, x1, y0, y1, z0, z1, m) => { const g = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), m); g.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); g.castShadow = g.receiveShadow = true; grp.add(g); return g; };
   // the skirt: the outer walls reach down to the box bottom; the base plate; the table close under it
   box(-W / 2 - T, -W / 2, -BD, 0, -H / 2 - T, H / 2 + T, matB); box(W / 2, W / 2 + T, -BD, 0, -H / 2 - T, H / 2 + T, matB);
