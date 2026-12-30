@@ -85,7 +85,7 @@ function makeGrid(W, H, R, seed) {
       for (let j = Math.floor(cj(o.z - reach)); j <= Math.ceil(cj(o.z + reach)); j++) for (let i = Math.floor(ci(o.x - reach)); i <= Math.ceil(ci(o.x + reach)); i++) { if (i < 1 || j < 1 || i >= NX - 1 || j >= NZ - 1) continue; const q = j * NX + i; if (X[q]) continue;
         const x = (i + 0.5) * h - W / 2, z = (j + 0.5) * h - H / 2, d = Math.hypot(x - o.x, z - o.z), an = Math.atan2(z - o.z, x - o.x) + ph, u = ((an / 6.2832) % 1 + 1) % 1;
         const rr = R0 + 0.22 * sc * Math.sin(an * 2 + 1.3) + 0.1 * sc * Math.sin(an * 5 + 0.4) + 0.55 * sc * (u - 0.5), e = (d - rr) / wd, dig = Math.exp(-e * e) * (0.7 + 0.3 * Math.sin(an * 3 + 2)), lip = Math.exp(-(Math.abs(e) - 1.9) * (Math.abs(e) - 1.9) * 2.2) * 0.22;
-        const cut = Math.min(S[q] * 0.5, 0.75 * Math.max(0.7, sc)) * dig; S[q] = Math.max(0.05, S[q] - cut + lip * 0.5 * cut / Math.max(dig, 0.2)); P[q] = Math.max(P[q], 0.7 * dig); K[q] = Math.min(K[q], S[q]); } }
+        const cut = Math.min(S[q] * 0.75, 1.25 * Math.max(0.7, sc)) * dig; /* Mac on 2258: clear on sand, subtle on snow, invisible on mud: the stick went deeper */ S[q] = Math.max(0.05, S[q] - cut + lip * 0.5 * cut / Math.max(dig, 0.2)); P[q] = Math.max(P[q], Math.min(1, 1.2 * dig)); K[q] = Math.min(K[q], S[q]); } }
     if (opt.keep) opt.keep({ S: S.slice(), K: K.slice(), M: M.slice(), X: X.slice(), MB: MB.slice(), DU: DU.slice(), P: P.slice() /* the finish ring's pressed floor */ }); }
     if (saved) O.decode(saved);
     O.rims = holes.map((o, n) => { const L = [], r0 = o.r - 0.3, r1 = o.r + 0.9; if (o.end) return L; /* the end hole stays clean: the goal never swallows the board */
