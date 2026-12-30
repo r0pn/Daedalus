@@ -24,39 +24,46 @@ export function paintIce(board) {
     const wx = x + 9 * vn(x * .05 + 3, z * .05), wz = z + 9 * vn(x * .05, z * .05 + 7);
     const cloud = sm(.42, .78, vn(wx * .028 + 5, wz * .028) * .55 + vn(wx * .07 + 9, wz * .07) * .3 + vn(x * .2, z * .2 + 2) * .15);
     const streak = sm(.15, .95, .5 + .5 * Math.sin(v * .2 + 5 * vn(x * .022 + 1, z * .022) + 2 * vn(u * .01, 3))) * sm(.3, .7, vn(u * .016 + 4, v * .05 + 2)) * (.7 + .3 * vn(u * .04, v * .4 + 8)); /* long pale bands slantwise: wind-packed frost */
-    tone[j * w + i] = .24 + .28 * cloud + .5 * streak + .07 * (vn(x * .9, z * .9) - .5) + .04 * (vn(x * 3.1, z * 3.1) - .5); }
+    tone[j * w + i] = .15 + .3 * cloud + .48 * streak + .07 * (vn(x * .9, z * .9) - .5) + .04 * (vn(x * 3.1, z * 3.1) - .5); }
 
   // 2. cracks: grown, then drawn as a sharp line (lin), a soft bruise (bru) and a shadow lying below (shd)
-  const lin = new Float32Array(n), bru = new Float32Array(n), shd = new Float32Array(n), occ = new Int16Array(Math.ceil(W) * Math.ceil(H)), OW = Math.ceil(W), segs = [];
+  const lin = new Float32Array(n), bru = new Float32Array(n), shd = new Float32Array(n), occ = new Int16Array(Math.ceil(W) * Math.ceil(H)), OW = Math.ceil(W), deep = new Float32Array(n); let segs = [];
   const stamp = (A, x0, z0, x1, z1, hw, soft, amt) => { const m = hw + soft * 2.2, i0 = Math.max(0, Math.floor((Math.min(x0, x1) - m) * PK)), i1 = Math.min(w - 1, Math.ceil((Math.max(x0, x1) + m) * PK)), j0 = Math.max(0, Math.floor((Math.min(z0, z1) - m) * PK)), j1 = Math.min(h - 1, Math.ceil((Math.max(z0, z1) + m) * PK)), dx = x1 - x0, dz = z1 - z0, l2 = dx * dx + dz * dz || 1e-6;
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = (i + .5) / PK - x0, pz = (j + .5) / PK - z0, t = Math.max(0, Math.min(1, (px * dx + pz * dz) / l2)), d = Math.hypot(px - t * dx, pz - t * dz) - hw, v = d <= 0 ? amt : amt * Math.exp(-d * d / (2 * soft * soft)), k = j * w + i; if (v > A[k]) A[k] = v; } };
-  let id = 0; const grow = (x, z, a, len, wd, depth) => { const me = ++id; let done = 0, steps = 0;
-    while (done < len) { const st = 2 + 5 * rnd(); a += gau() * .11; if (rnd() < .1) a += (rnd() < .5 ? -1 : 1) * (.45 + .5 * rnd()); /* a kink: ice breaks along its grain, then jumps */
+  let id = 0; const grow = (x, z, a, len, wd, depth) => { const me = ++id, a0 = a, ph = rnd() * 50; let done = 0, steps = 0;
+    while (done < len) { const st = .9 + 2.6 * rnd(); a += gau() * .3 - (a - a0) * .12; if (rnd() < .07) a += (rnd() < .5 ? -1 : 1) * (.45 + .5 * rnd()); /* a kink: ice breaks along its grain, then jumps */
       const nx = x + Math.cos(a) * st, nz = z + Math.sin(a) * st; if (nx < .5 || nx > W - .5 || nz < .5 || nz > H - .5) break;
       const oc = Math.floor(nz) * OW + Math.floor(nx), hit = occ[oc] && occ[oc] !== me && steps > 2;
-      const tp = Math.min(1, (len - done) / (len * .35)), ww = wd * (.45 + .55 * tp) * (.7 + .6 * rnd()); segs.push([x, z, nx, nz, ww, depth]);
+      const tp = Math.min(1, (len - done) / (len * .35)), ww = wd * (.3 + .7 * tp) * (.35 + 1.9 * sm(.3, .8, vn(done * .09 + ph, me * 1.7))); /* a hair here, gaping there */ segs.push([x, z, nx, nz, ww, depth]);
       if (!occ[oc]) occ[oc] = me; x = nx; z = nz; done += st; steps++; if (hit) break; /* it ran into an older crack and ends there */
       if (depth < 2 && rnd() < (depth ? .04 : .07)) grow(x, z, a + (rnd() < .5 ? -1 : 1) * (.5 + .7 * rnd()), len * (.25 + .3 * rnd()), wd * .6, depth + 1); } };
-  const X = (x) => x + W / 2, Z = (z) => z + H / 2, big = Math.max(3, Math.round(W * H / 2600));
-  for (let k = 0; k < big; k++) { const side = Math.floor(rnd() * 4), t = rnd(); const [x, z, a] = side === 0 ? [1, t * H, 0] : side === 1 ? [W - 1, t * H, Math.PI] : side === 2 ? [t * W, 1, Math.PI / 2] : [t * W, H - 1, -Math.PI / 2]; grow(x, z, a + gau() * .6, 60 + 90 * rnd(), .2, 0); } /* the long breaks: frame to frame */
-  for (const o of board.holes) if (!o.end && rnd() < .6) { const a = rnd() * 6.283; grow(X(o.x) + Math.cos(a) * (o.r + .3), Z(o.z) + Math.sin(a) * (o.r + .3), a, 12 + 30 * rnd(), .15, 1); } /* thin ice over a hole pulls on the sheet round it */
-  for (const q of board.walls) if (!q.outer && !q.soft) { const lx = q.x1 - q.x0 > q.z1 - q.z0; for (const e of [0, 1]) if (rnd() < .55) { const x = lx ? (e ? q.x1 + .3 : q.x0 - .3) : (q.x0 + q.x1) / 2, z = lx ? (q.z0 + q.z1) / 2 : (e ? q.z1 + .3 : q.z0 - .3), a = (lx ? (e ? 0 : Math.PI) : (e ? Math.PI / 2 : -Math.PI / 2)) + gau() * .7; grow(X(x), Z(z), a, 10 + 26 * rnd(), .14, 1); } } /* a wall end is a wedge in the ice */
-  for (let k = 0, m = Math.max(1, Math.round(W * H / 6000)); k < m; k++) { const x = 6 + rnd() * (W - 12), z = 6 + rnd() * (H - 12), rays = 5 + Math.floor(rnd() * 4), a0 = rnd() * 6.283; for (let r = 0; r < rays; r++) grow(x, z, a0 + r * 6.283 / rays + gau() * .25, 4 + 9 * rnd(), .13, 2); stamp(bru, x, z, x + .01, z, .5, .9, .8); } /* a star: something struck the sheet here */
-  for (const s of segs) { const [x0, z0, x1, z1, ww, dp] = s, st = (dp ? .5 : .85) * (.6 + .4 * rnd()); stamp(lin, x0, z0, x1, z1, ww * .2, .07, st); stamp(shd, x0 + .5, z0 + .8, x1 + .5, z1 + .8, ww * .3, .45, .7 * st); if (rnd() < .16) stamp(bru, x0, z0, x1, z1, .05, .3 + .8 * rnd() * rnd(), .25 + .4 * rnd()); else stamp(bru, x0, z0, x1, z1, 0, .2, .12); }
-
+  const X = (x) => x + W / 2, Z = (z) => z + H / 2, big = Math.max(4, Math.round(W * H / 1700));
+  for (let k = 0; k < big; k++) { const side = Math.floor(rnd() * 4), t = rnd(); const [x, z, a] = side === 0 ? [1, t * H, 0] : side === 1 ? [W - 1, t * H, Math.PI] : side === 2 ? [t * W, 1, Math.PI / 2] : [t * W, H - 1, -Math.PI / 2]; grow(x, z, a + gau() * .6, 60 + 90 * rnd(), k < 2 ? .75 : .3, 0); } /* the long breaks: frame to frame */
+  for (const o of board.holes) if (!o.end && rnd() < .3) { const a = rnd() * 6.283; grow(X(o.x) + Math.cos(a) * (o.r + .3), Z(o.z) + Math.sin(a) * (o.r + .3), a, 12 + 30 * rnd(), .15, 1); } /* thin ice over a hole pulls on the sheet round it */
+  for (const q of board.walls) if (!q.outer && !q.soft) { const lx = q.x1 - q.x0 > q.z1 - q.z0; for (const e of [0, 1]) if (rnd() < .35) { const x = lx ? (e ? q.x1 + .3 : q.x0 - .3) : (q.x0 + q.x1) / 2, z = lx ? (q.z0 + q.z1) / 2 : (e ? q.z1 + .3 : q.z0 - .3), a = (lx ? (e ? 0 : Math.PI) : (e ? Math.PI / 2 : -Math.PI / 2)) + gau() * .7; grow(X(x), Z(z), a, 10 + 26 * rnd(), .14, 1); } } /* a wall end is a wedge in the ice */
+  for (let k = 0, m = Math.max(1, Math.round(W * H / 9000)); k < m; k++) { const x = 6 + rnd() * (W - 12), z = 6 + rnd() * (H - 12), rays = 4 + Math.floor(rnd() * 3), a0 = rnd() * 6.283; for (let r = 0; r < rays; r++) grow(x, z, a0 + r * 6.283 / rays + gau() * .45, 3 + 8 * rnd(), .22, 2); stamp(bru, x, z, x + .01, z, .5, .9, .8); } /* a star: something struck the sheet here */
+  for (const s of segs) { const [x0, z0, x1, z1, ww, dp] = s, st = (dp ? .6 : .9) * (.65 + .35 * rnd()), l = Math.hypot(x1 - x0, z1 - z0) || 1, px = -(z1 - z0) / l, pz = (x1 - x0) / l;
+    stamp(shd, x0 + .5, z0 + .8, x1 + .5, z1 + .8, ww * .4, .4, .75 * st);
+    if (ww > .42) { const e = ww * .5; stamp(lin, x0 + px * e, z0 + pz * e, x1 + px * e, z1 + pz * e, .06, .08, st); stamp(lin, x0 - px * e, z0 - pz * e, x1 - px * e, z1 - pz * e, .05, .07, st * .8); stamp(shd, x0, z0, x1, z1, ww * .25, .1, .9); stamp(bru, x0, z0, x1, z1, e, .45, .3); } /* a gaping break: two bright broken edges and the dark of the gap between them */
+    else stamp(lin, x0, z0, x1, z1, ww * .3, .06, st);
+    stamp(bru, x0, z0, x1, z1, 0, .16, .1);
+    if (rnd() < .28) { const o = (rnd() < .5 ? -1 : 1) * (.25 + .8 * rnd()), t = rnd(), cx = x0 + (x1 - x0) * t + px * o, cz = z0 + (z1 - z0) * t + pz * o; stamp(bru, cx, cz, cx + px * .4 * rnd(), cz + pz * .4 * rnd(), .05, .2 + .35 * rnd(), .35 + .45 * rnd()); } } /* crushed white chips along the edge */
+  { const main = segs; segs = []; occ.fill(0); for (let k = 0, m = Math.max(2, Math.round(W * H / 3500)); k < m; k++) grow(4 + rnd() * (W - 8), 4 + rnd() * (H - 8), rnd() * 6.283, 25 + 45 * rnd(), .3, 1); /* older breaks, healed over: seen down in the ice, soft and out of focus */
+    for (const [x0, z0, x1, z1, ww] of segs) stamp(deep, x0 + 1.1, z0 + 1.6, x1 + 1.1, z1 + 1.6, ww * .3, .5, .55); segs = main; }
   // 3. snow: a height from how near the wood is, heaped unevenly
   const snow = new Float32Array(n), inner = board.walls.filter((q) => !q.outer && !q.soft);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) / PK - W / 2, z = (j + .5) / PK - H / 2; let F = Math.exp(-(W / 2 - Math.abs(x)) / 2.4) + Math.exp(-(H / 2 - Math.abs(z)) / 2.4);
-    for (const q of inner) { const d = Math.hypot(Math.max(q.x0 - x, x - q.x1, 0), Math.max(q.z0 - z, z - q.z1, 0)); if (d < 14) F += .8 * Math.exp(-d / 2); }
-    const gx = x + W / 2, gz = z + H / 2, amp = .35 + 1.15 * sm(.2, .8, .6 * vn(gx * .05 + 31, gz * .05) + .4 * vn(gx * .13, gz * .13 + 9)) , t = F * amp - .5 + .1 * (vn(gx * 1.3, gz * 1.3 + 5) - .5) + .05 * (vn(gx * 4, gz * 4) - .5);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = (i + .5) / PK - W / 2, z = (j + .5) / PK - H / 2; let e1 = Math.exp(-(W / 2 - Math.abs(x)) / 2.2), e2 = Math.exp(-(H / 2 - Math.abs(z)) / 2.2); if (e2 > e1) { const t = e1; e1 = e2; e2 = t; }
+    for (const q of inner) { const ax = Math.max(q.x0 - x, x - q.x1, 0), az = Math.max(q.z0 - z, z - q.z1, 0), d = Math.hypot(ax, az); if (d > 14) continue; const lx = q.x1 - q.x0 > q.z1 - q.z0, past = lx ? ax : az, e = .9 * Math.exp(-d / 1.9) * Math.exp(-past * 1.2); /* nothing piles round a wall's end: the wind takes it */ if (e > e1) { e2 = e1; e1 = e; } else if (e > e2) e2 = e; }
+    const gx = x + W / 2, gz = z + H / 2, run = sm(.38, .72, .6 * vn(gx * .06 + 31, gz * .06) + .4 * vn(gx * .17, gz * .17 + 9)), F = e1 * (.25 + 1.2 * run) + 2.4 * Math.sqrt(e1 * e2) * (.6 + .4 * run); /* thin along a run, and gone in stretches; deep where two walls make a corner */
+    const t = F - .5 + .12 * (vn(gx * 1.1, gz * 1.1 + 5) - .5) + .05 * (vn(gx * 4, gz * 4) - .5);
     snow[j * w + i] = t; }
 
   // 4. the picture
-  const data = new Uint8Array(n * 4), mix = (a, b, t) => a + (b - a) * t, C0 = [.27, .33, .41], C1 = [.53, .6, .67], C2 = [.84, .88, .91];
+  const data = new Uint8Array(n * 4), mix = (a, b, t) => a + (b - a) * t, C0 = [.27, .32, .385], C1 = [.55, .605, .665], C2 = [.84, .88, .91];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = j * w + i, x = i / PK, z = j / PK; let t = Math.max(0, Math.min(1, tone[k]));
     t = Math.min(1, t + .3 * sm(-.16, 0, snow[k])); /* frost reaching out from the snow's edge */
     let c = t < .5 ? C0.map((v, q) => mix(v, C1[q], t * 2)) : C1.map((v, q) => mix(v, C2[q], t * 2 - 2 + 1));
-    const sh = shd[k] * (1 - lin[k]); c = c.map((v, q) => v * (1 - .38 * sh) + [.0, .01, .03][q] * sh); /* the crack's own shadow down in the ice */
+    { const dp = deep[k]; c = [mix(c[0], .7, dp * .3), mix(c[1], .78, dp * .3), mix(c[2], .88, dp * .3)]; } const sh = shd[k] * (1 - lin[k]); c = c.map((v, q) => v * (1 - .38 * sh) + [.0, .01, .03][q] * sh); /* the crack's own shadow down in the ice */
     const b = bru[k]; c = c.map((v) => mix(v, .93, b * .75)); const l = lin[k]; c = [mix(c[0], .95, l * .92), mix(c[1], .97, l * .92), mix(c[2], 1, l * .92)];
     if (hs(i * 3 + 1, j * 7 + 2) > .9988) c = c.map((v) => mix(v, .96, .3 + .5 * hs(i, j))); /* specks */
     let a = 0; const s = snow[k]; if (s > -.02) { const sx = snow[k + (i < w - 1 ? 1 : 0)] - snow[k - (i > 0 ? 1 : 0)], sz = snow[k + (j < h - 1 ? w : 0)] - snow[k - (j > 0 ? w : 0)];
