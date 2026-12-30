@@ -5,7 +5,7 @@
 // Drawn once per board into a board-space canvas; the floor's material mixes it into the wood colour, so the paint takes the
 // board's light and shadows. level.guide: 'line' (line and numbers), 'numbers' (default on bare wood), 'none'.
 import * as THREE from 'three'; import { DIGITS, DIGIT_W } from './guideDigits.js'; import { route } from '../rules/route.js';
-const K = 16, LINE = 0.42, GAP = 0.6, NUM = 4.8; // px per mm; stroke mm; clear wood kept round holes, start and walls; digit cell mm (figures ~3 mm tall: 2 mm could not be read at phone size)
+const K = 16, LINE = 0.42, GAP = 0.6, NUM = 5.4; // px per mm; stroke mm; clear wood kept round holes, start and walls; digit cell mm (figures ~3 mm tall: 2 mm could not be read at phone size)
 let img = null; const digits = () => img || (img = new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = DIGITS; }));
 function rdp(p, eps) { if (p.length < 3) return p.slice(); const [a, b] = [p[0], p[p.length - 1]]; const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz) || 1; let dm = 0, im = 0;
   for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((p[i][0] - a[0]) * dz - (p[i][1] - a[1]) * dx) / L; if (d > dm) { dm = d; im = i; } }
@@ -51,7 +51,7 @@ export function makeGuideView(mat, board) {
   hs.forEach((h, n) => {
     const s = String(n + 1), Rn = h.r + GAP + NUM * 0.4; let best = null;
     for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, dx = Math.sin(a), dz = -Math.cos(a), x = h.x + dx * Rn, z = h.z + dz * Rn;
-      if (Math.abs(x) > W / 2 - 2.2 || Math.abs(z) > H / 2 - 2.2 || wallD(x, z) < GAP + NUM * .4) continue;
+      if (Math.abs(x) > W / 2 - 3.4 || Math.abs(z) > H / 2 - 3.4 || /* Mac on 1915: figures crowded the frame on L8 and L12 */ wallD(x, z) < GAP + NUM * .4) continue;
       const dh = Math.min(...o.holes.filter(q => q !== h).map(q => Math.hypot(q.x - x, q.z - z) - q.r), 1e3); if (dh < GAP + NUM * .4) continue;
       const sc = Math.min(lineD(x, z), 7.5) + Math.min(dh, 6); if (!best || sc > best[0] + 1e-6) best = [sc, a, x, z]; }
     if (!best) return; const [, a, x, z] = best, ws = [...s].map(c => DIGIT_W[+c] * NUM + .25), tw = ws.reduce((p, q) => p + q, 0);
