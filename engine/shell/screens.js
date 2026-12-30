@@ -11,7 +11,7 @@ export const medalDot = (m) => { const d = h('i', 'md m' + (m || 0)); d.title = 
 
 export function makeScreens(cb) {
   const ui = $('ui'); let cur = null;
-  const scr = {}; for (const n of ['title', 'runs', 'levels', 'records', 'settings', 'credits', 'loading', 'pause', 'result', 'runend']) { const e = h('section', 'scr ' + n); e.id = 's-' + n; ui.appendChild(e); scr[n] = e; }
+  const scr = {}; for (const n of ['title', 'runs', 'levels', 'records', 'settings', 'credits', 'loading', 'card1', 'pause', 'result', 'runend']) { const e = h('section', 'scr ' + n); e.id = 's-' + n; ui.appendChild(e); scr[n] = e; }
   const show = (n) => { for (const k in scr) scr[k].classList.toggle('on', k === n); cur = n; document.body.dataset.screen = n || 'play'; };
   const back = (to) => btn('back', 'Back', () => cb.go(to));
   const head = (e, title, to) => { const r = h('header'); r.appendChild(back(to)); r.appendChild(h('h2', '', title)); e.appendChild(r); };
@@ -21,7 +21,7 @@ export function makeScreens(cb) {
   // ---- title: the wordmark over a board the bot keeps rolling, the next board to play, and the other screens
   S.title = (next) => { const e = scr.title; e.innerHTML = ''; const w = h('div', 'tilt');
     const top = h('div', 'mark'); top.appendChild(h('h1', '', 'DAEDALUS')); w.appendChild(top);
-    const m = h('nav', 'menu'); const play = btn('mi', next.label, () => cb.play()); play.appendChild(h('small', '', next.sub)); m.appendChild(play);
+    const m = h('nav', 'menu'); const play = btn('mi cur', next.label, () => cb.play()); play.appendChild(h('small', '', next.sub)); m.appendChild(play);
     for (const [t, n] of [['Runs', 'runs'], ['Records', 'records'], ['Settings', 'settings'], ['Credits', 'credits']]) m.appendChild(btn('mi', t, () => cb.go(n)));
     w.appendChild(m); e.appendChild(w); e.appendChild(h('p', 'tip', next.tip || '')); show('title'); };
 
@@ -38,7 +38,7 @@ export function makeScreens(cb) {
   S.levels = (rn, name, boards) => { const e = scr.levels; e.innerHTML = ''; head(e, `Run ${rn} · ${name}`, 'runs'); const g = h('div', 'grid');
     boards.forEach((b, i) => { const c = h('div', 'cell' + (b.open ? '' : ' shut') + (b.here ? ' here' : '')); c.appendChild(h('b', '', i + 1)); c.appendChild(medalDot(b.medal)); c.appendChild(h('small', '', b.best ? t2(b.best) : b.open ? '' : '·'));
       if (b.open) c.addEventListener('click', () => cb.pickLevel(rn, i)); g.appendChild(c); });
-    e.appendChild(g); e.appendChild(h('p', 'hint', 'Finish a board to open the next. Gold is the time 1 player in 10 reaches.')); show('levels'); };
+    e.appendChild(g); e.appendChild(h('p', 'hint', 'Finish a board to open the next.')); show('levels'); };
 
   // ---- records: your best on every board of a run, the medal, and where it sits among players
   S.records = (tabs, rn, rows, tally, scope) => { const e = scr.records; e.innerHTML = ''; head(e, 'Records', 'title');
@@ -49,7 +49,7 @@ export function makeScreens(cb) {
     const md = h('div', 'mds'); for (const m of [5, 4, 3, 2]) { const x = h('span'); x.appendChild(medalDot(m)); x.appendChild(document.createTextNode(' ' + tally.medals[m])); md.appendChild(x); } sum.appendChild(md); e.appendChild(sum);
     const tbl = h('div', 'tbl'); rows.forEach((r, i) => { const w = h('div', 'tr' + (r.best ? '' : ' none')); w.appendChild(h('span', 'n', i + 1)); w.appendChild(medalDot(r.medal)); w.appendChild(h('span', 'nm', r.name)); w.appendChild(h('span', 't', t2(r.best))); w.appendChild(h('span', 'p', r.top || ''));
       w.addEventListener('click', () => r.open && cb.pickLevel(rn, i)); tbl.appendChild(w); }); e.appendChild(tbl);
-    e.appendChild(h('p', 'hint', 'Top % compares your best with simulated players (100 players, ten tries each) until real times come in.')); show('records'); };
+    show('records'); };
 
   // ---- settings: every row reads and writes one setting through cb.set
   S.settings = (set, from, info) => { const e = scr.settings; e.innerHTML = ''; head(e, 'Settings', from); const box = h('div', 'list');
@@ -61,7 +61,7 @@ export function makeScreens(cb) {
     group('Controls'); pick('Steer with', 'control', [['tilt', 'Tilt'], ['drag', 'Finger']]);
     slide('Tilt to reach full lean', 'sens', 20, 50, 1, (v) => v + '°'); box.appendChild(h('p', 'hint', 'Smaller = a lighter touch. The phone flat is a level board.'));
     group('Sound and feel'); slide('Volume', 'sound', 0, 1, 0.05, (v) => Math.round(v * 100) + '%'); yes('Vibration (iPhone app)', 'haptics');
-    group('Play'); yes('Clock and speed', 'clock'); pick('Ghost', 'ghost', [['off', 'Off'], ['bot', 'Author bot']]);
+    group('Play'); yes('Speed (mm/s)', 'clock'); pick('Ghost', 'ghost', [['off', 'Off'], ['bot', 'Author bot']]);
     pick('Frame rate', 'saver', [[false, 'Smooth'], [true, 'Battery saver']]);
     group('Testing'); yes('Open every board', 'openAll');
     const dz = h('div', 'danger'); dz.appendChild(btn('mid', 'Reset records and progress', () => { if (dz.dataset.sure) { cb.wipe(); dz.dataset.sure = ''; S.settings(set, from, info); } else { dz.dataset.sure = 1; dz.firstChild.textContent = 'Tap again to erase every best time'; } })); box.appendChild(dz);
@@ -73,14 +73,14 @@ export function makeScreens(cb) {
     e.appendChild(roll); e.appendChild(back('title')); e.onclick = () => cb.go('title'); show('credits'); roll.style.animation = 'none'; void roll.offsetHeight; roll.style.animation = ''; };
 
   // ---- loading: the next board's name and targets while it is built
-  S.loading = (a) => { const e = scr.loading; e.innerHTML = ''; const c = h('div', 'ld'); c.appendChild(h('small', '', a.run)); c.appendChild(h('h2', '', a.name)); if (a.adds) c.appendChild(h('p', 'adds', a.adds));
-    if (a.medals) { const m = h('div', 'mds'); for (const [k, t] of a.medals) { const x = h('span'); x.appendChild(medalDot(k)); x.appendChild(document.createTextNode(' ' + t2(t))); m.appendChild(x); } c.appendChild(m); }
-    if (a.best) c.appendChild(h('p', 'best', 'your best ' + t2(a.best))); e.appendChild(c);
-    const b = h('div', 'lbar'); b.appendChild(h('span', '', 'LOADING')); const g = h('div', 'blocks'); for (let i = 0; i < 12; i++) { const k = h('i'); k.style.animationDelay = (i * 0.05) + 's'; g.appendChild(k); } b.appendChild(g); e.appendChild(b); show('loading'); };
+  S.loading = (a) => { const e = scr.loading; e.innerHTML = ''; e.appendChild(h('h2', '', a.name)); const l = h('div', 'lline'); l.appendChild(h('i')); e.appendChild(l); show('loading'); };
+
+  // ---- a run's title card: 1.6 s, a tap skips it
+  S.card1 = (run, word, done) => { const e = scr.card1; e.innerHTML = ''; e.appendChild(h('small', '', run)); e.appendChild(h('h1', '', word)); let t = 0; const end = () => { if (!t) return; clearTimeout(t); t = 0; done(); }; t = setTimeout(end, 1600); e.onclick = end; show('card1'); };
 
   // ---- pause: over the stopped board
   S.pause = (label) => { const e = scr.pause; e.innerHTML = ''; const w = h('div', 'tilt'); const m = h('nav', 'menu'); m.appendChild(h('small', 'lbl', label));
-    m.appendChild(btn('mi', 'Resume', () => cb.resume())); m.appendChild(btn('mi', 'Restart board', () => cb.restart())); m.appendChild(btn('mi', 'Boards', () => cb.quit('levels')));
+    m.appendChild(btn('mi', 'Resume', () => cb.resume())); m.appendChild(btn('mi', 'Restart', () => cb.restart())); m.appendChild(btn('mi', 'Boards', () => cb.quit('levels')));
     m.appendChild(btn('mi', 'Settings', () => cb.go('settings', 'pause'))); m.appendChild(btn('mi', 'Main menu', () => cb.quit('title'))); w.appendChild(m); e.appendChild(w); show('pause'); };
 
   // ---- result: the time, the medal, how it compares, and the one-tap retry
@@ -88,15 +88,15 @@ export function makeScreens(cb) {
     c.appendChild(h('small', '', a.label)); const t = h('div', 'time', t2(a.t)); t.appendChild(h('span', '', ' s')); c.appendChild(t);
     const m = h('div', 'medal'); m.appendChild(medalDot(a.got)); m.appendChild(h('b', '', a.got >= 2 ? MEDALS[a.got] : a.got === 5 ? 'author' : 'finished')); c.appendChild(m);
     if (a.isBest && a.was) c.appendChild(h('p', 'nb', `new best · ${(a.t - a.was).toFixed(2)} s`)); else if (a.isBest) c.appendChild(h('p', 'nb', 'first finish')); else c.appendChild(h('p', 'sub', `best ${t2(a.best)} · +${(a.t - a.best).toFixed(2)} s`));
-    if (a.nextMedal) c.appendChild(h('p', 'sub', a.nextMedal)); if (a.share) c.appendChild(h('p', 'sub', a.share));
-    const r = h('div', 'row2'); r.appendChild(btn('mid', 'Again', () => cb.again())); r.appendChild(btn('big one', a.nextLabel, () => cb.next())); c.appendChild(r);
+    if (a.nextMedal) c.appendChild(h('p', 'sub', a.nextMedal));
+    const r = h('div', 'row2'); r.appendChild(btn('mid', 'Again', () => cb.again())); r.appendChild(btn('big', a.nextLabel, () => cb.next())); c.appendChild(r);
     c.appendChild(btn('link', 'Boards', () => cb.quit('levels'))); e.appendChild(c); show('result'); };
 
   // ---- end of run: the run's total and medals; what it opens
   S.runend = (a) => { const e = scr.runend; e.innerHTML = ''; const c = h('div', 'card'); c.appendChild(h('small', '', `Run ${a.rn} · ${a.name}`)); c.appendChild(h('h2', '', 'Run complete'));
     c.appendChild(h('div', 'time', t2(a.total))); c.appendChild(h('p', 'sub', 'sum of your best times'));
     const md = h('div', 'mds'); for (const m of [5, 4, 3, 2]) { const x = h('span'); x.appendChild(medalDot(m)); x.appendChild(document.createTextNode(' ' + a.medals[m])); md.appendChild(x); } c.appendChild(md);
-    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big one', 'Continue', () => cb.go(a.opensRun ? 'runs' : 'title'))); e.appendChild(c); show('runend'); };
+    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big', 'Continue', () => cb.go(a.opensRun ? 'runs' : 'title'))); e.appendChild(c); show('runend'); };
 
   return S;
 }
