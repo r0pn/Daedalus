@@ -12,7 +12,7 @@ button{all:unset;cursor:pointer;box-sizing:border-box;font-variant-numeric:tabul
 #status{position:fixed;left:16px;right:16px;top:calc(var(--top) + 58px);font-size:12px;color:var(--dim);pointer-events:none;z-index:6;visibility:hidden}body[data-screen=play] #status{visibility:visible}
 #allow{display:none;visibility:hidden;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bot) + 64px);height:44px;padding:0 20px;line-height:44px;background:var(--acc);color:var(--dark);font-weight:600;z-index:6}body[data-screen=play] #allow{visibility:visible}
 /* HUD: top left only, on its own small band */
-#hud{position:fixed;left:0;top:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .16s;display:flex;align-items:center;gap:10px;padding:calc(var(--top) + 4px) 14px 6px 4px;background:linear-gradient(90deg,var(--band),rgba(18,12,7,0));border-bottom-right-radius:0}body[data-screen=play] #hud{opacity:1}
+#hud{position:fixed;left:0;top:0;pointer-events:none;z-index:5;opacity:0;transition:opacity .16s;display:flex;align-items:center;gap:10px;padding:calc(var(--top) + 4px) 70px 6px 4px;background:linear-gradient(90deg,var(--band),var(--band) 60%,rgba(18,12,7,0));border-bottom-right-radius:0}body[data-screen=play] #hud{opacity:1}
 #pz{pointer-events:auto;width:44px;height:44px;display:flex;align-items:center;justify-content:center;gap:4px}
 #pz:before,#pz:after{content:'';width:3px;height:14px;background:var(--ink)}
 #hudt{display:flex;flex-direction:column;gap:2px}#chip{font-size:12px;color:var(--dim)}#clock{font:400 16px/1 var(--ui);color:var(--ink)}#clock em{font-style:normal;color:var(--dim);font-size:12px}
@@ -79,7 +79,10 @@ h3{margin:22px 0 6px;font:600 11px/1 var(--ui);letter-spacing:.18em;text-transfo
 .card .time{font:300 60px/1 var(--ui);color:var(--ink);margin:6px 0 4px}.card .time span{font-size:20px;color:var(--dim)}
 .card .medal{display:flex;gap:8px;align-items:center;font-size:14px;text-transform:capitalize}.card .medal .md{width:12px;height:12px}
 .card .nb{margin:0;color:var(--acc);font-size:14px}.card .sub{margin:0;font-size:14px;color:var(--dim)}.card .link{padding:0}
-</style></head><body>
+
+#pre,#gfade{position:fixed;inset:0;background:#000;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#F1EAD9}
+#pre h2,#gfade h2{margin:0;font:400 20px/1.2 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;font-style:normal}#pre .lline,#gfade .lline{width:160px;height:2px;margin-top:16px;background:rgba(179,167,148,.4);overflow:hidden}#pre .lline i,#gfade .lline i{display:block;height:100%;width:20%;background:#C8924A;animation:pfill 2.4s ease-out forwards}@keyframes pfill{to{width:100%}}
+</style></head><body><script>(function(){var n='';try{n=sessionStorage.getItem('daedalus-next');}catch(e){}if(!(n!==null))return;try{sessionStorage.removeItem('daedalus-next');}catch(e){}var d=document.createElement('div');d.id='pre';var h=document.createElement('h2');h.textContent=n||'';d.appendChild(h);var l=document.createElement('div');l.className='lline';l.appendChild(document.createElement('i'));d.appendChild(l);document.body.appendChild(d);})();</script>
 <div id="view"></div>
 <div id="hud"><button id="pz" aria-label="Pause"></button><div id="hudt"><div id="chip"></div><div id="clock"></div></div></div>
 <div id="ui"></div>

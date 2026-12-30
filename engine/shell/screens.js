@@ -90,13 +90,13 @@ export function makeScreens(cb) {
     if (a.isBest && a.was) c.appendChild(h('p', 'nb', `new best · ${(a.t - a.was).toFixed(2)} s`)); else if (a.isBest) c.appendChild(h('p', 'nb', 'first finish')); else c.appendChild(h('p', 'sub', `best ${t2(a.best)} · +${(a.t - a.best).toFixed(2)} s`));
     if (a.nextMedal) c.appendChild(h('p', 'sub', a.nextMedal));
     const r = h('div', 'row2'); r.appendChild(btn('mid', 'Again', () => cb.again())); r.appendChild(btn('big', a.nextLabel, () => cb.next())); c.appendChild(r);
-    c.appendChild(btn('link', 'Boards', () => cb.quit('levels'))); e.appendChild(c); show('result'); };
+    if (a.nextLabel !== 'Boards') c.appendChild(btn('link', 'Boards', () => cb.quit('levels'))); e.appendChild(c); show('result'); };
 
   // ---- end of run: the run's total and medals; what it opens
   S.runend = (a) => { const e = scr.runend; e.innerHTML = ''; const c = h('div', 'card'); c.appendChild(h('small', '', `Run ${a.rn} · ${a.name}`)); c.appendChild(h('h2', '', 'Run complete'));
     c.appendChild(h('div', 'time', t2(a.total))); c.appendChild(h('p', 'sub', 'sum of your best times'));
     const md = h('div', 'mds'); for (const m of [5, 4, 3, 2]) { const x = h('span'); x.appendChild(medalDot(m)); x.appendChild(document.createTextNode(' ' + a.medals[m])); md.appendChild(x); } c.appendChild(md);
-    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big', 'Continue', () => cb.go(a.opensRun ? 'runs' : 'title'))); e.appendChild(c); show('runend'); };
+    if (a.opens) c.appendChild(h('p', 'nb', a.opens)); c.appendChild(btn('big', a.opensRun ? 'Run ' + (a.rn + 1) : 'Continue', () => (a.opensRun ? cb.nextRun() : cb.go('title')))); e.appendChild(c); show('runend'); };
 
   return S;
 }

@@ -30,7 +30,7 @@ const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 
 const save = makeSave(), set = save.set; if (Q.has('all')) set.openAll = true;
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 4000); }), sound = makeSound(), life = makeLife(), menuLife = makeLife();
 const runName = (r) => ({ 1: 'WOOD', 2: 'RAIN', 3: 'WEATHER', 4: 'RALLY' })[r] || 'Run ' + r; /* Kenji's words (ui-spec-kojima-1230) */
-const word = (r) => runName(r).charAt(0) + runName(r).slice(1).toLowerCase(), boardName = (r, i) => { const n = ((RUNS[r] && RUNS[r][i] && RUNS[r][i].name) || '').replace(/^R\d+\s+/, ''); return `Board ${i + 1} · ${n && !/\d$/.test(n) ? n : word(r)}`; }; /* a board's own name ("Board 2 · Rail"); numbered placeholder names fall back to the run's word */
+const word = (r) => runName(r).charAt(0) + runName(r).slice(1).toLowerCase(), boardName = (r, i) => { const n = ((RUNS[r] && RUNS[r][i] && RUNS[r][i].name) || '').replace(/^R\d+\s+/, ''); return `Board ${i + 1} · ${n.replace(/\s*\d+$/, '') || word(r)}`; }; /* a board's own name ("Board 2 · Rail"); numbered placeholder names fall back to the run's word */
 // the ball is one ball for the whole game: its dents, scratches and ageing are kept on this phone between sessions (robert: marks on the ball are permanent)
 const BALL_KEY = 'daedalus-ball-1'; function keepBall() { try { localStorage.setItem(BALL_KEY, JSON.stringify({ dents: life.dents, sc: life.sc, age: life.age, seed: life.seed })); } catch (e) { /* private mode */ } }
 { try { const k = JSON.parse(localStorage.getItem(BALL_KEY) || 'null'); if (k && Array.isArray(k.dents) && Array.isArray(k.sc)) { life.dents = k.dents; life.sc = k.sc; if (Array.isArray(k.age)) life.age = k.age; if (k.seed) life.seed = k.seed; life.redo = true; life.rev++; } } catch (e) { /* a broken save starts a new ball */ } }
@@ -69,7 +69,9 @@ const CB = {
     else if (n === 'records') this.records(rn, 'Mine');
     else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.');
     else if (n === 'credits') scr.credits(credits);
-    else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`); },
+    else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`);
+    else if (n === 'runend') runEnd(); },
+  nextRun() { if (RUNS[rn + 1] && save.isOpen(RUNS, rn + 1, 0)) play(rn + 1, 0); else this.go('title'); }, /* a finished run leads into the next run's title card, not back to the menu (studio item 3) */
   records(r, scope) { scr.records([1, 2, 3, 4].map((n) => ({ n, open: !!RUNS[n] })), r, RUNS[r].map((b, i) => ({ name: b.name, best: save.best(b.id), medal: (save.level(b.id) || {}).medal, top: topOf(save.best(b.id), r, i), open: save.isOpen(RUNS, r, i) })), save.tally(RUNS, r), scope); },
   pickRun(r) { if (!RUNS[r]) return; rn = r; const i = RUNS[r].findIndex((b, k) => save.isOpen(RUNS, r, k) && !save.best(b.id)); at = i < 0 ? 0 : i; this.go('levels'); },
   pickLevel(r, i) { play(r, i); }, play() { const [r, i] = nextBoard(); play(r, i); },
@@ -88,12 +90,12 @@ function runEnd() { const t = save.tally(RUNS, rn), nx = RUNS[rn + 1]; mode = 'm
 // ---- the board as a menu background: the author bot rolls it, again and again
 const MENU_LOOK = { weather: 'dusk' }, SHOW = [1, 17]; /* the title's board: one with turns and holes (Wood 18), lit at dusk for the menu */
 async function menuMode() { mode = 'menu'; paused = false; at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; felt = false; if (busy) return; if (loaded !== RUNS[SHOW[0]][SHOW[1]].id + '@menu') { const keep = [rn, at]; await load(SHOW[0], SHOW[1], MENU_LOOK); [rn, at] = keep; } fresh(); start(run); at0 = gT.length ? gT[gT.length - 1][0] * 0.4 : 0; }
-async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r > TOP) { save.played(r, i); keepBall(); location.href = 'run4.html?track=' + (i + 1) + '&from=game'; return; } if (!asked) { asked = true; sound.unlock(); askTilt(); }
+async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r > TOP) { save.played(r, i); keepBall(); scr.loading({ name: boardName(r, i) }); try { sessionStorage.setItem('daedalus-next', boardName(r, i)); } catch (e) {} setTimeout(() => { location.href = 'run4.html?track=' + (i + 1) + '&from=game'; }, 170); return; } /* the same fade to black as between boards */ if (!asked) { asked = true; sound.unlock(); askTilt(); }
   const B = RUNS[r][i], M = B.medals, same = loaded === B.id;
   if (!same) scr.loading({ name: boardName(r, i) });
   if (!same) await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); /* paint the loading card before the board build holds the page (Mac 1430: never seen) */
   const t0 = performance.now(); await load(r, i); if (!same) await new Promise((ok) => setTimeout(ok, Math.max(0, 900 - (performance.now() - t0)))); /* the card stays long enough to read its name */
-  if (i === 0) await new Promise((ok) => scr.card1('RUN ' + r, runName(r), ok)); /* a run opens like a chapter (Hana, accepted by Kenji) */
+  if (i === 0) { await new Promise((ok) => scr.card1('RUN ' + r, runName(r), ok)); scr.show(null); await new Promise((ok) => setTimeout(ok, 170)); } /* the clock starts once the card has faded (Mac 0032) */ /* a run opens like a chapter (Hana, accepted by Kenji) */
   fresh(); save.played(r, i); mode = 'play'; swoop = 1; paused = false; $('chip').textContent = boardName(r, i); scr.show(null); start(run); last = performance.now(); }
 const askTilt = async () => { if (set.control === 'drag') return; const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; };
 $('allow').onclick = askTilt; $('s-title').addEventListener('click', () => { if (!asked) { asked = true; sound.unlock(); askTilt(); } }); addEventListener('click', () => sound.unlock(), { capture: true }); /* sound may only start from a tap: any tap on any screen */ $('pz').onclick = () => { if (mode !== 'play' || paused || run.state !== 'play') return; paused = true; sound.pause(true); CB.go('pause'); };
@@ -140,8 +142,9 @@ addEventListener('resize', () => { if (!busy && run) { loaded = ''; load(rn, at)
 
 // ---- start: the last board played rolls under the title (or the address's board starts at once)
 { const [r, i] = nextBoard(), qr = RUNS[+Q.get('run')] ? +Q.get('run') : 0, ql = Math.max(0, (+Q.get('level') || 1) - 1);
-  if (qr > TOP) { await load(SHOW[0], SHOW[1], MENU_LOOK); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels'); } /* back from run 4's page */
+  if (qr > TOP) { await load(SHOW[0], SHOW[1], MENU_LOOK); rn = qr; at = ql; CB.go(Q.get('screen') || 'levels', 'levels'); } /* back from run 4's page */
   else if (qr || Q.has('level')) { await load(qr || r, ql); play(qr || r, ql); } else { await load(SHOW[0], SHOW[1], MENU_LOOK); CB.go(Q.get('screen') || 'title'); } }
+{ const pre = $('pre'); if (pre) { pre.style.transition = 'opacity .16s'; pre.style.opacity = 0; setTimeout(() => pre.remove(), 170); } } /* the black cover painted before the bundle ran (back from the rally) */
 // ---- ?bench: the author bot plays every board of runs 1-3 in the real game page, frame times measured (the release gate's playthrough).
 // ?bench=2,3 picks runs; ?bench&from=r-i starts there. Nothing goes into the save. Ends with a table on screen and BENCH {json} in the console.
 const BN = { list: [], k: 0, rows: [], pilot: null, ms: [] };
