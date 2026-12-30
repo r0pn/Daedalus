@@ -23,7 +23,7 @@ export function makeScreens(cb) {
     const top = h('div', 'mark'); top.appendChild(h('h1', '', 'DAEDALUS')); w.appendChild(top);
     const m = h('nav', 'menu'); const play = btn('mi cur', next.label, () => cb.play()); play.appendChild(h('small', '', next.sub)); m.appendChild(play);
     for (const [t, n] of [['Load level', 'runs'], ['Records', 'records'], ['Settings', 'settings']]) m.appendChild(btn('mi', t, () => cb.go(n)));
-    w.appendChild(m); e.appendChild(w); e.appendChild(h('p', 'tip', next.tip || '')); e.appendChild(h('p', 'by', 'game by r0berto')); show('title'); };
+    w.appendChild(m); e.appendChild(w); e.appendChild(h('p', 'tip', next.tip || '')); e.appendChild(h('p', 'by', 'game by pittl')); show('title'); };
 
   // ---- runs: one card per run, with what it is, how far you are and its medals
   S.runs = (cards) => { const e = scr.runs; e.innerHTML = ''; head(e, 'Load level', 'title'); const list = h('div', 'list');
