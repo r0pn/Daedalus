@@ -88,12 +88,12 @@ export function makeWallAgeView(mat) {
       .replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 p = vAgW, fn = normalize((vec4(normalize(vNormal), 0.) * viewMatrix).xyz), /* the wall's own smooth normal: taken from the facets, a knock on a rounded wall end came out blocky (Mac on 1953) */ tg = normalize(vec3(-fn.z, 0., fn.x) + vec3(1e-5, 0., 0.)); float lum0 = dot(diffuseColor.rgb, vec3(.3, .55, .15));
         for (int i = 0; i < ${NMK}; i++) { vec4 m = uAgM[i]; if (m.w <= 0.) continue; vec3 q = p - m.xyz; if (dot(q, q) > 12.) continue;
-          float a = dot(q, tg), b = q.y, c = dot(q, fn), rr = uAgWK * (.5 + .9 * m.w) * (.85 + .3 * agN(vec2(float(i) * 3.7, 1.))), dd = sqrt(a * a / 2.4 + b * b + c * c * 4.) / rr; if (dd > 1.5) continue;
+          float rr = uAgWK * (.5 + .9 * m.w) * (.85 + .3 * agN(vec2(float(i) * 3.7, 1.))), dd = length(q * vec3(1., 1.45, 1.)) / (rr * 1.45); if (dd > 1.5) continue; /* plain distance in the room, a little wider than tall: the same on every face, so a knock on a wall's rounded end wraps round it (measured per face it came out as a blocky square: Mac on 1953 and 2000) */
           float u = clamp(dd, 0., 1.), bowl = 1. - u * u * (3. - 2. * u), k = min(1., .45 + .8 * m.w);
           diffuseColor.rgb *= 1. - .5 * bowl * k; diffuseColor.rgb *= mix(vec3(1.), vec3(1., .88, .72), bowl * k * .5); /* pressed fibres: darker and warmer, never orange */
-          float chip = smoothstep(.72, .95, dd) * (1. - smoothstep(1., 1.3, dd)) * smoothstep(.4, .8, m.w) * smoothstep(.5, .72, agN(vec2(atan(b, a) * 2.2, float(i) * 5.))) ;
+          float chip = smoothstep(.72, .95, dd) * (1. - smoothstep(1., 1.3, dd)) * smoothstep(.4, .8, m.w) * smoothstep(.55, .75, agN(q.xz * 2.6 + q.y * 1.9 + float(i) * 5.));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum0) * vec3(1.4, 1.3, 1.1), chip * .45); /* the hardest knocks lift a pale splinter of raw wood on the lip */
-          gAgWN += (tg * a / 2.4 + vec3(0., b, 0.)) / max(rr * rr * max(dd, .05), 1e-3) * (-6. * u * (1. - u)) * .55 * k * rr; gAgWR -= .25 * bowl * k; /* the bowl's slope, and pressed wood shines a little */ } }`)
+          vec3 qt = q - fn * dot(q, fn); gAgWN += qt / max(rr * rr * max(dd, .05), 1e-3) * (-6. * u * (1. - u)) * .55 * k * rr; gAgWR -= .25 * bowl * k; /* the bowl's slope, and pressed wood shines a little */ } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gAgWR, .08, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal + mat3(viewMatrix) * gAgWN);'); };
   mat.customProgramCacheKey = () => key + '|wallage'; mat.needsUpdate = true;
