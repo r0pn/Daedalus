@@ -3,6 +3,7 @@
 //   floor    a floor row of the material table           wall     optional wall material (default birchWall)
 //   weather  a recipe name from matter/weather.js        ball     optional { r, mat } (default 5.6 mm bronze)
 //   start    [x, z]                                      end      [x, z, r] the finish hole
+//   pegs     [[x, z, r]] round dowels (r 0.8 to 8 mm)
 //   walls    [[x0, x1, z0, z1]]                           holes    [[x, z, r]]
 //   damage   optional 'none' | 'light' | 'full' (default full): what the board does to the ball. light = fine scratches only, never a dent
 //   bags     optional [[x0, x1, z0, z1]] impact bags: leather padding, 4 to 9 mm thick and 10 to 40 mm long, one long side flush
@@ -19,7 +20,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -34,6 +35,7 @@ export function checkLevel(L) {
   if (!num(L.end, 3)) bad.push('end must be [x, z, r]');
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
+  for (const g of L.pegs || []) if (!num(g, 3) || !(g[2] >= 0.8 && g[2] <= 8)) bad.push('peg must be [x, z, r]: a round dowel, r 0.8 to 8 mm');
   if (L.cover && L.cover.mat === 'sand' && (L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain))) bad.push('sand and water never share a board (robert Dec 28: sand cannot pour down a hole that holds water)');
   if (L.floor === 'ice' && (L.cover || L.water)) bad.push('an iced board takes no cover and no water');
   if (L.damage !== undefined && !['none', 'light', 'full'].includes(L.damage)) bad.push("damage must be 'none', 'light' or 'full'");

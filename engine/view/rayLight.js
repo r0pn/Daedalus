@@ -36,7 +36,9 @@ export function makeRayLight(renderer) {
     vis = vis * vis * (3. - 2. * vis); gl_FragColor = vec4(vis, vis, vis, 1.); }`;
   const skyFs = head + `uniform vec3 uSB; void main() { vec2 p = P(); float occ = 0., bn = 0.; float j = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
     for (int k = 0; k < 64; k++) { float ph = (float(k) + j) / 64. * 6.2832; vec2 d = vec2(cos(ph), sin(ph)), inv = 1. / (d + vec2(1e-6)); float best = 0., lit = 0.;
-      for (int i = 0; i < 48; i++) { if (i >= uBN) break; vec4 b = uB[i]; vec2 t0 = (vec2(b.x, b.z) - p) * inv, t1 = (vec2(b.y, b.w) - p) * inv, tn = min(t0, t1), tf = max(t0, t1);
+      for (int i = 0; i < 48; i++) { if (i >= uBN) break; vec4 b = uB[i];
+        if (uBR[i] > (b.y - b.x) * .5 - .01) { vec2 oc = p - vec2(b.x + b.y, b.z + b.w) * .5; float r = uBR[i], bq = dot(oc, d), dq = bq * bq - dot(oc, oc) + r * r; if (dq > 0. && sqrt(dq) - bq > 0.) { float h = uBH[i], t = max(-bq - sqrt(dq), 0.), o = h * h / (h * h + t * t); if (o > best) { best = o; vec2 n = normalize(oc + d * t); lit = max(dot(vec3(n.x, 0., n.y), uSB), 0.) + .13; } } continue; } /* a round dowel hides the sky as a round stick, not as the square round it */
+        vec2 t0 = (vec2(b.x, b.z) - p) * inv, t1 = (vec2(b.y, b.w) - p) * inv, tn = min(t0, t1), tf = max(t0, t1);
         float a0 = max(tn.x, tn.y), a1 = min(tf.x, tf.y); if (a1 > max(a0, 0.)) { float h = uBH[i], t = max(a0, 0.); float o = h * h / (h * h + t * t); /* cosine-weighted sky hidden below the wall top in this direction */
           if (o > best) { best = o; vec3 n = tn.x > tn.y ? vec3(-sign(d.x), 0., 0.) : vec3(0., 0., -sign(d.y)); lit = max(dot(n, uSB), 0.) + .13; } } }
       occ += best; bn += best * lit; }
@@ -68,7 +70,7 @@ export function makeRayLight(renderer) {
     tSun = mk(1); tSky = mk(1); tBnc = mk(2); tWall = mk(2); tNear = mk(1); U.uRTN.value = tNear.texture; U.uRTW.value = tWall.texture; U.uRTS.value = tSun.texture; U.uRTK.value = tSky.texture; U.uRTB.value = tBnc.texture; size.set(W, H); half.set(W / 2, H / 2);
     n = 0; const add = (x0, x1, z0, z1, h, r) => { if (n >= 48) return; B[n].set(x0, x1, z0, z1); BH[n] = h; BR[n] = r; n++; };
     add(-W / 2 - T, -W / 2, -H / 2 - T, H / 2 + T, wallH, 0); add(W / 2, W / 2 + T, -H / 2 - T, H / 2 + T, wallH, 0); add(-W / 2, W / 2, -H / 2 - T, -H / 2, wallH, 0); add(-W / 2, W / 2, H / 2, H / 2 + T, wallH, 0);
-    for (const w of inner) add(w.x0, w.x1, w.z0, w.z1, w.h - 1.5, Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
+    for (const w of inner) add(w.x0, w.x1, w.z0, w.z1, w.h - 1.5, w.round ? w.round : Math.min(1.1, (w.x1 - w.x0) / 2 - 0.55, (w.z1 - w.z0) / 2 - 0.55) + 0.3);
     wu.uY0.value = Math.max(1, (board.walls.find((w) => !w.outer) || { h: wallH }).h - 1.5) * 0.5; u.uBN.value = su.uBN.value = wu.uBN.value = ku.uBN.value = nu.uBN.value = n; { const inner = (board.walls.find((w) => !w.outer) || { h: wallH }).h - 1.5; nu.uTall.value = inner + 0.7; U.uRimY.value = wallH > inner + 0.7 ? wallH - 0.5 : -1; } draw(nearSc, tNear); skyN = 3; last = null; R.on = true; };
   R.off = () => { R.on = false; };
   // each frame: sun = its direction seen from the board, light = its colour times its strength
