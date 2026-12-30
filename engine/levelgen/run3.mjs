@@ -40,4 +40,4 @@ export const B = [
 const [pk, pn] = arg('part', '0/1').split('/').map(Number), only = +arg('only', 0);
 if (process.argv[1].endsWith('run3.mjs')) B.forEach(([Gd, name, make, gap], i) => { const title = gap ? name + ' (stand-in)' : name; /* a board whose design the engine cannot build yet says so in its name */ const n = i + 1; if (only ? n !== only : i % pn !== pk) return; const t0 = Date.now(), slow = !!Gd.own.cover;
   const J = prove(Gd.K, n, [title, ...make(Gd.K)], { id: 'r3-' + String(n).padStart(2, '0'), ...Gd.own }, { run: 3, n: slow ? 20 : 60, tries: slow ? 3 : 10, soft: 3, rework: Gd.own.cover && ![1, 6, 16].includes(n) ? drift : null }); if (!J) { console.log(n, title, ': NO CLEAN BOT RUN'); return; }
-  save('run-3', n, J); say(n, J); console.error(n, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); });
+  save('run-ground', n, J); say(n, J); console.error(n, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); });

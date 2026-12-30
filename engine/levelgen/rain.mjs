@@ -6,7 +6,7 @@
 // where the slide ends is the board: first only a wall, then a hole.
 // A recess is a cluster of overlapping circles in level.puddles (the engine thread, Dec 30: circles that touch are one worn patch with one
 // uneven outline; water stops at walls; each centre on the side it is meant for, 1 mm clear of walls, 3 mm clear of a hole's edge).
-//   node levelgen/rain.mjs [--only N] [--rules 1]   -> out/run-rain/level-N.json
+//   node levelgen/rain.mjs [--only N] [--rules 1]   -> out/run-3/level-N.json
 import { kit, prove, save, say, rules } from './hand.mjs';
 import { squeeze } from './flow.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, r2 = (x) => +x.toFixed(2);
@@ -51,4 +51,4 @@ export const B = [
 if ((process.argv[1] || '').endsWith('rain.mjs')) B.forEach(([title, start, end, walls, holes, ponds], i) => { const L = i + 1, only = +arg('only', 0); if (only && only !== L) return; const bad = [...rules(K, start, end, walls, holes), ...wetRules(K, start, end, walls, holes, ponds)];
   if (arg('rules', 0)) { console.log(L, title, bad.join('; ') || 'ok'); return; } if (bad.length) throw new Error(`${title}: ${bad.join('; ')}`); const kz = 1 / squeeze(), wx = light3(L);
   const J = prove(K, L, [title, start, end, walls, holes], { id: 'r3-' + String(L).padStart(2, '0'), weather: wx === 'clearing' ? wx : 'rain', /* drizzle and storm are not in the engine yet: proven under rain, named when they land */ puddles: ponds.map((p) => [r2(p[0]), r2(p[1] * kz), r2(p[2])]), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 3, n: 30, tries: 5, grips: [1.05, 0.85, 0.65, 0.45, 0.33, 0.25, 0.18] } /* the bot does not know where the water lies: on a wet board it plans the whole ride with less grip until one run is clean */); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }
-  J.info.adds = title; J.info.light = wx; save('run-rain', L, J); say(L, J); });
+  J.info.adds = title; J.info.light = wx; save('run-3', L, J); say(L, J); });
