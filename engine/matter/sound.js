@@ -25,7 +25,7 @@ export function makeSound() {
     src.start(); S.on = true;
   };
   // the fall's own sounds (view/cutView.js names them): the ball rumbling down the chute inside the box, landing in the tray, one knock from inside
-  S.cut = (name, k = 1) => { if (!S.on || !c) return; if (name === 'chute') { click(170, 0.9, 0.3 * k, 0.55); click(110, 0.7, 0.22 * k, 0.7, 0.12); tone(70, 0.12 * k, 0.5, 0.05); } else if (name === 'tray') { tone(150, 0.34 * k, 0.13); click(820, 1.4, 0.22 * k, 0.05); tone(96, 0.16 * k, 0.2, 0.01); } else if (name === 'knock') { tone(120, 0.5 * k + 0.1, 0.09); click(400, 2, 0.12, 0.03); } };
+  S.cut = (name, k = 1) => { if (!S.on || !c) return; if (name === 'chute') { click(170, 0.9, 0.3 * k, 0.55); click(110, 0.7, 0.22 * k, 0.7, 0.12); tone(70, 0.12 * k, 0.5, 0.05); } else if (name === 'tray') { tone(150, 0.34 * k, 0.13); click(820, 1.4, 0.22 * k, 0.05); tone(96, 0.16 * k, 0.2, 0.01); } else if (name === 'thunder') { click(85, 0.5, 0.5 * k, 2.4); click(55, 0.4, 0.45 * k, 3.2, 0.15); click(160, 0.6, 0.22 * k, 0.9, 0.05); tone(48, 0.2 * k, 1.6, 0.1); } /* far thunder: a low roll that takes its time */ else if (name === 'knock') { tone(120, 0.5 * k + 0.1, 0.09); click(400, 2, 0.12, 0.03); } };
   S.setVolume = (v) => { S.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(0.5 * S.vol, c.currentTime, 0.05); };
   S.pause = (p) => { if (c) p ? c.suspend() : c.resume(); };
   const ok = (name, gap) => { const now = performance.now(); if (now - (last[name] || 0) < gap * 1000 || starts > 25) return false; last[name] = now; starts++; return true; };

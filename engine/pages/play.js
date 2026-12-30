@@ -67,6 +67,7 @@ function frame(now) {
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && !(view.cut && view.cut.active) && run.state !== 'lost' && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
+    if (stage.thunder) { sound.cut('thunder', stage.thunder); stage.thunder = 0; }
     view.sync(run); stage.frame(run.up, eye); if (GOV) gov.drawn(now);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
