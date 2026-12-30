@@ -25,5 +25,8 @@ export const WEATHER = {
 // mixed number by number; the sun stays above 30 degrees so tall walls on a small-ball board do not black out the lanes.
 { const mixW = (a, b, t, extra) => { const o = {}; for (const k of Object.keys(a)) o[k] = Array.isArray(a[k]) ? a[k].map((x, i) => x + (b[k][i] - x) * t) : typeof a[k] === 'number' && typeof b[k] === 'number' ? a[k] + (b[k] - a[k]) * t : a[k]; return Object.assign(o, extra); };
   WEATHER.afternoon = mixW(WEATHER.noon, WEATHER.dusk, 0.35, { pic: 'noon', el: 44 }); WEATHER.golden = mixW(WEATHER.noon, WEATHER.dusk, 0.7, { pic: 'dusk', el: 32 });
+  // the storm arc for a rain run: drizzle, rain, storm, clearing. In all of them the board starts dry and the rain arrives a few seconds in.
+  WEATHER.drizzle = { ...WEATHER.rain, pic: 'rain', cloud: 0.7, sunPower: 1.25, soft: 11, rain: 0.5 };
+  WEATHER.storm = { ...WEATHER.rain, pic: 'rain', cloud: 1, sunPower: 0.55, skyPower: 0.95, soft: 16, rain: 2.2, lightning: 1 }; /* dark, heavy rain, softest shadows; lightning at random (robert Dec 30: 'randomized lightning events') */
   WEATHER.sunset = mixW(WEATHER.noon, WEATHER.dusk, 1.3, { pic: 'dusk', el: 11, sun: [1.0, 0.52, 0.3], cloud: 0.13 }); /* the deepest sunset, to try (robert Dec 30: 'can they try the max sun set too'): the sun a hand above the horizon, red-orange, very long shadows */ }
 export const GROUND_LIGHT = [0.539, 0.296, 0.133]; /* the colour of the light that comes up from the room below (the frozen game's) */
