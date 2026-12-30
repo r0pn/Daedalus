@@ -38,10 +38,10 @@ export function makeAgeView(mat, board, plyPic) {
         for (int i = 0; i < ${NH}; i++) { vec3 o = uAgH[i]; vec2 dv = P - o.xy; float rl = length(dv), d = rl - o.z, sz = uAgK.x * o.z / 6.3;
           if (d > 5. * sz || d < -.4) continue; vec2 rd = dv / max(rl, 1e-4); float th = atan(dv.y, dv.x), w = agSec(th, (float(i) + .5) / 16.); if (w < .003) continue;
           float nz = agN(rd * 1.6 + float(i) * 7.3), nf = agN(rd * 11. + float(i) * 3.1), dp = max(d, 0.);
-          float lm = smoothstep(.02, .14, -vAgP.y); if (vAgP.y < -.01) { vec3 pc = textureLod(uAgPly, vec2(th / 6.2831853, 1. + vAgP.y / ${f(board.floorT)}), 1.).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, pc, lm); gAgR += .12; } /* where the edge has rounded over (view/lipView.js) the cut goes down through the plies: his plywood section, by depth */
+          float lm = smoothstep(.02, .14, -vAgP.y), ld = smoothstep(.25, 1.1, -vAgP.y); /* ld: only deeper down does the cut wood show clean; the top of the round keeps the rubbed tint, else the pale top veneer made a cream band (Mac on 2134) */ if (vAgP.y < -.01) { vec3 pc = textureLod(uAgPly, vec2(th / 6.2831853, 1. + vAgP.y / ${f(board.floorT)}), 1.).rgb; diffuseColor.rgb = mix(diffuseColor.rgb, pc, lm); gAgR += .12; } /* where the edge has rounded over (view/lipView.js) the cut goes down through the plies: his plywood section, by depth */
           /* amber: the finish rubbed warm round the worn side */
           float hl = smoothstep(.04, .5, w), hw = sz * (1.2 + 1.8 * w) * (.8 + .4 * nz), halo = hl * exp(-2.2 * dp * dp / (hw * hw)) * (.7 + .3 * grain);
-          diffuseColor.rgb *= mix(vec3(1.), vec3(.82, .60, .37), halo * .75 * (1. - .7 * lm)); /* on the round itself the cut wood shows, hardly tinted */
+          diffuseColor.rgb *= mix(vec3(1.), vec3(.82, .60, .37), halo * .75 * (1. - .6 * ld)); /* on the round itself the cut wood shows, hardly tinted */
           /* the grey the bronze leaves: a narrow smear with fine hairs, gone again once the wood there is cut away */
           float sm = smoothstep(.02, .18, w) * (1. - smoothstep(.5, .9, w)) * (1. - smoothstep(sz * .25, sz * (.7 + 1.1 * w), dp)) * (.6 + .4 * agN(vec2(th * 26., dp * 2.4 + float(i))));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))) * vec3(.42, .44, .48), sm * .85); gAgR -= .12 * sm;
@@ -52,10 +52,10 @@ export function makeAgeView(mat, board, plyPic) {
           float sc = smoothstep(.3, .9, w), s = sz * 2.3 * sc * (.9 + .2 * nz);
           if (s > .03 && dp < s) { float t = 1. - dp / s, dep = sz * 1.2 * sc * pow(t, 1.5), on = smoothstep(0., .3, t - .05 * nf);
             float v = dep / .3 + .1 * (agN(P * .7 + float(i)) - .5), fw = fwidth(v), bv = 1. - smoothstep(.3, .8, fw), b = fract(v);
-            vec3 ply = mix(vec3(1.04, .90, .66), vec3(.88, .68, .45), smoothstep(.15, 1., t)); /* one smooth bowl: raw pale wood at its rim, deepening to a darker inner lip (the Mac on 1938: stepped bands read as a water ring) */
+            vec3 ply = mix(vec3(.93, .79, .58), vec3(.86, .67, .45), smoothstep(.1, 1., t)); /* never paler than the wood round it: a cream band between the stain and the rounded edge read as a halo (Mac on 2134; robert dislikes pale rings round holes) */ /* one smooth bowl: raw pale wood at its rim, deepening to a darker inner lip (the Mac on 1938: stepped bands read as a water ring) */
             ply *= 1. - .10 * (1. - smoothstep(0., .05 + fw, min(b, 1. - b))) * bv * smoothstep(.25, .6, t); /* the glue lines of the plies, hair thin and faint, only deep in the bowl */
-            ply = mix(ply, vec3(.78, .52, .30), smoothstep(0., .1, t) * (1. - smoothstep(.1, .3, t)) * .15 * (.6 + .4 * nf)); /* its burnished outer lip */
-            diffuseColor.rgb *= mix(vec3(1.), ply * (1. - .12 * t * sc), on * (1. - .8 * lm));
+            ply = mix(ply, vec3(.78, .52, .30), smoothstep(0., .1, t) * (1. - smoothstep(.1, .3, t)) * .06 * (.6 + .4 * nf)); /* its burnished outer lip */
+            diffuseColor.rgb *= mix(vec3(1.), ply * (1. - .12 * t * sc), on * (1. - .7 * ld));
             gAgG += rd * on * (.12 * sz * 1.2 * sc * 1.5 * sqrt(t) / s ); gAgR += .1 * on; } } }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + gAgR, .06, 1.);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(normal - mat3(viewMatrix) * vec3(gAgG.x, 0., gAgG.y)); /* the worn wood slopes down into the hole */'); };
