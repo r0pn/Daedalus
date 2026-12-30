@@ -95,7 +95,7 @@ async function play(r, i) { if (!save.isOpen(RUNS, r, i) || busy) return; if (r 
   if (!same) scr.loading({ name: boardName(r, i) });
   if (!same) await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); /* paint the loading card before the board build holds the page (Mac 1430: never seen) */
   const t0 = performance.now(); await load(r, i); if (!same) await new Promise((ok) => setTimeout(ok, Math.max(0, 900 - (performance.now() - t0)))); /* the card stays long enough to read its name */
-  if (i === 0) await new Promise((ok) => scr.card1('RUN ' + r, runName(r), ok)); /* a run opens like a chapter (Hana, accepted by Kenji) */
+  if (i === 0) { await new Promise((ok) => scr.card1('RUN ' + r, runName(r), ok)); scr.show(null); await new Promise((ok) => setTimeout(ok, 170)); } /* the clock starts once the card has faded (Mac 0032) */ /* a run opens like a chapter (Hana, accepted by Kenji) */
   fresh(); save.played(r, i); mode = 'play'; swoop = 1; paused = false; $('chip').textContent = boardName(r, i); scr.show(null); start(run); last = performance.now(); }
 const askTilt = async () => { if (set.control === 'drag') return; const ok = await tilt.ask(); $('allow').style.display = ok ? 'none' : 'block'; };
 $('allow').onclick = askTilt; $('s-title').addEventListener('click', () => { if (!asked) { asked = true; sound.unlock(); askTilt(); } }); addEventListener('click', () => sound.unlock(), { capture: true }); /* sound may only start from a tap: any tap on any screen */ $('pz').onclick = () => { if (mode !== 'play' || paused || run.state !== 'play') return; paused = true; sound.pause(true); CB.go('pause'); };
