@@ -9,7 +9,9 @@ import { makeStage } from '@engine/view/stage.js';
 import { makeBoardView } from '@engine/view/boardView.js';
 import { makeTilt } from '@engine/input/tilt.js';
 import { makeRun, resetRun, advance, tick, makeTracks, enterFall, STEP } from './roll.js';
-import { GROUND, MT, placeMountain, roadAhead } from './world.js';
+import { GROUND, MT, placeMountain, roadAhead, buildWorld } from './world.js';
+import { ROUTES } from './route.js';
+import { follow } from './routes.js';
 import { HANDOFF } from './handoff.js';
 import { makeView } from './view.js';
 
@@ -41,7 +43,7 @@ const out = (r) => { const dx = r.p.x - MT.x, dz = r.p.z - MT.z, d = Math.hypot(
 const BOTS = {
   untouched: () => [[0, 0], false],
   straight: (r) => [out(r), false],
-  road: (r) => [roadAhead(r.p.x, r.p.z), r.speed > 0.45], // down every ledge, digging to hold its speed
+  road: (() => { let f = null, key = null; return (r) => { if (key !== r.fallT || !f) { key = r.fallT; f = follow(ROUTES[0], { i: 0 }); } return f(r); }; })(), // the fastest route the search found
   around: (r) => [roadAhead(r.p.x, r.p.z), r.speed > 0.45],
   dig: (r) => [[0, 0], r.speed > 0.6],
 };
@@ -85,7 +87,7 @@ function update(dt) {
     else { const t = tilt.read(), f = view.eye.f; lean = [t[0] * -f.z + t[1] * -f.x, t[0] * f.x + t[1] * -f.z]; dig = fingers > 0 || !!keys[' ']; } // screen tilt to world: right = (-f.z, f.x), toward you = -f
     run.want = lean; run.dig = dig;
     const evs = advance(run, dt);
-    for (const e of evs) if (e.kind === 'finish') { const mt = run.mtT; if (best == null || mt < best) best = mt; $('ctime').textContent = run.t.toFixed(2); $('cinfo').textContent = 'board ' + run.fallT.toFixed(2) + ' s \u00b7 mountain ' + mt.toFixed(2) + ' s \u00b7 best ' + best.toFixed(2) + ' s' + (run.airs ? ' \u00b7 ' + run.airs + ' jump' + (run.airs > 1 ? 's' : '') : '') + ' \u00b7 dug ' + run.digT.toFixed(1) + ' s'; $('card').classList.add('show'); }
+    for (const e of evs) if (e.kind === 'finish') { const mt = run.mtT; if (run.exitOK && (best == null || mt < best)) best = mt; $('clabel').textContent = run.exitOK ? 'LEG 1 DONE' : 'MISSED THE LIP'; $('ctime').textContent = run.exitOK ? run.t.toFixed(2) : 'off the edge'; $('cinfo').textContent = 'board ' + run.fallT.toFixed(2) + ' s \u00b7 mountain ' + mt.toFixed(2) + ' s \u00b7 best ' + best.toFixed(2) + ' s' + (run.airs ? ' \u00b7 ' + run.airs + ' jump' + (run.airs > 1 ? 's' : '') : '') + ' \u00b7 dug ' + run.digT.toFixed(1) + ' s'; $('card').classList.add('show'); }
   }
 }
 function hud() {

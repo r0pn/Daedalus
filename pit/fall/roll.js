@@ -4,13 +4,15 @@
 // On the ground: rolling sphere (5/7 of the pull), the ground's row of the engine material table (roll, rest, ploughing), the finger digs.
 // In the air: free fall; in the dark the air holds the ball back (a long, readable fall) and tilt steers it.
 // Old tracks (earlier tries) pack the snow: shallower and a little lower, so a groove steers you on the next try.
-import { mountain, GROUND, BALL_R, MT, EDGE } from './world.js';
+import { mountain, GROUND, BALL_R, MT, EDGE, throughExit } from './world.js';
 import { STEP, TILT_MAX } from '@engine/rules/run.js';
 import { G as G_MM } from '@engine/core/materials.js';
 
 export { STEP };
 export const G = G_MM / 1000;              // the engine works in mm, under the board we work in metres
-const TILT_LAG = 0.052;                    // the engine's (rules/run.js TILT_LAG, not exported there): the world follows the hand this late
+const TILT_LAG = 0.052;
+const CARVE = 4;                           // how much harder the hand turns a ball held in its groove than it pushes a free one
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };                    // the engine's (rules/run.js TILT_LAG, not exported there): the world follows the hand this late
 const N = 1024, CELL = 2 * EDGE / N;
 
 export function makeTracks() {
@@ -31,11 +33,12 @@ function feel(run, x, z, o) {
   if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.012) * Math.min(1, t * 1.4); o.snow -= pk; } // packed: shallower, so faster on the next try. Not lower: with the engine's 5 degrees a groove of even 1.5 mm across the road held the ball
   return o;
 }
-const E = 0.004;
+const E = 0.0056;
 function surface(run, x, z) {
   feel(run, x, z, g0); feel(run, x + E, z, ga); feel(run, x - E, z, gb); feel(run, x, z + E, gc); feel(run, x, z - E, gd);
-  const mm = (a, b) => (Math.abs(a) < Math.abs(b) ? a : b);
-  const hx = mm((ga.y - g0.y) / E, (g0.y - gb.y) / E), hz = mm((gc.y - g0.y) / E, (g0.y - gd.y) / E), il = 1 / Math.sqrt(1 + hx * hx + hz * hz);
+  // the ground's slope across the ball's own footprint (central differences one ball radius each way): the ball is 11 mm across and does not
+  // feel 6 mm grain (min-mod slopes, kept from the ledge peak, read every little crease as flat and pinned balls in them)
+  const hx = (ga.y - gb.y) / (2 * E), hz = (gc.y - gd.y) / (2 * E), il = 1 / Math.sqrt(1 + hx * hx + hz * hz);
   run.n.x = -hx * il; run.n.y = il; run.n.z = -hz * il; return g0;
 }
 const restOf = (run, s) => s.y - (s.sink || 0) + BALL_R / Math.max(0.3, run.n.y);
@@ -43,7 +46,7 @@ const restOf = (run, s) => s.y - (s.sink || 0) + BALL_R / Math.max(0.3, run.n.y)
 export function makeRun(T) {
   return { T, t: 0, stage: 'wait', state: 'play', p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, n: { x: 0, y: 1, z: 0 },
     onGround: false, air: 0, mat: 0, speed: 0, snow: 0, tilt: [0, 0], want: [0, 0], dig: false, events: [], spin: { x: 0, y: 0, z: 0 }, acc: 0,
-    landed: false, landT: 0, mtT: 0, edgeT: 0, airs: 0, maxAir: 0, digT: 0, finish: null, fallT: 0 };
+    landed: false, exitOK: null, landT: 0, mtT: 0, edgeT: 0, airs: 0, maxAir: 0, digT: 0, finish: null, fallT: 0 };
 }
 export function resetRun(run) { Object.assign(run, makeRun(run.T)); }
 // The engine's ball has gone down the hole: take it over here. p in metres, v in m/s, t0 the engine run's clock (the board's time counts).
@@ -76,19 +79,25 @@ export function tick(run) {
     if (!run.onGround) land(run, s);
     run.onGround = true;
     let vn = v.x * n.x + v.y * n.y + v.z * n.z; if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; }
-    const gn = -G * n.y; v.x += (-n.x * gn) * 5 / 7 * dt; v.y += (-G - n.y * gn) * 5 / 7 * dt; v.z += (-n.z * gn) * 5 / 7 * dt;
-    const Lx = LX * 5 / 7, Lz = LZ * 5 / 7, Ln = Lx * n.x + Lz * n.z; v.x += (Lx - n.x * Ln) * dt; v.y += (-n.y * Ln) * dt; v.z += (Lz - n.z * Ln) * dt;
+    const gn = -G * n.y, gx = (-n.x * gn) * 5 / 7, gy = (-G - n.y * gn) * 5 / 7, gz = (-n.z * gn) * 5 / 7; // gravity along the ground
+    const Lx = LX * 5 / 7, Lz = LZ * 5 / 7, Ln = Lx * n.x + Lz * n.z, tx = Lx - n.x * Ln, ty = -n.y * Ln, tz = Lz - n.z * Ln; // the hand's tilt along the ground
+    // the carve: in powder the ball rides in its own groove, whose walls hold its sideways slip. The fall line's sideways pull is held, and the
+    // hand's sideways lean is turned into a turn (the groove is the edge), so you slalom; rock and ice have no groove, the ball just slides.
+    const F0 = GROUND[s.mat], sp0 = Math.hypot(v.x, v.y, v.z), grip = (F0.grip || 0) * Math.min(1, (s.snow || 0) / 0.012) * sstep(0.03, 0.12, sp0) * (run.dig ? 0.5 : 1);
+    if (grip > 0) { const ux = v.x / sp0, uy = v.y / sp0, uz = v.z / sp0, ga = gx * ux + gy * uy + gz * uz, ta = tx * ux + ty * uy + tz * uz;
+      v.x += (gx - grip * (gx - ga * ux) + tx + grip * CARVE * (tx - ta * ux)) * dt; v.y += (gy - grip * (gy - ga * uy) + ty + grip * CARVE * (ty - ta * uy)) * dt; v.z += (gz - grip * (gz - ga * uz) + tz + grip * CARVE * (tz - ta * uz)) * dt; }
+    else { v.x += (gx + tx) * dt; v.y += (gy + ty) * dt; v.z += (gz + tz) * dt; }
     // the ground's row (engine material laws): rolling resistance as a share of g, a resting ball stays put until the pull beats rest,
     // ploughing that grows with the square of speed (deeper loose snow ploughs and rolls harder)
-    const F = GROUND[s.mat], deep = Math.min(0.08, s.snow || 0); let roll = F.roll + F.deepRoll * deep; if (run.dig) roll += F.dig;
+    const F = GROUND[s.mat], deep = Math.min(0.08, s.snow || 0); let roll = F.roll + F.deepRoll * Math.min(0.035, deep); // (deeper powder ploughs harder but holds no harder at rest: 5 degrees always gets a ball going) if (run.dig) roll += F.dig;
     const dragQ = F.dragQ + F.deepDragQ * deep, sp = Math.hypot(v.x, v.y, v.z), rr = roll * G * n.y * dt;
-    if (sp <= rr) { const pull = Math.hypot(-n.x * gn * 5 / 7 + Lx, -n.z * gn * 5 / 7 + Lz); if (pull < F.rest * G) { v.x = 0; v.y = 0; v.z = 0; } }
+    if (sp <= rr) { const pull = Math.hypot(gx + tx, gz + tz); if (pull < F.rest * G) { v.x = 0; v.y = 0; v.z = 0; } }
     else { const f = (1 - rr / sp) / (1 + dragQ * sp * dt); v.x *= f; v.y *= f; v.z *= f; }
     run.mat = s.mat; run.snow = s.snow || 0;
     const ox = p.x, oy = p.y, oz = p.z; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     const s2 = surface(run, p.x, p.z), rest2 = restOf(run, s2);
     if (wall(run, ox, s.y - (s.sink || 0), oz, s2)) {}
-    else if (s2.edge) { run.onGround = false; run.events.push({ kind: 'edge' }); }
+    else if (s2.edge) { run.onGround = false; run.exitOK = throughExit(p.x, p.z); run.events.push({ kind: 'edge', ok: run.exitOK }); }
     else if (p.y < rest2 + 0.0012) { p.y = rest2; vn = v.x * n.x + v.y * n.y + v.z * n.z; if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } }
     else { run.onGround = false; }
     if (run.onGround && run.T) run.T.stamp(p.x, p.z, run.dig ? 1 : 0.6);
@@ -105,7 +114,7 @@ export function tick(run) {
     if (run.stage === 'mountain') {
       const s2 = surface(run, p.x, p.z), rest2 = restOf(run, s2);
       if (!s2.edge && !wall(run, ox, oy - BALL_R, oz, s2) && p.y <= rest2) { p.y = rest2; land(run, s2); run.onGround = true; }
-      if (s2.edge && p.y < MT.top - MT.H - 0.15) { run.stage = 'sky'; run.edgeT = run.t; run.events.push({ kind: 'sky' }); }
+      if (s2.edge && p.y < MT.top - MT.H - 0.6) { if (run.exitOK === undefined || run.exitOK === null) run.exitOK = throughExit(p.x, p.z); run.stage = 'sky'; run.edgeT = run.t; run.events.push({ kind: 'sky' }); }
     }
     if (run.stage === 'sky' && run.t - run.edgeT > 1.6) { run.state = 'done'; run.finish = run.t; run.events.push({ kind: 'finish', t: run.t }); }
   }
@@ -121,7 +130,8 @@ function land(run, s) {
     run.landed = true; run.landT = run.t; v.x *= 0.12; v.y *= 0.12; v.z *= 0.12;
     run.events.push({ kind: 'catch', impact: -vn, x: run.p.x, z: run.p.z });
     // (the catch crater is drawn, not felt: a felt crater was a cup that held the next try's ball for good)
-  } else { if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } if (s.snow > 0.004) { const k = Math.max(0.3, 1 - 25 * s.snow); v.x *= k; v.y *= k; v.z *= k; } /* snow takes the landing: a drop onto a snowy ledge keeps only part of its speed (so a shortcut off a ledge can be caught) */ run.events.push({ kind: 'land', air: run.air, impact: -vn }); if (run.air > 0.12) { run.airs++; run.maxAir = Math.max(run.maxAir, run.air); } }
+  } else { if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } if (s.snow > 0.004 && -vn > 0.15) { const hit = Math.min(1, -vn / 1.2), k = Math.max(0.3, 1 - 18 * s.snow * hit); v.x *= k; v.y *= k; v.z *= k; /* the powder takes the landing: the harder you hit, the deeper you go and the more speed it eats */
+      if (run.T) { const h = Math.hypot(v.x, v.z) || 1, L = 0.01 + 0.05 * hit, nS = Math.ceil(L / 0.006); for (let i = 0; i <= nS; i++) { const f = i / nS; run.T.stamp(run.p.x + v.x / h * L * f, run.p.z + v.z / h * L * f, 1, 1.4 + 1.2 * hit * (1 - f)); } } } /* a skid plowed the way it flew: deep where it hit, open downhill, so it is never a cup */ run.events.push({ kind: 'land', air: run.air, impact: -vn }); if (run.air > 0.12) { run.airs++; run.maxAir = Math.max(run.maxAir, run.air); } }
   run.air = 0;
 }
 
