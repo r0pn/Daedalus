@@ -1,7 +1,7 @@
 // The player's save: settings, best times and medals, and what is open. One key in local storage (the iPhone app mirrors
 // local storage to a file, so this is kept between launches there too). Nothing here draws or knows the screens.
 const KEY = 'daedalus-save-1';
-export const DEFAULTS = { sound: 0.8, haptics: true, control: 'tilt', sens: 35, ghost: 'off', clock: false, saver: false, openAll: false };
+export const DEFAULTS = { sound: 0.8, haptics: true, control: 'tilt', sens: 35, ghost: 'mine', clock: false, saver: false, openAll: false };
 // medal ranks, worst to best: 0 not finished, 1 finished, 2 bronze, 3 silver, 4 gold, 5 quicker than the author bot
 export const MEDALS = ['', 'finished', 'bronze', 'silver', 'gold', 'author'];
 export const medalOf = (t, M) => !M ? 1 : t <= M.author ? 5 : t <= M.gold ? 4 : t <= M.silver ? 3 : t <= M.bronze ? 2 : 1;

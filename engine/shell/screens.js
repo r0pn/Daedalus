@@ -62,7 +62,7 @@ export function makeScreens(cb) {
     group('Controls'); pick('Steer with', 'control', [['tilt', 'Tilt'], ['drag', 'Finger']]);
     slide('Tilt for full lean', 'sens', 20, 50, 1, (v) => v + '°');
     group('Sound and feel'); slide('Volume', 'sound', 0, 1, 0.05, (v) => Math.round(v * 100) + '%'); yes('Vibration (iPhone app)', 'haptics');
-    group('Play'); yes('Speed (mm/s)', 'clock'); pick('Ghost', 'ghost', [['off', 'Off'], ['bot', 'Author bot']]);
+    group('Play'); yes('Speed (mm/s)', 'clock'); pick('Ghost', 'ghost', [['off', 'Off'], ['mine', 'Your best'], ['bot', 'Author bot']]);
     pick('Frame rate', 'saver', [[false, 'Smooth'], [true, 'Battery saver']]);
     if (set.openAll || /[?&]dev\b/.test(location.search)) { group('Testing'); yes('Open every board', 'openAll'); } /* a tester's switch: shown with ?dev, or while it is on so it can be turned off */
     const dz = h('div', 'danger'); dz.appendChild(btn('mid', 'Reset records and progress', () => { if (dz.dataset.sure) { cb.wipe(); dz.dataset.sure = ''; S.settings(set, from, info); } else { dz.dataset.sure = 1; dz.firstChild.textContent = 'Tap again to erase every best time'; } })); box.appendChild(dz);
