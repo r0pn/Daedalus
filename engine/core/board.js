@@ -27,6 +27,7 @@ export function makeBoard(level) {
     start: { x: level.start[0], z: level.start[1] * zs },
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     // the two questions every system asks the board
+    sink: (() => { const k = level.cover && level.cover.mat === 'mud' && level.cover.sink; if (!k) return null; const o = k === true ? {} : k; return { v: o.v || 40, t: o.t || 1, deg: o.deg || 2.5, roll: o.roll === undefined ? 0.012 : o.roll }; })(), // TRIAL: mud that a slow ball sinks into (cover.sink: true or { v mm/s, t s, deg, roll })
     water: null,                           // the sheet of water on this board, if the level pours one (set by the run)
     loose: null,                           // the layer of sand, snow or mud lying on this board, if the level pours one (set by the run)
     caps: null,                            // the snow lying on the walls of a snow board (set by the run)
@@ -36,7 +37,7 @@ export function makeBoard(level) {
     polish: null,                          // how smooth the ball has rubbed the bare wood, cell by cell (set by the run on bare boards)
     // top of the ground here; with a ball, where that ball's underside comes to rest (a heavy ball sinks into loose matter)
     heightAt(x, z, ball) { const L = this.loose; return L ? (ball ? L.supportAt(x, z, ball) : L.depthAt(x, z)) : 0; },
-    grip(x, z) { const A = this.water; if (!A || this.loose) return 1; const d = A.depth(x, z); return d > 0.15 ? 0.6 + 0.4 * Math.max(0, Math.min(1, (d - 1) / 1.5)) : 1; }, // how much of the tilt's pull reaches the ball here: on a wet film the wood has less hold on it, so it steers and brakes late (not slower: it keeps what speed it has)
+    grip(x, z) { const A = this.water; if (!A || this.loose) return 1; const d = A.depth(x, z); return d > 0.15 ? 0.33 + 0.67 * Math.max(0, Math.min(1, (d - 1) / 1.5)) : 1; } /* the studio's one water rule (Dec 30): in standing water the tilt has a third of its bite; the ball then stays wet for 1.5 s (core/ball.js, ball.wet) */, // how much of the tilt's pull reaches the ball here: on a wet film the wood has less hold on it, so it steers and brakes late (not slower: it keeps what speed it has)
     matAt(x, z, ball) { const L = this.loose, A = this.water, at = L && L.matAt(x, z, ball); if (at) return at; const dW = A ? A.depth(x, z) : 0; if (dW > 0.15) { const sm = Math.max(0, Math.min(1, (dW - 1) / 1.5)); wetFloor.roll = floor.roll * 0.6 + 0.003 * sm; wetFloor.drag = 0.9 * sm; } /* robert Dec 28: 'rain = slide'. A film or a puddle on wood carries the ball: it loses almost nothing rolling through; only water deep enough to plough through (over 1 mm) slows it */ const F = dW > 0.15 ? wetFloor : floor, p = this.polish ? this.polish.at(x, z) : 0; return p > 0 ? wornOf(F, p) : F; }, // what is under the ball here
     holeAt(x, z) { for (const h of holes) if (!(h.lid > 0) && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return h; return null; }, // a hole still under its lid of ice is floor
   };

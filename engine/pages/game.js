@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { GEN as R1 } from '../levelgen/out/run-1.js';
 import { GEN as R2 } from '../levelgen/out/run-2.js';
-import { GEN as R3 } from '../levelgen/out/run-3.js';
+import { GEN as R3 } from '../levelgen/out/run-ground.js'; /* run 3 = the ground boards redrawn on the fixed shape (generator 1a6f39b); out/run-3.js is the rain run's draft, not shipped yet */
 import { GEN4 as R4 } from '../levelgen/out/run-4.js';
 import { INFO } from '../levelgen/out/runs-info.js';
 import { checkLevel } from '../levels/check.js';
@@ -24,7 +24,7 @@ import { makePilot } from '../shell/pilot.js';
 import { LINES } from '../shell/lines.js';
 import { makeMenuBoard } from '../shell/menuBoard.js';
 
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1.map((b) => ({ ...b, id: 'w1-' + b.id.slice(3) })) /* run 1 redone Dec 30 (short-screen boards): fresh ids, so best times from the old run 1 (b18-*) or the menu test page (r1-*, same site storage) never attach to the new boards */, 2: R2.map((b) => ({ ...b, id: 's2-' + b.id.slice(3) })) /* run 2 redone Dec 30 as 'Smaller': fresh ids, old r2-* bests stay with the old boards */, 3: R3.filter((b) => b.floor !== 'ice').map((b) => ({ ...b, name: String(b.name || '').replace(/ \(stand-in\)$/, '') })) /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1.map((b) => ({ ...b, id: 'w1-' + b.id.slice(3) })) /* run 1 redone Dec 30 (short-screen boards): fresh ids, so best times from the old run 1 (b18-*) or the menu test page (r1-*, same site storage) never attach to the new boards */, 2: R2.map((b) => ({ ...b, id: 's2-' + b.id.slice(3) })) /* run 2 redone Dec 30 as 'Smaller': fresh ids, old r2-* bests stay with the old boards */, 3: R3.filter((b) => b.floor !== 'ice').map((b) => ({ ...b, id: 'g3-' + b.id.slice(3) /* redrawn Dec 30 with tighter medals: fresh ids */, name: String(b.name || '').replace(/ \(stand-in\)$/, '') })) /* robert Dec 29 11:42 PM: 'skip the ice level then for now' */, 4: R4 }, TOP = 3 /* runs 1-3 play here; run 4 (the gravity run) plays on its own page, run4.html, and writes its times into the same save */;
 const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball shrinks at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
 { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden'; document.body.appendChild(pr);
   if (!pr.offsetHeight && (Q.has('safe') || navigator.standalone || window.Capacitor || matchMedia('(display-mode: standalone)').matches)) { document.documentElement.style.setProperty('--top', '59px'); document.documentElement.style.setProperty('--bot', '34px'); } pr.remove(); } /* Mac 1430: pause under the Dynamic Island when no inset is reported */
@@ -47,10 +47,10 @@ async function load(r, i) { rn = r; at = i; return build(RUNS[r][i], false); }
 const loadMenu = () => build(MENU, true); /* the title's own board (shell/menuBoard.js), never a played one */
 async function build(B, look) { const key = look ? 'menu' : B.id; if (loaded === key && run) { fresh(); return; }
   busy = true; const B2 = fairWeather(B); const bad = checkLevel(B2); if (bad.length) throw new Error(B.id + ': ' + bad.join('; '));
-  if (view) view.clear(); stage.resize(!look && !!(B2.cover || B2.water || B2.floor === 'ice' || !!(WEATHER[B2.weather] && WEATHER[B2.weather].rain))); run = makeRun(B2) /* one board shape on every screen (core/board.js SHAPE, robert Dec 30) */; const lf = look ? menuLife : life; lf.coat.fill(0); lf.frost = 0; lf.ice = 0; lf.stamps.length = lf.sheds.length = 0; run.life = lf; /* the title's ball is not the player's ball: nothing it meets marks the saved ball */
+  if (view) view.clear(); { const hb = $('hud') && $('hud').getBoundingClientRect(); stage.top = look ? 0 : Math.ceil(hb && hb.height ? hb.bottom : 0); } /* the board fits below the header (engine stage.top, Mac on 1700: the header covered its top rim) */ stage.resize(!look && !!(B2.cover || B2.water || B2.floor === 'ice' || !!(WEATHER[B2.weather] && WEATHER[B2.weather].rain))); run = makeRun(B2) /* one board shape on every screen (core/board.js SHAPE, robert Dec 30) */; const lf = look ? menuLife : life; lf.coat.fill(0); lf.frost = 0; lf.ice = 0; lf.stamps.length = lf.sheds.length = 0; run.life = lf; /* the title's ball is not the player's ball: nothing it meets marks the saved ball */
   stage.lens.mode = 'a'; stage.lens.k = look ? 0 : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* robert Dec 29: 'just stick to A' (as the play page) */ await stage.setWeather(B2.weather, B2.sun); view = await makeBoardView(stage.scene, run.board); view.showBall(!look); if (!look) ghostLine(); bot = makeBot(run.board);
   for (let k = 0; k < 2; k++) { view.sync(run); stage.frame(run.up); } loaded = key; endT = 0; top = 0; busy = false; }
-function fresh() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); if (bot) bot.reset(); endT = 0; top = 0; }
+function fresh() { if (view && view.cut && view.cut.active) view.cut.stop(); /* a retry or a new board ends a fall scene */ const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); if (bot) bot.reset(); endT = 0; top = 0; }
 
 // ---- the author bot's line as a ghost, played in the bot's own time (as on the runs page)
 const ghost = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.38, depthWrite: false })); ghost.visible = false; stage.scene.add(ghost); let gT = [];
@@ -118,12 +118,14 @@ function frame(now) {
 }
 function step(dt) {
   const [tx, tz] = tilt.read(), ui = document.documentElement.style; lean[0] += (tx / TILT_MAX - lean[0]) * Math.min(1, dt * 6); lean[1] += (tz / TILT_MAX - lean[1]) * Math.min(1, dt * 6); ui.setProperty('--tx', (-lean[0]).toFixed(3)); ui.setProperty('--tz', (-lean[1]).toFixed(3)); /* parallax: the menu layers and the eye move against the tilt, each by its depth (robert Dec 30: more) */
-  if (mode !== 'menu') { sound.frame(run, BN.pilot ? (BN.ms.push(dt * 1000), BN.pilot.advance(dt)) : advance(run, dt, tx, tz), dt);
+  let cutEye = null; const cutV = view && view.cut;
+  if (mode !== 'menu' && cutV && cutV.active) { const c = cutV.step(dt); if (c) { cutEye = c.eye; for (const [n, k] of c.sounds) sound.cut(n, k); } else { fresh(); start(run); } } /* the fall scene plays in place of the rules (engine view/cutView.js, robert's lost animation); when it ends the board starts again */
+  else if (mode !== 'menu') { sound.frame(run, BN.pilot ? (BN.ms.push(dt * 1000), BN.pilot.advance(dt)) : advance(run, dt, tx, tz), dt);
     if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = run.t.toFixed(2) + (set.clock ? ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''); }
     if (BN.pilot && (run.state !== 'play' || run.t > 60)) { benchDone(); return; }
-    if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.state === 'won') won(); else save.fell(L().id); keepBall(); }
-    if (endT && run.state === 'lost' && performance.now() - endT > 900) { fresh(); start(run); } }
-  ghostAt(run.t); view.sync(run); stage.frame(run.up, eyeFor(dt));
+    if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.state === 'won') won(); else { save.fell(L().id); if (cutV && !BN.pilot && run.ball.hole) cutV.start(run.ball.hole, run.ball); } keepBall(); }
+    if (endT && run.state === 'lost' && !(cutV && cutV.active) && performance.now() - endT > 900) { fresh(); start(run); } }
+  ghostAt(run.t); view.sync(run); { const e = eyeFor(dt); stage.frame(run.up, cutEye || e); }
 }
 // the menu's eye: low over the near end of the board, drifting slowly; a board that starts swoops down to the playing view
 let swoop = 0, drift = 0; const lean = [0, 0], EK = { a: 0.32, b: 0.34, y: 45, ahead: 0.55, inward: 0.35, period: 150, fov: 52, sway: 6 }, EYE = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 46 };

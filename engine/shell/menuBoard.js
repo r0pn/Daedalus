@@ -5,7 +5,7 @@ import { BOX } from '../core/board.js';
 
 export function makeMenuBoard(seed = 1230) {
   let s = seed >>> 0; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const C = 8, R = 17, T = 0.8, cw = BOX.w / C, ch = BOX.h / R, x0 = -BOX.w / 2, z0 = -BOX.h / 2, ball = 1.63, hr = 1.72;
+  const C = 8, R = 13 /* 13 rows: square cells on the fixed 1.6 board (cef1eb1 squeezes z by 0.736), so dead-end holes keep the engine's 1.5 mm gap to walls */, T = 0.8, cw = BOX.w / C, ch = BOX.h / R, x0 = -BOX.w / 2, z0 = -BOX.h / 2, ball = 1.63, hr = 1.72;
   // right[r][c] = wall on the cell's right side, down[r][c] = wall below it
   const right = [...Array(R)].map(() => Array(C).fill(true)), down = [...Array(R)].map(() => Array(C).fill(true)), seen = [...Array(R)].map(() => Array(C).fill(false));
   const st = [[R - 1, 0]]; seen[R - 1][0] = true;

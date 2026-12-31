@@ -12,7 +12,8 @@ export function makeBall(board) {
 // g: gravity in the box frame (mm/s2). dt: a small fixed step.
 export function stepBall(b, board, g, dt, out) {
   const p = b.p, v = b.v, R = b.r, was = b.contact, bm = mat(b.mat);
-  const gl = board.glide || 0, k = was ? (5 / 7 + 2 / 7 * gl) * (board.grip ? board.grip(p.x, p.z) : 1) : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
+  let gp = board.grip ? board.grip(p.x, p.z) : 1; if (gp < 1 && was) b.wet = 1.5; else if (b.wet > 0) { b.wet = Math.max(0, b.wet - dt); gp = Math.min(gp, 1 - 0.67 * b.wet / 1.5); } /* out of the water the ball is still wet: its grip comes back over a second and a half (robert Dec 30: 'behavior of the ball should be change for a second or two after rolling in water') */
+  const gl = board.glide || 0, k = was ? (5 / 7 + 2 / 7 * gl) * gp : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
   v.x += g.x * k * dt; v.y += g.y * dt; v.z += g.z * k * dt;
   p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
   b.contact = false; let flat = false;
@@ -43,8 +44,14 @@ export function stepBall(b, board, g, dt, out) {
   // rolling resistance and drag from the material under the ball
   if (flat) {
     { const du = board.loose && board.loose.dune && board.loose.dune(p.x, p.z); if (du) { v.x -= du[0] * G * 5 / 7 * dt; v.z -= du[1] * G * 5 / 7 * dt; } } /* sand dunes: the ball rolls down their faces and has to be tilted up them (robert Dec 28) */
-    const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z), rr = F.roll * G * dt;
-    if (sp <= rr) { if (Math.hypot(g.x, g.z) < F.rest * G) { v.x = 0; v.z = 0; } }
+    { const A = board.water, dp = A && A.dipAt && !board.loose ? A.dipAt(p.x, p.z) : null; if (dp) { const sz2 = R / 5.6; v.x -= dp[0] * G * 5 / 7 * sz2 * dt; v.z -= dp[1] * G * 5 / 7 * sz2 * dt; } } /* a puddle's hollow: the ball rolls down into it and has to be tilted out (scaled with ball size as the tilt pull is) */
+    const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z);
+    // TRIAL (Dec 30, level field cover.sink, mud only): a slow ball settles into the mud. Below the mark it sinks over t seconds; sunk, it needs
+    // deg of tilt to start and drags more while it crawls; above the mark it comes free in a third of a second. Off unless the level asks.
+    const SK = board.sink && F.sinks ? board.sink : null; let sk = 0;
+    if (SK) { if (sp >= SK.v) b.sunkOnce = 1; /* the start spot is exempt: nothing settles until the ball has first got up to speed */ sk = b.sink = Math.max(0, Math.min(1, (b.sink || 0) + (sp < SK.v ? (b.sunkOnce ? dt / SK.t : 0) : -dt / 0.3))); } else if (b.sink) b.sink = Math.max(0, b.sink - dt / 0.3);
+    const sz = R / 5.6 /* the run pulls a small ball more gently by this much, so the hold is scaled the same and deg means the hand's tilt at every size */, rr = (F.roll + (SK ? sk * SK.roll * sz : 0)) * G * dt, rest = SK ? Math.max(F.rest, F.rest + sk * (Math.sin(SK.deg * Math.PI / 180) * sz - F.rest)) : F.rest;
+    if (sp <= rr || (SK && sk > 0.5 && sp < 4)) { if (Math.hypot(g.x, g.z) < rest * G) { v.x = 0; v.z = 0; } else if (sp <= rr) { /* free to start */ } else { const f = 1 - rr / sp; v.x *= f; v.z *= f; } }
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
     if (F.drag) { const f = Math.exp(-F.drag * dt); v.x *= f; v.z *= f; }
     if (F.dragQ) { const f = 1 / (1 + F.dragQ * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } // ploughing: grows with the square of speed
@@ -54,7 +61,7 @@ export function stepBall(b, board, g, dt, out) {
     if (F.push) { const s2 = Math.hypot(v.x, v.z), d = R + 3, e = R * 0.6, H = (x, z) => board.heightAt(x, z, b); let ax = 0, az = 0;
       if (s2 > 3) { const ux = v.x / s2, uz = v.z / s2, cx = p.x + ux * d, cz = p.z + uz * d, hl = H(cx - uz * e, cz + ux * e), hr = H(cx + uz * e, cz - ux * e);
         const al = Math.max(-F.brake, Math.min(F.brake, -((hl + hr) / 2 - (p.y - R)) / d)), cr = Math.max(-F.push, Math.min(F.push, -(hl - hr) / (2 * e))); ax = al * ux - cr * uz; az = al * uz + cr * ux; }
-      else { ax = -(H(p.x + d, p.z) - H(p.x - d, p.z)) / (2 * d); az = -(H(p.x, p.z + d) - H(p.x, p.z - d)) / (2 * d); const m = Math.hypot(ax, az); if (m < F.rest) ax = az = 0; else if (m > F.push) { ax *= F.push / m; az *= F.push / m; } }
+      else { ax = -(H(p.x + d, p.z) - H(p.x - d, p.z)) / (2 * d); az = -(H(p.x, p.z + d) - H(p.x, p.z - d)) / (2 * d); const m = Math.hypot(ax, az); if (m < F.rest) ax = az = 0; else if (m > F.push) { ax *= F.push / m; az *= F.push / m; } if (sk) { ax *= 1 - sk; az *= 1 - sk; } }
       v.x += ax * G * 5 / 7 * dt; v.z += az * G * 5 / 7 * dt; }
   }
 

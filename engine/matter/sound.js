@@ -24,6 +24,8 @@ export function makeSound() {
     [rainF, rainG] = band(5200, 0.5);         // rain on the board: a light hiss, only while it rains
     src.start(); S.on = true;
   };
+  // the fall's own sounds (view/cutView.js names them): the ball rumbling down the chute inside the box, landing in the tray, one knock from inside
+  S.cut = (name, k = 1) => { if (!S.on || !c) return; if (name === 'chute') { click(170, 0.9, 0.3 * k, 0.55); click(110, 0.7, 0.22 * k, 0.7, 0.12); tone(70, 0.12 * k, 0.5, 0.05); } else if (name === 'tray') { tone(150, 0.34 * k, 0.13); click(820, 1.4, 0.22 * k, 0.05); tone(96, 0.16 * k, 0.2, 0.01); } else if (name === 'knock') { tone(120, 0.5 * k + 0.1, 0.09); click(400, 2, 0.12, 0.03); } };
   S.setVolume = (v) => { S.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(0.5 * S.vol, c.currentTime, 0.05); };
   S.pause = (p) => { if (c) p ? c.suspend() : c.resume(); };
   const ok = (name, gap) => { const now = performance.now(); if (now - (last[name] || 0) < gap * 1000 || starts > 25) return false; last[name] = now; starts++; return true; };
@@ -42,7 +44,7 @@ export function makeSound() {
     rollG.gain.setTargetAtTime(0.11 * Math.pow(k, 0.8), t, 0.04); rollF.frequency.setTargetAtTime((380 + 900 * k) * G[0], t, 0.05);
     rumbleG.gain.setTargetAtTime(0.26 * Math.pow(k, 1.2), t, 0.06);
     bedF.frequency.setTargetAtTime(G[1] * (0.8 + 0.4 * k), t, 0.08); bedF.Q.setTargetAtTime(G[2], t, 0.08); bedG.gain.setTargetAtTime(G[3] * Math.pow(k, 0.9), t, 0.06);
-    { const wx = WEATHER[run.board.level.weather], wet = wx && wx.rain ? 1 : 0; rainG.gain.setTargetAtTime(wet * 0.1 * (1 - 0.5 * k) * (0.8 + 0.2 * Math.sin(t * 0.7) * Math.sin(t * 1.9)), t, 0.3); /* Mac on 0013: at .3 the hiss buried the roll and the soft knocks. 10 dB down, and it steps back further while the ball rolls */ } /* it comes and goes a little, like rain does */
+    { const wx = WEATHER[run.board.level.weather], A = run.board.water, wet = wx && wx.rain ? (A && A.rainK !== undefined ? Math.min(1, A.rainK * 10) : 1) : 0; /* the hiss comes in with the first drops, a few seconds into the board */ rainG.gain.setTargetAtTime(wet * 0.1 * (1 - 0.5 * k) * (0.8 + 0.2 * Math.sin(t * 0.7) * Math.sin(t * 1.9)), t, 0.3); /* Mac on 0013: at .3 the hiss buried the roll and the soft knocks. 10 dB down, and it steps back further while the ball rolls */ } /* it comes and goes a little, like rain does */
     let rim = false;
     for (const e of events) {
       if (e.kind === 'hit' && e.soft) { if (ok('bag', 0.1)) { const k = Math.min(1, e.speed / 260); tone(95, 0.4 * k, 0.2); tone(142, 0.18 * k, 0.12); click(320, 0.7, 0.3 * k, 0.09); } } // leather on stuffing: a soft low thud, no ring
@@ -51,7 +53,7 @@ export function makeSound() {
       else if (e.kind === 'rim') rim = true;
       else if (e.kind === 'crack') { if (ok('crack', 0.05)) { click(3400, 2.5, 0.5, 0.03); click(5200, 3, 0.3, 0.05, 0.03); tone(1900, 0.08, 0.06, 0, 'triangle'); } } // thin ice ticks and sings when it takes the weight
       else if (e.kind === 'break') { click(1500, 0.8, 0.6, 0.12); click(4200, 2, 0.4, 0.09, 0.02); tone(240, 0.22, 0.18); } // and gives with a crunch
-      else if (e.kind === 'fell') { if (e.hole.end) { tone(165, 0.42, 0.3); click(700, 1.2, 0.34, 0.07); bell(392, 0.2, 1.3, 0.1); bell(587, 0.17, 1.7, 0.36); } // the finish: a deep wooden thunk, then a soft bronze chime of two notes (a fifth)
+      else if (e.kind === 'fell') { if (e.hole.end) { tone(165, 0.42, 0.3); click(700, 1.2, 0.34, 0.07); { const C = [[392, 587], [440, 659], [392, 523], [349, 523], [440, 587], [330, 494], [392, 659], [294, 440]] /* a family of two-note bronze chimes (fifths, fourths, a sixth), all in one calm mode */, last = S._chime; let k = Math.floor(Math.random() * C.length); if (k === last) k = (k + 1 + Math.floor(Math.random() * (C.length - 1))) % C.length; S._chime = k; const [a, b2] = C[k], sw = Math.random() < 0.3, gap = 0.2 + 0.12 * Math.random(); bell(sw ? b2 : a, 0.2, 1.3, 0.1); bell(sw ? a : b2, 0.17, 1.7, 0.1 + gap + 0.06); } } /* robert Dec 30: 'the ding of completion should vary otherwise you hear the same song again every 20 seconds': never the same chime twice running, sometimes falling instead of rising, the second note never quite on the same beat */ // the finish: a deep wooden thunk, then a soft bronze chime of two notes (a fifth)
         else if (ok('drop', 0.3)) { tone(215, 0.32, 0.2); click(850, 1.5, 0.36, 0.07); bell(830, 0.09, 0.45, 0.03); } } // a lost ball: a shorter thunk with a thin bronze ring
     }
     if (rim && !onRim && ok('rim', 0.12)) { click(1400, 2, 0.25, 0.03); tone(520, 0.08, 0.05); } // the ball tipping over a rim

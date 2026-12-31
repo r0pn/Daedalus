@@ -1,7 +1,7 @@
 // Release gate: for every board of runs 1-3 as shipped: level check, geometry checks, author bot finishes with its ground and weather on.
 // usage: node gate.mjs <engineDir> <run> [part k/n]
 const E = process.argv[2], RUN = +process.argv[3], [pk, pn] = (process.argv[4] || '0/1').split('/').map(Number);
-const { GEN } = await import(E + `/levelgen/out/run-${RUN}.js`);
+const { GEN } = await import(E + (RUN === 3 ? '/levelgen/out/run-ground.js' : `/levelgen/out/run-${RUN}.js`)); /* run 3 in the game = the ground set */
 const { checkLevel } = await import(E + '/levels/check.js');
 const { author, squeeze } = await import(E + '/levelgen/flow.mjs'); const ZS = +(process.env.ZS || squeeze()); /* geometry on the shortest screen the engine allows (z squeezed), like the generator's proof */
 const rd = (a, b) => { const dx = Math.max(a[0] - b[1], b[0] - a[1], 0), dz = Math.max(a[2] - b[3], b[2] - a[3], 0); return Math.hypot(dx, dz); };
