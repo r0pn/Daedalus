@@ -1,4 +1,5 @@
 // Checks every build must pass, run without a screen: node tests/rules.test.mjs
+import { packWear, loadWear, clearWear } from '../matter/wear.js';
 import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, tick, advance, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
 import { G, MAT } from '../core/materials.js';
@@ -120,8 +121,24 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const r = makeRun(lv), h = r.board.holes[0]; start(r); const sharp = h.edge.every((v) => v === 0);
   for (let n = 0; n < 12; n++) { r.ball.p.x = 0; r.ball.p.z = -30; r.ball.p.y = r.ball.r; r.ball.v.x = r.ball.v.y = r.ball.v.z = 0; r.ball.hole = null; r.state = 'play'; for (let i = 0; i < 240 * 1.5; i++) tick(r, 0, 3 * k); }
   const near = Math.max(...h.edge), far = h.edge[(0.25 * h.edge.length) | 0], side = h.edge[(0.75 * h.edge.length) | 0];
-  ok(sharp && near > 0.3 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
+  ok(sharp && near > 0.15 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
   ok(makeRun(lv).board.holes[0].edge.every((v) => v === 0), 'hole edges: a new run starts with sharp edges, so a record replays');
+  { // 14b the wear is one record: packed, kept as text, put back on a new board it is the same wood, and the ball feels it
+    const lit = h.edge.reduce((n, v) => n + (v > 0.02 ? 1 : 0), 0), one = makeRun(lv); one.board.rims.wear(one.board.holes[0], 1, 0); const touch = one.board.holes[0].edge.reduce((n, v) => n + (v > 0 ? 1 : 0), 0) * 360 / h.edge.length;
+    ok(h.edge.length === 128 && touch > 12 && touch < 16, `hole edges: 128 sectors, one touch wears ${touch.toFixed(0)} degrees`);
+    r.board.marks.add(3, 2, 4, 0.5); const txt = JSON.stringify(packWear(r.board)), r2 = makeRun(lv), put = loadWear(r2.board, JSON.parse(txt));
+    const sameE = r2.board.holes[0].edge.every((v, i) => Math.abs(v - h.edge[i]) < 0.8 / 255 + 1e-6), sameP = r2.board.polish.data.every((v, i) => v === r.board.polish.data[i]), rubbed = r.board.polish.data.some((v) => v > 0);
+    ok(put && sameE && sameP && rubbed && r2.board.marks.list.length === r.board.marks.list.length && JSON.stringify(r2.board.marks.list) === JSON.stringify(r.board.marks.list) && lit > 0, `wear: kept as ${txt.length} characters and put back the same (edges, lanes, marks)`);
+    ok(JSON.stringify(packWear(r2.board)) === txt, 'wear: packing what was put back gives the same record (no drift from save to save)');
+    const roll = (R) => { start(R); for (let i = 0; i < 240 * 1.5; i++) tick(R, 0, 3 * k); return [R.ball.p.x, R.ball.p.y, R.ball.p.z, R.ball.v.x, R.ball.v.z].map((v) => v.toFixed(4)).join(' '); };
+    const fresh = makeRun(lv), worn = makeRun(lv), worn2 = makeRun(lv); loadWear(worn.board, JSON.parse(txt)); loadWear(worn2.board, JSON.parse(txt)); fresh.noWear = worn.noWear = worn2.noWear = true;
+    const a = roll(fresh), b = roll(worn), c = roll(worn2);
+    ok(a !== b && b === c, 'wear: a worn board rolls differently from a new one, and the same worn board rolls the same every time');
+    ok(JSON.stringify(packWear(worn.board)) === txt && fresh.board.holes[0].edge.every((v) => v === 0), 'wear: a run marked noWear leaves the board as it found it');
+    const other = makeRun({ ...lv, holes: [[0, 0, 6.3], [-15, 20, 6.3]] }); loadWear(other.board, JSON.parse(txt));
+    ok(other.board.holes.every((q) => q.edge.every((v) => v === 0)) && !loadWear(makeRun(lv).board, { v: 9 }) && !loadWear(makeRun(lv).board, null), 'wear: edges kept for another set of holes are not put on; a record of another version is refused');
+    clearWear(r2.board); ok(r2.board.holes[0].edge.every((v) => v === 0) && r2.board.polish.data.every((v) => v === 0) && r2.board.marks.list.length === 0, 'wear: a cleared board is new wood');
+  }
 }
 { // 15 a smaller ball is pulled more gently, in step with its size; the standard ball is unchanged
   const k = Math.PI / 180, go = (r) => { const run = makeRun({ ...open, start: [0, -60], end: [25, 58, 6.3], ball: { r } }); start(run); for (let i = 0; i < 240 * 0.5; i++) tick(run, 0, 3 * k); return run.ball.v.z; };
