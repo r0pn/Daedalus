@@ -34,7 +34,7 @@ export function enter(b, h, out) {
 
 // one fixed step of a ball in a portal. Returns true while the tube moves the ball (the ball's own physics then waits).
 export function stepTube(b, board, dt, out) {
-  const T = b.tube; if (!T) { const S = b.shut; if (S && (S.t -= dt) <= 0 && S.holes.every((h) => Math.hypot(b.p.x - h.x, b.p.z - h.z) > h.r + b.r)) { for (const h of S.holes) h.lid = 0; b.shut = null; out.push({ kind: 'open', hole: S.holes[0] }); } return false; } T.t += dt;
+  const T = b.tube; if (!T) { const S = b.shut; if (S && (S.t -= dt) <= 0 && (S.t <= -REST || S.holes.every((h) => Math.hypot(b.p.x - h.x, b.p.z - h.z) > h.r + b.r))) /* a plug waits for the ball to be clear, but only as long again: a ball left standing on it (in a pen that is all hole) goes down with it */ { for (const h of S.holes) h.lid = 0; b.shut = null; out.push({ kind: 'open', hole: S.holes[0] }); } return false; } T.t += dt;
   if (T.ph === 'sink') { if (T.t < SINK && b.p.y > DARK) return false; T.ph = 'run'; T.t = 0; b.p.y = -190; /* out of sight down the hole it fell in */ b.v.x = b.v.y = b.v.z = 0; return true; }
   const kept = !T.to.bore, lean = kept ? T.to.lean : T.to.bore.lean, ux = Math.cos(T.hd), uz = Math.sin(T.hd), lx = ux * Math.cos(lean), ly = Math.sin(lean), lz = uz * Math.cos(lean);
   const ax = kept ? 0 : lx, ay = kept ? 1 : ly, az = kept ? 0 : lz; /* a pair's holes are drilled straight: the ball comes straight up the sleeve and takes its heading at the mouth; a pipe's bore is slanted the way it throws */
