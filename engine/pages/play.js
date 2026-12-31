@@ -70,7 +70,9 @@ function frame(now) {
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && !(view.cut && view.cut.active) && run.state !== 'lost' && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
     if (stage.thunder) { sound.cut('thunder', stage.thunder); stage.thunder = 0; }
-    view.sync(run); stage.frame(run.up, eye); if (GOV) gov.drawn(now);
+    { const B = run.ball, lead = run.state === 'play' && !(B.tube && B.tube.ph !== 'rise') ? run.acc || 0 : 0, px = B.p.x, py = B.p.y, pz = B.p.z; /* draw the ball where it is NOW, not where the last whole rule step left it. In slow motion (a throw plays at a third, a lip at a fifth) a 60 Hz screen gets 1.3 or 0.8 steps a frame and a 120 Hz phone 0.66 or 0.4: the ball moved one step, two, or none from frame to frame, which the eye reads as stutter although every frame is on time (robert Dec 31: 'backroom game stutters'; the Mac saw no long frame). The rules are untouched: the ball is put back after the picture is taken */
+      if (lead) { B.p.x += B.v.x * lead; B.p.y += B.v.y * lead; B.p.z += B.v.z * lead; }
+      view.sync(run); stage.frame(run.up, eye); B.p.x = px; B.p.y = py; B.p.z = pz; } if (GOV) gov.drawn(now);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
 }

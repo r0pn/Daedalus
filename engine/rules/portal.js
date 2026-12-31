@@ -17,7 +17,7 @@ const SINK = 0.14;   // s the ball is seen dropping down the hole it fell into b
 const DARK = -60;    // mm: how deep it must be by then (the board's dark has it)
 const RUN = 0.10;    // s in the tube for the first...
 const PER_MM = 1 / 1500; // ...and per mm between the two holes (a far hole takes a moment longer)
-export const REST = 1.5; // s a pair is shut after it throws: both holes close like a shutter and are floor (hole.lid, the same switch as a lid of ice). Without it a ball thrown at a near wall rolled or fell straight back in, counted as a fresh run-up, and two facing walls threw it back and forth for ever (Mac check, Dec 31). It opens again once the time is up and the ball is clear of both holes.
+export const REST = 1.5; // s a pair is shut after it throws: both holes are plugged and are floor (hole.lid, the same switch as a lid of ice). Without it a ball thrown at a near wall rolled or fell straight back in, counted as a fresh run-up, and two facing walls threw it back and forth for ever (Mac check, Dec 31). It opens again once the time is up and the ball is clear of both holes.
 
 export function throwSpeed(hole, R, vIn, kick) { // hole: the one that throws; kick: the one the ball fell into
   const a = hole.bore ? hole.bore.lean : hole.lean, base = Math.sqrt((hole.r + R) * G / Math.sin(2 * a)) * 1.05;

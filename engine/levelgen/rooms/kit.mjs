@@ -1,6 +1,6 @@
 // The Backrooms puzzle boards are drawn here in the measures the board is PLAYED in (65 x 104 mm, x right, z down, centre 0)
 // and written out as level data (stored z is in the old 141.3 measure). One ball, one hole size, one wall height, one throw for the whole set.
-export const ZS = 1.6 * 65 / 141.3, R = 4, HR = 4.6, LEAN = 60, KICK = 3.2, WT = 3;
+export const ZS = 1.6 * 65 / 141.3, R = 4, HR = 4.6, LEAN = 60, KICK = 3.8, WT = 3;
 const r2 = (v) => Math.round(v * 100) / 100, sz = (z) => r2(z / ZS);
 // walls: h(z, x0, x1) a wall across, v(x, z0, z1) a wall down, box(x0, x1, z0, z1) a block (a shelf when the ball stands on it)
 export const h = (z, x0 = -32.5, x1 = 32.5, t = WT) => [x0, x1, z - t / 2, z + t / 2];

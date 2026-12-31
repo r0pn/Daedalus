@@ -32,9 +32,12 @@ export function makePortalView(group, board, opt = {}) {
     g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-E.r * 0.5, -E.r * 0.1); g.lineTo(-E.r * 0.1, -E.r * 0.5); g.stroke(); g.beginPath(); g.moveTo(-E.r * 0.3, E.r * 0.25); g.lineTo(E.r * 0.25, -E.r * 0.3); g.stroke();
     g.fillStyle = 'rgba(214,196,150,0.85)'; for (let i = 0; i < 4; i++) { g.save(); g.rotate(Math.PI / 4 + i * Math.PI / 2); g.fillRect(E.r + 0.1, -1.1, 1.6, 2.2); g.restore(); }
     lid = plane(cv, half, E.x, E.z, 0.08); lid.material.roughness = 0.15; }
-  // the shutter: a pair that has just thrown is shut for a moment (rules/portal.js REST): a dark leaf closes each of its holes, flush with the floor
+  // the plug: a pair that has just thrown is shut for a moment (rules/portal.js REST): a turned wooden plug stands in each of its holes, flush with the floor
+  // (robert Dec 31: no camera aperture, 'its too copy' of Portal: the box's own things only). End grain: a darker heart and a few growth rings.
   const shuts = []; for (const h of board.holes) { if (!h.pair) continue; const half = h.r + 0.4, N = 128, k = N / (2 * half), cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.translate(N / 2, N / 2); g.scale(k, k);
-    g.fillStyle = 'rgba(58,54,46,1)'; g.beginPath(); g.arc(0, 0, h.r + 0.15, 0, 6.283); g.fill(); g.strokeStyle = INK[h.portal % INK.length] + '0.9)'; g.lineWidth = 0.35; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + h.portal; g.beginPath(); g.moveTo(Math.cos(a) * h.r, Math.sin(a) * h.r); g.lineTo(Math.cos(a + 1.9) * h.r * 0.25, Math.sin(a + 1.9) * h.r * 0.25); g.stroke(); }
+    const gr = g.createRadialGradient(0.6, -0.4, 0.2, 0, 0, h.r + 0.2); gr.addColorStop(0, 'rgb(150,112,70)'); gr.addColorStop(0.55, 'rgb(176,136,88)'); gr.addColorStop(1, 'rgb(158,120,76)'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, h.r + 0.2, 0, 6.283); g.fill();
+    g.strokeStyle = 'rgba(96,66,36,0.42)'; g.lineWidth = 0.16; for (let i = 1; i <= 5; i++) { g.beginPath(); g.ellipse(0.5 - i * 0.07, -0.3 + i * 0.05, i * h.r / 5.6, i * h.r / 5.9, 0.3 + h.portal, 0, 6.283); g.stroke(); }
+    g.strokeStyle = 'rgba(60,40,22,0.75)'; g.lineWidth = 0.3; g.beginPath(); g.arc(0, 0, h.r + 0.05, 0, 6.283); g.stroke();
     const m = plane(cv, half, h.x, h.z, 0.04); m.visible = false; shuts.push({ h, m }); }
   return {
     sync(run) { for (const s of shuts) s.m.visible = s.h.lid > 0; const b = run.ball, sp = Math.hypot(b.v.x, b.v.z);
