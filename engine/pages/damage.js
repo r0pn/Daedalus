@@ -80,10 +80,13 @@ for (const ev of ['pointerdown', 'pointermove', 'touchstart']) $('panel').addEve
 $('status').onclick = () => tilt.ask(); addEventListener('pointerdown', function once() { removeEventListener('pointerdown', once); tilt.ask(); });
 addEventListener('resize', () => { if (!busy) load(); });
 
+// the sandbox's own hole wear (its sliders write age.lean directly; the game reads matter/rims.js instead)
+function press(h, sector, speed, k = 1) { if (h < 0 || h >= age.NH) return; const i = Math.floor((sector / (2 * Math.PI) * AS % AS + AS) % AS), add = (0.0035 + 0.00004 * speed) * k;
+  for (let d = -2; d <= 2; d++) { const q = h * AS + (i + d + AS) % AS; age.lean[q] += add * [0.2, 0.6, 1, 0.6, 0.2][d + 2] * (1 - age.lean[q]); } age.rev++; }
 let last = performance.now();
 function frame(now) { const dt = (now - last) / 1000; last = now;
   if (run && !busy) { const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read(), ev = advance(run, dt, tx, tz), b = run.ball;
-    for (const e of ev) if (e.kind === 'rim') age.press(run.board.holes.indexOf(e.hole), e.sector, e.speed, live);
+    for (const e of ev) if (e.kind === 'rim') press(run.board.holes.indexOf(e.hole), e.sector, e.speed, live);
     if (run.state === 'play' && b.contact && !b.hole) age.roll(b.p.x, b.p.z); else age.lift();
     if ((run.state === 'won' || run.state === 'lost') && !endT) endT = now; if (endT && now - endT > 700) { endT = 0; again(); }
     draw(); }
