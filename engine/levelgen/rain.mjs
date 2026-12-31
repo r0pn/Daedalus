@@ -18,8 +18,19 @@ export const light3 = (L) => L <= 6 ? 'drizzle' : L <= 16 ? 'rain' : L <= 22 ? '
 export function wetRules(K, start, end, walls, holes, ponds) { const bad = [], toWall = (x, z, w) => Math.hypot(x - Math.max(w[0], Math.min(w[1], x)), z - Math.max(w[2], Math.min(w[3], z)));
   for (const [i, p] of ponds.entries()) { if (p[2] < 2 || p[2] > 30) bad.push(`puddle circle ${i + 1}: radius ${r2(p[2])}`); if (Math.abs(p[0]) > K.X - 1 || Math.abs(p[1]) > K.Z - 1) bad.push(`puddle circle ${i + 1} centre outside the box`);
     for (const w of walls) if (toWall(p[0], p[1], w) < 1) bad.push(`puddle circle ${i + 1} centre on or against a wall`); for (const [j, h] of holes.entries()) if (Math.hypot(p[0] - h[0], p[1] - h[1]) - K.HR < 3) bad.push(`puddle circle ${i + 1} centre within 3 mm of hole ${j + 1}: it drains`);
-    if (Math.hypot(p[0] - start[0], p[1] - start[1]) < p[2] + K.R + 2) bad.push(`puddle circle ${i + 1} under the start`); if (Math.hypot(p[0] - end[0], p[1] - end[1]) < p[2] + K.HR + 4) bad.push(`puddle circle ${i + 1} on the finish`); }
+    if (Math.hypot(p[0] - start[0], p[1] - start[1]) < p[2] + K.R + 2) bad.push(`puddle circle ${i + 1} under the start`); if (Math.hypot(p[0] - end[0], p[1] - end[1]) < p[2] + K.HR + 4) bad.push(`puddle circle ${i + 1} on the finish`);
+    const lip = Math.min(3.2, 0.5 * K.HR); if (Math.abs(p[0]) + p[2] > K.X - 0.4 || Math.abs(p[1]) + p[2] > K.Z - 0.4) bad.push(`puddle circle ${i + 1} is cut by the box`);
+    for (const w of walls) if (toWall(p[0], p[1], w) < p[2] + 0.4) bad.push(`puddle circle ${i + 1} is cut by a wall`); for (const [j, h] of holes.entries()) if (Math.hypot(p[0] - h[0], p[1] - h[1]) < p[2] + K.HR + lip + 1.95) bad.push(`puddle circle ${i + 1} is within 2 mm of hole ${j + 1} or its lip`); }
   return bad; }
+// Every puddle circle whole on the floor (release thread, Dec 31: on the live board 19 a puddle overlapped a hole and another was cut straight by a wall).
+// A circle that would cross the box, a wall, or come within 2 mm of a hole's wear lip is pushed clear; if there is no room it shrinks, and under 2 mm it goes.
+export function fit(K, walls, holes, ponds) { const lip = Math.min(3.2, 0.5 * K.HR), out = [];
+  for (let [x, z, r] of ponds) { const room = () => { let m = Math.min(K.X - Math.abs(x), K.Z - Math.abs(z)) - 0.5; for (const w of walls) m = Math.min(m, Math.hypot(x - Math.max(w[0], Math.min(w[1], x)), z - Math.max(w[2], Math.min(w[3], z))) - 0.5); for (const h of holes) m = Math.min(m, Math.hypot(x - h[0], z - h[1]) - K.HR - lip - 2); return m; };
+    for (let k = 0; k < 12 && room() < r; k++) { x = Math.max(-K.X + r + 0.5, Math.min(K.X - r - 0.5, x)); z = Math.max(-K.Z + r + 0.5, Math.min(K.Z - r - 0.5, z));
+      for (const w of walls) { const px = Math.max(w[0], Math.min(w[1], x)), pz = Math.max(w[2], Math.min(w[3], z)), d = Math.hypot(x - px, z - pz); if (d < r + 0.5) { if (d > 0.01) { x += (x - px) / d * (r + 0.5 - d); z += (z - pz) / d * (r + 0.5 - d); } else z += r + 0.5; } }
+      for (const h of holes) { const d = Math.hypot(x - h[0], z - h[1]), need = r + K.HR + lip + 2; if (d < need && d > 0.01) { x += (x - h[0]) / d * (need - d); z += (z - h[1]) / d * (need - d); } } }
+    r = Math.min(r, room()); if (r >= 2) out.push([x, z, r]); }
+  return out; }
 const { X, Z, HR, side, hx, hz, hzN, cz, fzT, fzB, row, L: Lw, Rw, V, BL, BR, BC, TL, fTL, fTR, fBR, fC, SH } = K, DOOR = 22, A = 9.6; /* A: lane walls that leave the side lanes wide enough for a finish and its ring */
 const door = (z, xc) => [[-X, xc - DOOR / 2, z - K.T / 2, z + K.T / 2], [xc + DOOR / 2, X, z - K.T / 2, z + K.T / 2]];
 // [title, start, end, walls, holes, ponds]
@@ -49,7 +60,7 @@ const B = [
   ['Lightning', TL, [21.6, fzB], [V(-A, -Z, 26), V(A, -26, Z)], [[-hx, hz], [hx, -hzN]], [...pond(-21, -4, 6, 'z'), ...pond(0, 0, 5, 'z'), ...pond(21, -14, 5, 'z')]], /* down, up, down: both turns under water, a hole in every corner the slide can end in */
   ['After the rain', BL, fTR, [Lw(far, row(5)), Rw(far, row(3))], [[hx, under(3)], [-hx, -hzN], [-hx, row(5) - K.T / 2 - K.G - HR - 0.1]], [...pond(4, row(5) + 10, 7, 'x'), ...pond(-2, row(4), 7, 'x'), ...pond(-10, row(1.6), 6, 'x')]], /* the exam: the wet S with a hole in its middle and a pond before the finish */
 ];
-if ((process.argv[1] || '').endsWith('rain.mjs')) B.forEach(([title, start, end, walls, holes, ponds], i) => { const L = i + 1, only = +arg('only', 0); const [pk, pn] = arg('part', '0/1').split('/').map(Number); if (only ? only !== L : i % pn !== pk) return; const bad = [...rules(K, start, end, walls, holes), ...wetRules(K, start, end, walls, holes, ponds)];
+if ((process.argv[1] || '').endsWith('rain.mjs')) B.forEach(([title, start, end, walls, holes, ponds], i) => { const L = i + 1, only = +arg('only', 0); const [pk, pn] = arg('part', '0/1').split('/').map(Number); if (only ? only !== L : i % pn !== pk) return; ponds = fit(K, walls, holes, ponds); const bad = [...rules(K, start, end, walls, holes), ...wetRules(K, start, end, walls, holes, ponds)];
   if (arg('rules', 0)) { console.log(L, title, bad.join('; ') || 'ok'); return; } if (bad.length) throw new Error(`${title}: ${bad.join('; ')}`); const kz = 1 / squeeze(), wx = light3(L);
   const J = prove(K, L, [title, start, end, walls, holes], { id: 'r3-' + String(L).padStart(2, '0'), weather: wx, puddles: ponds.map((p) => [r2(p[0]), r2(p[1] * kz), r2(p[2])]), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 3, n: 30, tries: 5, grips: [1.05, 0.85, 0.65, 0.45, 0.33, 0.25, 0.18] } /* the bot does not know where the water lies: on a wet board it plans the whole ride with less grip until one run is clean */); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }
   J.info.adds = title; J.info.light = wx; save('run-3', L, J); say(L, J); });
