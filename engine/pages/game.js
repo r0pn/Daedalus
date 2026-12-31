@@ -18,7 +18,7 @@ import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
 import { WEATHER } from '../matter/weather.js';
 import { makeGovernor } from '../view/governor.js';
-import { makeSave, MEDALS } from '../shell/save.js';
+import { makeSave, MEDALS } from '../shell/save.js'; import { makeFeedback } from '../shell/feedback.js';
 import { makeScreens } from '../shell/screens.js';
 import { makePilot } from '../shell/pilot.js';
 import { LINES } from '../shell/lines.js';
@@ -70,7 +70,7 @@ const CB = {
     else if (n === 'runs') scr.runs(runCards());
     else if (n === 'levels') scr.levels(rn, runName(rn), RUNS[rn].map((b, i) => ({ open: save.isOpen(RUNS, rn, i), medal: (save.level(b.id) || {}).medal, best: save.best(b.id), here: i === at })));
     else if (n === 'records') this.records(rn, 'Mine');
-    else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.');
+    else if (n === 'settings') scr.settings(set, from || 'title', 'Build ' + document.getElementById('build').firstChild.textContent.trim() + '. Times and medals are kept on this phone.' + (FB() && FB().on ? ' ' + FB().note : ''));
     else if (n === 'pause') scr.pause(`Run ${rn} · ${boardName(rn, at)}`);
     else if (n === 'runend') runEnd(); },
   nextRun() { if (RUNS[rn + 1] && save.isOpen(RUNS, rn + 1, 0)) play(rn + 1, 0); else this.go('title'); }, /* a finished run leads into the next run's title card, not back to the menu (studio item 3) */
@@ -106,7 +106,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepB
 
 function won() { if (!BN.pilot) mine.finish(L().id, run.t, run.ball.p); const B = L(), M = B.medals, was = save.tally(RUNS, rn).total, r = save.finish(B.id, run.t, M), now = save.tally(RUNS, rn).total, ord = [[2, 'bronze', M && M.bronze], [3, 'silver', M && M.silver], [4, 'gold', M && M.gold], [5, 'author', M && M.author]];
   const nm = ord.find((o) => o[0] > r.got && o[2]);
-  scr.result({ label: `Run ${rn} · ${boardName(rn, at)}`, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1][0].toUpperCase() + nm[1].slice(1)} at ${nm[2].toFixed(2)} s` : '', runSum: now, runWas: was }); gain = { run: rn, v: was && now ? was - now : 0 }; } /* once a run is complete every finish shows its sum of bests (robert Dec 30: it vanished after a replay) */
+  scr.result({ label: `Run ${rn} · ${boardName(rn, at)}`, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1][0].toUpperCase() + nm[1].slice(1)} at ${nm[2].toFixed(2)} s` : '', runSum: now, runWas: was, rate: !BN.pilot && FB() && FB().on && !FB().rated(B.id) ? { send: (n, note) => FB().rate(B.id, boardName(rn, at), n, note, run.t) } : null }); gain = { run: rn, v: was && now ? was - now : 0 }; } /* once a run is complete every finish shows its sum of bests (robert Dec 30: it vanished after a replay) */
 
 // ---- the loop
 let last = performance.now(); const GOV = !Q.has('manual') && !Q.has('nogov');
@@ -127,7 +127,7 @@ function step(dt) {
     if (run.state === 'play' && !BN.pilot) mine.note(run.t, run.ball.p);
     if (run.state === 'play') { const sp = Math.hypot(run.ball.v.x, run.ball.v.z); top = Math.max(top, sp); $('clock').innerHTML = run.t.toFixed(2) + (set.clock ? ' <em>· ' + Math.round(sp) + ' mm/s</em>' : ''); }
     if (BN.pilot && (run.state !== 'play' || run.t > 60)) { benchDone(); return; }
-    if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.board.age && !BN.pilot) wear.keep(L().id); if (run.state === 'won') won(); else { save.fell(L().id); if (cutV && !BN.pilot && run.ball.hole) cutV.start(run.ball.hole, run.ball); } keepBall(); }
+    if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.board.age && !BN.pilot) wear.keep(L().id); if (!BN.pilot && FB()) FB().ended(L().id, boardName(rn, at), run.state === 'won', run.t); if (run.state === 'won') won(); else { save.fell(L().id); if (cutV && !BN.pilot && run.ball.hole) cutV.start(run.ball.hole, run.ball); } keepBall(); }
     if (endT && run.state === 'lost' && !(cutV && cutV.active) && performance.now() - endT > 900) { fresh(); start(run); } }
   ghostAt(run.t); view.sync(run); { const e = eyeFor(dt); stage.frame(run.up, cutEye || e); }
 }
@@ -150,6 +150,7 @@ addEventListener('resize', () => { if (!busy && run) { const m = loaded === 'men
 // ---- ?bench: the author bot plays every board of runs 1-3 in the real game page, frame times measured (the release gate's playthrough).
 // ?bench=2,3 picks runs; ?bench&from=r-i starts there. Nothing goes into the save. Ends with a table on screen and BENCH {json} in the console.
 const BN = { list: [], k: 0, rows: [], pilot: null, ms: [] };
+let fb = null; function FB() { if (!fb && !Q.has('bench')) { const b = document.getElementById('build'); fb = makeFeedback(b ? b.firstChild.textContent.trim() : '?', Q.has('nofb')); } return fb; } /* friends' play-test rows (shell/feedback.js): off for ?bench and ?nofb */
 async function benchNext() { if (BN.k >= BN.list.length) return benchEnd(); const [r, i] = BN.list[BN.k], B = RUNS[r][i]; $('chip').textContent = `bench ${BN.k + 1}/${BN.list.length} · ${r} · ${i + 1}`;
   BN.pilot = null; await load(r, i); fresh(); mode = 'play'; swoop = 0; scr.show(null); start(run); for (let q = 0; q < 30; q++) { view.sync(run); } BN.ms = []; BN.t0 = performance.now(); BN.pilot = LINES[B.id] ? makePilot(run, LINES[B.id]) : null; if (!BN.pilot) { BN.rows.push({ id: B.id, r, i: i + 1, out: 'no line' }); BN.k++; benchNext(); } last = performance.now(); }
 function benchDone() { const B = L(), m = BN.ms.slice(3).sort((a, b) => a - b), n = m.length || 1, avg = m.reduce((a, b) => a + b, 0) / n, q = (f) => m[Math.min(m.length - 1, Math.floor(f * m.length))] || 0;

@@ -8,6 +8,13 @@ const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (cls, text, on) => { const b = h('button', cls, text); b.addEventListener('click', (e) => { e.stopPropagation(); on(); }); return b; };
 const t2 = (t) => t ? t.toFixed(2) : '–';
+// 'Rate this level' 1 to 5, then an optional note and Send. Returns the function that sends a picked rating not yet sent.
+const rateRow = (c, R) => { if (!R) return () => {}; let n = 0, sent = false; const w = h('div', 'rate'); w.appendChild(h('small', '', 'Rate this level')); const g = h('div', 'seg'); w.appendChild(g);
+  const nt = h('input', 'rnote'); nt.type = 'text'; nt.maxLength = 300; nt.placeholder = 'A word on it (optional)'; nt.addEventListener('click', (e) => e.stopPropagation()); nt.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') commit(); });
+  const sb = btn('mid', 'Send', () => commit()); const f = h('div', 'rform'); f.appendChild(nt); f.appendChild(sb); f.style.display = 'none'; w.appendChild(f);
+  const commit = () => { if (!n || sent) return; sent = true; R.send(n, nt.value.trim()); w.innerHTML = ''; w.appendChild(h('p', 'sub', `Thanks · ${n} of 5`)); };
+  for (let k = 1; k <= 5; k++) g.appendChild(btn('', String(k), () => { n = k; [...g.children].forEach((b, j) => b.classList.toggle('on', j < k)); f.style.display = ''; }));
+  c.appendChild(w); return commit; };
 export const medalDot = (m) => { const d = h('i', 'md m' + (m || 0)); d.title = MEDALS[m || 0]; return d; };
 
 export function makeScreens(cb) {
@@ -86,8 +93,9 @@ export function makeScreens(cb) {
     if (a.isBest && a.was) c.appendChild(h('p', 'nb', `new best · ${(a.t - a.was).toFixed(2).replace('-', '−')} s`)); else if (a.isBest) c.appendChild(h('p', 'nb', 'first finish')); else c.appendChild(h('p', 'sub', `best ${t2(a.best)} · +${(a.t - a.best).toFixed(2)} s`));
     if (a.nextMedal) c.appendChild(h('p', 'sub', a.nextMedal));
     if (a.runSum) c.appendChild(h('p', 'sub', `run ${t2(a.runSum)} s, sum of your bests` + (a.runWas && a.runWas - a.runSum > 0.0005 ? ` · −${(a.runWas - a.runSum).toFixed(2)} s` : '')));
-    const r = h('div', 'row2'); r.appendChild(bronze(btn('', 'Roll again', () => cb.again()))).classList.add('dim'); r.appendChild(bronze(btn('', a.nextLabel === 'Next' ? 'Next level' : a.nextLabel, () => cb.next()))); c.appendChild(r);
-    if (a.nextLabel !== 'Boards') c.appendChild(btn('link', 'Boards', () => cb.quit('levels'))); e.appendChild(c); show('result'); };
+    const go = rateRow(c, a.rate); /* friends' play-test rating (shell/feedback.js): sent on Send, or on leaving the card */
+    const r = h('div', 'row2'); r.appendChild(bronze(btn('', 'Roll again', () => { go(); cb.again(); }))).classList.add('dim'); r.appendChild(bronze(btn('', a.nextLabel === 'Next' ? 'Next level' : a.nextLabel, () => { go(); cb.next(); }))); c.appendChild(r);
+    if (a.nextLabel !== 'Boards') c.appendChild(btn('link', 'Boards', () => { go(); cb.quit('levels'); })); e.appendChild(c); show('result'); };
 
   // ---- end of run: the run's total and medals; what it opens
   S.runend = (a) => { const e = scr.runend; e.innerHTML = ''; const c = h('div', 'card'); c.appendChild(h('small', '', `Run ${a.rn} · ${a.name}`)); c.appendChild(h('h2', '', 'Run complete'));
