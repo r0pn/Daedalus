@@ -11,6 +11,7 @@
 //            against a wall or the box side. The ball sinks in, is handed back gently and takes no mark from it
 //   portals  optional [{ in: [x, z, r], out: [x, z, r], dir, lean, kick }] Backrooms: the ball falls in one hole and is thrown out of the other,
 //            drilled at lean degrees (20 to 80) above the floor and pointing dir degrees (0 = right, 90 = down the screen); kick 0 to 4 (rules/portal.js)
+//   fall     optional 'abyss': a fall down a hole follows the ball into the dark (Backrooms) instead of the box's own scenes
 //   medals   optional { gold, silver, bronze, author } seconds; author = the bot run that touches nothing
 // Written by the level generator, never typed by hand (all optional):
 //   seed     integer the board was generated from, so it can be rebuilt
@@ -23,7 +24,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -64,6 +65,7 @@ export function checkLevel(L) {
     if (num(L.start, 2) && Math.hypot(L.start[0] - Math.max(b[0], Math.min(b[1], L.start[0])), L.start[1] - Math.max(b[2], Math.min(b[3], L.start[1]))) < ((L.ball && L.ball.r) || 5.6) + 1) bad.push('bag on the start: ' + b); } }
   if (L.portals !== undefined) { if (!Array.isArray(L.portals)) bad.push('portals must be a list'); else for (const P of L.portals) { if (!P || !num(P.in, 3) || !num(P.out, 3)) { bad.push('portal must be { in: [x, z, r], out: [x, z, r], dir, lean, kick }'); continue; }
     if (Object.keys(P).some((k) => !['in', 'out', 'dir', 'lean', 'kick'].includes(k))) bad.push('portal has unknown fields'); if (P.lean !== undefined && !(P.lean >= 20 && P.lean <= 80)) bad.push('portal lean must be 20 to 80 degrees'); if (P.kick !== undefined && !(P.kick >= 0 && P.kick <= 4)) bad.push('portal kick must be 0 to 4'); if (P.dir !== undefined && !Number.isFinite(P.dir)) bad.push('portal dir must be degrees'); } }
+  if (L.fall !== undefined && L.fall !== 'abyss' && L.fall !== 'box') bad.push("fall must be 'abyss' (the default) or 'box' (the shallow box and its tray scenes)");
   if (L.seed !== undefined && !Number.isInteger(L.seed)) bad.push('seed must be an integer');
   if (L.rim !== undefined && !(L.rim >= 6 && L.rim <= 40)) bad.push('rim must be a height from 6 to 40 mm');
   if (L.acts !== undefined && !(Array.isArray(L.acts) && L.acts.every((a) => a && typeof a === 'object' && typeof a.kind === 'string'))) bad.push('acts must be a list of { kind, ... } (each act is checked by engine/act)');

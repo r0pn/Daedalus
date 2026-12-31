@@ -3,7 +3,7 @@
 // The throw grows with how fast the ball came over the hole it fell into: rolling in fast, or dropping into it out of a jump.
 //   out speed = sqrt(base^2 + (kick x in speed)^2)
 // base is the least throw that carries the ball clear of its own hole's mouth, so a ball that dribbles in is still put back on the
-// board and never drops back in for ever. kick is the level's (default 2.6): it is a game rule, not free physics (a plain U-tube
+// board. Falling into a throwing hole is a loss (core/board.js). kick is the level's (default 2.6): it is a game rule, not free physics (a plain U-tube
 // gives back at most the speed that went in, which at the speeds a tilted board reaches lifts a ball 2 to 3 mm; a wall is 12).
 // Pure rules: fixed steps, no clock, no random numbers, so ghosts and replays stay exact.
 import { G } from '../core/materials.js';
