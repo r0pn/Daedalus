@@ -28,7 +28,7 @@ export function makeTracks() {
 const g0 = {}, ga = {}, gb = {}, gc = {}, gd = {};
 function feel(run, x, z, o) {
   mountain(x, z, o); const t = run.T ? run.T.oldAt(x, z) : 0; o.track = t;
-  if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.0015) * Math.min(1, t * 1.4); o.y -= pk; o.snow -= pk; o.sink *= 1 - 0.7 * Math.min(1, t); } // packed: a little lower (1.5 mm: a groove that steers a little; deeper ones held a ball that tilted with all 5 degrees across them, an orbit groove kept it circling), shallower
+  if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.012) * Math.min(1, t * 1.4); o.snow -= pk; } // packed: shallower, so faster on the next try. Not lower: with the engine's 5 degrees a groove of even 1.5 mm across the road held the ball
   return o;
 }
 const E = 0.004;
@@ -99,7 +99,7 @@ export function tick(run) {
     const sp = Math.hypot(v.x, v.y, v.z);
     v.y -= G * dt; v.x -= k * sp * v.x * dt; v.y -= k * sp * v.y * dt; v.z -= k * sp * v.z * dt;
     const al = dark ? 1.8 : 0.6, lx = run.tilt[0] / TILT_MAX, lz = run.tilt[1] / TILT_MAX; v.x += lx * al * dt; v.z += lz * al * dt; // tilt steers the fall: which side of the peak you take is yours
-    if (dark) { const dx = p.x - MT.x, dz = p.z - MT.z, r = Math.hypot(dx, dz), lim = 0.9; if (r > lim) { v.x -= dx / r * 2.5 * dt; v.z -= dz / r * 2.5 * dt; } } // the dark keeps you over the summit
+    if (dark) { const dx = p.x - MT.x, dz = p.z - MT.z, r = Math.hypot(dx, dz), lim = 0.08; if (r > lim) { v.x -= dx / r * 4 * dt; v.z -= dz / r * 4 * dt; v.x *= 1 - 2 * dt; v.z *= 1 - 2 * dt; } } // the dark keeps you over the summit's snow cap
     const ox = p.x, oy = p.y, oz = p.z; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     if (dark && p.y < MT.top + 0.6) run.stage = 'mountain';
     if (run.stage === 'mountain') {
@@ -121,7 +121,7 @@ function land(run, s) {
     run.landed = true; run.landT = run.t; v.x *= 0.12; v.y *= 0.12; v.z *= 0.12;
     run.events.push({ kind: 'catch', impact: -vn, x: run.p.x, z: run.p.z });
     // (the catch crater is drawn, not felt: a felt crater was a cup that held the next try's ball for good)
-  } else { if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } run.events.push({ kind: 'land', air: run.air, impact: -vn }); if (run.air > 0.12) { run.airs++; run.maxAir = Math.max(run.maxAir, run.air); } }
+  } else { if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } if (s.snow > 0.004) { const k = Math.max(0.3, 1 - 25 * s.snow); v.x *= k; v.y *= k; v.z *= k; } /* snow takes the landing: a drop onto a snowy ledge keeps only part of its speed (so a shortcut off a ledge can be caught) */ run.events.push({ kind: 'land', air: run.air, impact: -vn }); if (run.air > 0.12) { run.airs++; run.maxAir = Math.max(run.maxAir, run.air); } }
   run.air = 0;
 }
 

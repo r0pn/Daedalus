@@ -1,7 +1,7 @@
 // Leg 1's picture under the board: the dark, the floating night mountain in blue moonlight. The board itself is drawn by the engine
 // (view/stage.js, boardView.js, its abyss shot); this scene is drawn with the engine stage's own renderer once the abyss shot has ended.
 import * as THREE from 'three';
-import { MT, EDGE, BALL_R, mountain, SNOW, ROCK } from './world.js';
+import { MT, EDGE, BALL_R, mountain, SNOW, ROCK, islandR } from './world.js';
 import { LOOK } from '@engine/view/look.js';
 import { PIC } from '@engine/view/assets.js';
 
@@ -16,13 +16,13 @@ export function makeView(el, renderer) { // renderer: the engine stage's
   const tl = new THREE.TextureLoader();
   let HOLE = { x: 0, z: 0 }; // the hole the ball came down (metres), set by enter()
 
-  // ---- the night mountain: polar mesh round its axis, dense near the top where the ball lands
-  const radii = []; { let r = 0.004; while (r < MT.R) { radii.push(r); r += Math.min(0.05, 0.012 + r * 0.008); } radii.push(MT.R); }
-  const SEG = 960, NR = radii.length, nV = NR * (SEG + 1);
+  // ---- the peak: a polar mesh whose rings follow the island's jagged outline, 3 mm apart (the ledges' walls need it), one skirt ring
+  // hanging down past the rim so the island has a cut edge seen from above
+  const NRI = Math.ceil((MT.R + MT.JAG) / 0.003), SEG = 1024, NR = NRI + 2, nV = NR * (SEG + 1);
   const pos = new Float32Array(nV * 3), colA = new Float32Array(nV * 3), snowA = new Float32Array(nV); const g = {}, C = new THREE.Color();
   for (let i = 0; i < NR; i++) for (let j = 0; j <= SEG; j++) {
-    const a = (j / SEG) * Math.PI * 2, r = radii[i], x = MT.x + Math.sin(a) * r, z = MT.z - Math.cos(a) * r, k = i * (SEG + 1) + j;
-    mountain(Math.min(r, MT.R - 1e-4) === r ? x : MT.x + Math.sin(a) * (MT.R - 1e-4), Math.min(r, MT.R - 1e-4) === r ? z : MT.z - Math.cos(a) * (MT.R - 1e-4), g);
+    const a = (j / SEG) * Math.PI * 2, Ri = islandR(a), u = Math.min(i, NRI) / NRI, RMX = MT.R + MT.JAG, RIN = 0.745, rr = u * RMX, r = (i >= NRI ? Ri : rr < RIN ? rr : RIN + (rr - RIN) / (RMX - RIN) * (Ri - RIN)) - 1e-4, /* rings stay round over the ledges (wiggly rings cut their edges into teeth), and bend to the jagged outline only outside them */ x = MT.x + Math.sin(a) * r, z = MT.z - Math.cos(a) * r, k = i * (SEG + 1) + j;
+    mountain(x, z, g); if (i === NR - 1) g.y -= 0.12; // the skirt
     pos[k * 3] = x; pos[k * 3 + 1] = g.y; pos[k * 3 + 2] = z;
     const sw = sstep(0.004, 0.02, g.cover); snowA[k] = sw;
     const n1 = 0.94 + 0.06 * Math.sin(x * 9.1 + z * 7.3);
@@ -77,9 +77,9 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   vec3 dn = (viewMatrix * vec4(-gr.x, 0.0, -gr.y, 0.0)).xyz; normal = normalize(normal + dn); }`)
       .replace('#include <opaque_fragment>', `
 { // snow shimmer: tiny crystals catch the moon toward the eye; they change as the eye moves, so the slope twinkles
-  vec3 cell = floor(vec3(vW.xz * 700.0, dot(floor(cameraPosition * 40.0), vec3(1.0, 57.0, 113.0)))); vec3 q3 = fract(cell * vec3(0.1031, 0.1030, 0.0973)); q3 += dot(q3, q3.yxz + 33.33); float hsh = fract((q3.x + q3.y) * q3.z);
+  vec3 cell = floor(vec3(vW.xz * 2200.0, dot(floor(cameraPosition * 40.0), vec3(1.0, 57.0, 113.0)))); vec3 q3 = fract(cell * vec3(0.1031, 0.1030, 0.0973)); q3 += dot(q3, q3.yxz + 33.33); float hsh = fract((q3.x + q3.y) * q3.z);
   vec3 vdir = normalize(cameraPosition - vW); vec3 hv = normalize(vdir + uMoon); float facing = pow(max(dot(normal, (viewMatrix * vec4(hv, 0.0)).xyz), 0.0), 6.0);
-  float spark = step(0.9965, hsh) * facing * vSnow * (1.0 - tk) * uSpark;
+  float spark = step(0.9985, hsh) * facing * vSnow * (1.0 - tk) * uSpark;
   outgoingLight += vec3(0.85, 0.92, 1.0) * spark * 2.5;
 }
 #include <opaque_fragment>`);
@@ -107,7 +107,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
 
   // ---- light: the moon (its key casts the mountain's shadows) and a cold fill
   const key = new THREE.DirectionalLight(0xffffff, 3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.004; scene.add(key, key.target);
-  const fill = new THREE.HemisphereLight(0xfff1dd, 0x6a5038, 0.8); scene.add(fill);
+  const fill = new THREE.HemisphereLight(0xb8c8ff, 0x3a4458, 1.3); // night sky fill: the shaded rock stays readable, cold scene.add(fill);
   const MOON = { el: 18, az: 315 }; // low moon: long blue shadows across the spurs
   let lightStage = '', expo = 1;
   function setLight(stage) {
@@ -116,8 +116,8 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
       const e = MOON.el * DEG, a = MOON.az * DEG, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
       key.position.set(MT.x, MT.top, MT.z).addScaledVector(d, 14); key.target.position.set(MT.x, MT.top - MT.H * 0.5, MT.z);
       const low = 1 - sstep(5, 35, MOON.el);
-      key.color.setRGB(0.72, 0.82, 1.0, THREE.SRGBColorSpace); key.intensity = 3.0 - 0.4 * low; const c = key.shadow.camera; c.left = c.bottom = -MT.R - 0.5; c.right = c.top = MT.R + 0.5; c.near = 1; c.far = 40; c.updateProjectionMatrix(); key.shadow.radius = 4 + 4 * low; key.shadow.intensity = 0.9 - 0.25 * low;
-      fill.color.setRGB(0.20, 0.29, 0.52, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.05, 0.06, 0.10, THREE.SRGBColorSpace); fill.intensity = 0.55 + 0.4 * low; expo = 1.0 + 0.3 * low;
+      key.color.setRGB(0.72, 0.82, 1.0, THREE.SRGBColorSpace); key.intensity = 3.0 - 0.4 * low; const c = key.shadow.camera; c.left = c.bottom = -MT.R - 0.5; c.right = c.top = MT.R + 0.5; c.near = 1; c.far = 40; c.updateProjectionMatrix(); key.shadow.radius = 10 + 6 * low; key.shadow.intensity = 0.72 - 0.2 * low; // never hard: wide soft edge, and the shade keeps sky light
+      fill.color.setRGB(0.30, 0.40, 0.70, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.10, 0.12, 0.18, THREE.SRGBColorSpace); fill.intensity = 1.0 + 0.4 * low; expo = 1.0 + 0.3 * low;
       U.uMoon.value.copy(d);
     }
     renderer.shadowMap.needsUpdate = true;
@@ -141,29 +141,19 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   // ---- the eye
   const eye = { pos: new THREE.Vector3(0, -0.006, 0.003), look: new THREE.Vector3(0, -1, 0), mode: 'close', f: new THREE.Vector3(0, 0, -1) }; // f: where the eye faces, flat; the page turns the tilt by it
   const tp = new THREE.Vector3(), tl2 = new THREE.Vector3();
+  // The eye looks straight down, north up, as over the maze (robert Dec 31: 'only from top view'), at a fixed height over the ball, so the
+  // ball keeps the size it has on the board. Falling, the island comes up out of the dark under you and grows; dropping off a ledge the eye
+  // follows a little late, so the ball shrinks for a moment as it falls away (with its shadow, that is the height read from above).
+  const EYE_H = { close: 0.55, far: 1.4 };
   function aim(run, dt, force) {
-    const p = run.p, v = run.v, st = run.stage, ft = run.t - run.fallT;
-    let k = force ? 1 : 1 - Math.exp(-dt * 5);
-    if (st === 'fall' && ft < 1.0) { // where the engine's abyss shot left the eye, just inside the hole's mouth looking down, then down after the ball
-      const e = sstep(0, 1.0, ft); tp.set(mix(HOLE.x, p.x + 0.01, e), mix(-0.006, p.y + 0.22, e), mix(HOLE.z + 0.003, p.z + 0.05, e)); tl2.set(p.x, p.y - 0.02, p.z); k = 1;
-    } else if (st === 'fall') { // then down with it: close above, a little off the vertical so the eye keeps its up
-      const near = sstep(MT.top + 4, MT.top + 0.9, p.y); // the peak comes up out of the dark: pull out and lean to see it
-      tp.set(p.x + 0.01, p.y + 0.22, p.z + 0.05); tl2.set(p.x, p.y - 1, p.z); tl2.lerp(new THREE.Vector3(p.x, p.y - 0.2, p.z), near); k = force ? 1 : 1 - Math.exp(-dt * 6);
-    } else if (st === 'mountain') { // from uphill, looking down the mountain past the ball: the slope, the far edge and the sky in view.
-      // The eye turns only as you go round the mountain (with your bearing from the summit), never with the ball's wobble.
-      const sp = Math.hypot(v.x, v.z), back = 0.46 + 0.12 * Math.min(sp, 3), hgt = 0.29 + 0.08 * Math.min(sp, 3);
-      tp.copy(p).addScaledVector(eye.f, -back); tp.y = p.y + hgt; tl2.copy(p).addScaledVector(eye.f, 0.30); tl2.y = p.y - 0.06;
-      if (eye.mode === 'far') { tp.copy(p).addScaledVector(eye.f, -3.2); tp.y = p.y + 2.2; tl2.copy(p).addScaledVector(eye.f, 1.5); tl2.y = p.y - 0.4; }
-    } else { // off the edge: the eye leans out over the rim and watches the ball fall away into the haze
-      const ex = MT.x + eye.f.x * (MT.R + 0.25), ez = MT.z + eye.f.z * (MT.R + 0.25); tp.set(ex, MT.top - MT.H + 0.5, ez); tl2.set(p.x, p.y, p.z); k = force ? 1 : 1 - Math.exp(-dt * 2.5);
-    }
-    // which way the eye faces: north over the board and in the first part of the fall, then outward from the summit
-    if (st === 'mountain' || (st === 'fall' && p.y < MT.top + 5) || st === 'sky') { const bx = p.x - MT.x, bz = p.z - MT.z, bl = Math.hypot(bx, bz); if (bl > 0.05) { const want = new THREE.Vector3(bx / bl, 0, bz / bl), kk = force ? 1 : 1 - Math.exp(-dt * 1.5 * Math.min(1, bl / 0.4)); eye.f.lerp(want, kk).normalize(); } }
-    else eye.f.set(0, 0, -1);
-    if (st === 'fall' && p.y < MT.top + 4) { const near = sstep(MT.top + 4, MT.top + 0.9, p.y); tp.copy(p).addScaledVector(eye.f, -0.62 * near); tp.x += 0.01; tp.y = p.y + mix(0.22, 0.45, near); }
-    eye.pos.lerp(tp, k); eye.look.lerp(tl2, force ? 1 : 1 - Math.exp(-dt * 9));
-    camera.position.copy(eye.pos); camera.up.set(0, 0, -1); if (st === 'mountain' || st === 'sky' || (st === 'fall' && p.y < MT.top + 4)) camera.up.set(0, 1, 0);
-    camera.lookAt(eye.look); camera.near = 0.01; camera.far = 80; camera.updateProjectionMatrix();
+    const p = run.p, st = run.stage, ft = run.t - run.fallT, h = EYE_H[eye.mode] || EYE_H.close;
+    let kx = force ? 1 : 1 - Math.exp(-dt * 10), ky = force ? 1 : 1 - Math.exp(-dt * (st === 'fall' ? 20 : 4));
+    if (st === 'fall' && ft < 1.0) { const e = sstep(0, 1.0, ft); tp.set(mix(HOLE.x, p.x, e), mix(-0.006, p.y + h, e), mix(HOLE.z, p.z, e)); kx = ky = 1; } // from the hole's mouth, where the engine's abyss shot left the eye
+    else tp.set(p.x, p.y + h, p.z);
+    eye.pos.x += (tp.x - eye.pos.x) * kx; eye.pos.z += (tp.z - eye.pos.z) * kx; eye.pos.y += (tp.y - eye.pos.y) * ky;
+    if (eye.pos.y < p.y + 0.06) eye.pos.y = p.y + 0.06; // never down to the ball
+    eye.f.set(0, 0, -1);
+    camera.position.copy(eye.pos); camera.up.set(0, 0, -1); camera.lookAt(eye.pos.x, eye.pos.y - 1, eye.pos.z); camera.near = 0.01; camera.far = 80; camera.updateProjectionMatrix();
   }
 
   const Qb = new THREE.Quaternion(), ax = new THREE.Vector3(), gg = {};
@@ -175,7 +165,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
     if (specks.material.opacity > 0) { for (let i = 0; i < SP; i++) { let y = spP[i * 3 + 1]; if (y + specks.position.y > p.y + 1.5) y -= 3; spP[i * 3 + 1] = y; } specks.position.set(p.x, Math.floor(p.y / 3) * 3, p.z); specks.geometry.attributes.position.needsUpdate = true; }
     // fog and sky: night haze round the mountain; off the edge, the haze brightens toward day (the clouds come next)
     const day = st === 'sky' ? sstep(0, 1.6, run.t - run.edgeT) : 0;
-    const dark = st === 'fall' ? 1 - sstep(MT.top + 5, MT.top + 1.2, p.y) : 0; // the fall is black until the peak comes up out of it
+    const dark = st === 'fall' ? 1 - sstep(MT.top + 9, MT.top + 4, p.y) : 0; // the fall is black until the peak comes up out of it
     skyU.uDay.value = day; fog.density = night ? mix(mix(0.05, 1.6, dark), 0.6, day) : 0; fog.color.setRGB(mix(0.02, 0.9, day) * (1 - dark), mix(0.045, 0.93, day) * (1 - dark), mix(0.10, 0.97, day) * (1 - dark));
     bg.setRGB(night ? fog.color.r : 0, night ? fog.color.g : 0, night ? fog.color.b : 0);
     ball.position.set(p.x, p.y, p.z);

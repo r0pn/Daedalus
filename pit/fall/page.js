@@ -9,7 +9,7 @@ import { makeStage } from '@engine/view/stage.js';
 import { makeBoardView } from '@engine/view/boardView.js';
 import { makeTilt } from '@engine/input/tilt.js';
 import { makeRun, resetRun, advance, tick, makeTracks, enterFall, STEP } from './roll.js';
-import { GROUND, MT, placeMountain } from './world.js';
+import { GROUND, MT, placeMountain, roadAhead } from './world.js';
 import { HANDOFF } from './handoff.js';
 import { makeView } from './view.js';
 
@@ -36,12 +36,13 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 addEventListener('keydown', (e) => { keys[e.key] = 1; if (e.key === 'r') again(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
 $('tilt').onclick = async () => { await tilt.ask(); $('tilt').textContent = tilt.src === 'phone' ? 'TILT: PHONE' : 'TILT'; };
 
-// bots for checks and the Mac: ?bot=untouched|straight|around|dig. On the board every bot is the engine's own; under it, lean as a share of full tilt.
+// bots for checks and the Mac: ?bot=untouched|straight|road|dig. On the board every bot is the engine's own; under it, lean as a share of full tilt.
 const out = (r) => { const dx = r.p.x - MT.x, dz = r.p.z - MT.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; };
 const BOTS = {
   untouched: () => [[0, 0], false],
   straight: (r) => [out(r), false],
-  around: (r) => { const [ox, oz] = out(r); return [[-oz * 0.9 + ox * 0.2, ox * 0.9 + oz * 0.2], false]; },
+  road: (r) => [roadAhead(r.p.x, r.p.z), r.speed > 0.45], // down every ledge, digging to hold its speed
+  around: (r) => [roadAhead(r.p.x, r.p.z), r.speed > 0.45],
   dig: (r) => [[0, 0], r.speed > 0.6],
 };
 let bot = BOTS[Q.get('bot')] || null; const ebot = makeBot(er.board);
