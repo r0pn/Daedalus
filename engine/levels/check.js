@@ -21,7 +21,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -36,7 +36,7 @@ export function checkLevel(L) {
   if (!num(L.end, 3)) bad.push('end must be [x, z, r]');
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
-  for (const g of L.puddles || []) if (!num(g, 3) || !(g[2] >= 2 && g[2] <= 30)) bad.push('puddle must be [x, z, r]: r 2 to 30 mm');
+  for (const g of L.puddles || []) if (!(num(g, 3) || num(g, 4) || num(g, 5) || num(g, 6)) || !(g[2] >= 2 && g[2] <= 30)) bad.push('puddle must be [x, z, r] or [x, z, r, shape, turn, mirrored]: r 2 to 30 mm');
   { // holes never touch a wall or each other (robert Dec 30: 'holes never ever intersect with walls'). Measured on the board as it is played (the one 1.6 shape), with a margin that shrinks with the ball.
     const zs = 1.6 * 65 / 141.3, m = Math.max(0.4, ((L.ball && L.ball.r) || 5.6) / 11.2), hs = [...(L.holes || []), ...(L.end ? [L.end] : [])].filter((h) => Array.isArray(h) && h.length >= 3); const gw = Math.max(1.5, 0.3 * ((L.ball && L.ball.r) || 5.6)); /* the number agreed with the level generator and the release gate */ /* robert Dec 30: 'the holes needs always to be a bit away from walls': wood you can see between a hole's edge and any wall, dowel or the box side, at least 1 mm and a quarter of the ball's radius */
     hs.forEach(([x, z, r], i) => { const Z = z * zs, tag = i === hs.length - 1 && L.end ? 'the finish hole' : 'hole ' + (i + 1);

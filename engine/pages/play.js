@@ -32,10 +32,10 @@ async function load(i) {
   if (Q.get('bag')) L = { ...L, bags: Q.get('bag').split(';').map((b) => b.split(',').map(Number)) }; if (Q.get('damage')) L = { ...L, damage: Q.get('damage') }; /* for trying: ?bag=x0,x1,z0,z1 pads a wall with an impact bag, ?damage=none|light|full */
   L = fairWeather(L); /* no rain on snow */
   if (Q.get('guide')) L = { ...L, guide: Q.get('guide') }; else if (L.guide === undefined && i < 3) L = { ...L, guide: 'line' }; /* the painted line teaches on the first three boards of a list; every bare board has its numbers. A level may say its own (guide: line | numbers | none); ?guide= tries one */
-  const bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
+  const bad = checkLevel(L); if (bad.length) console.warn('level check: ' + L.id + ': ' + bad.join('; ')); /* this is the engine's own test page: a board the check refuses is still shown (its old boards and trial sets were drawn before the hole gap rule); the game's own gate is what refuses boards for players */
   if (run) wood.set(woodKey, { rub: run.board.polish && run.board.polish.data, marks: run.board.marks.list, rims: run.board.rims.get(), ground: run.board.loose && run.board.loose.get() }); /* the wood remembers where you rolled, try after try, for this session */
   if (view) view.clear();
-  run = makeRun(L, stage.resize(!!(L.cover || L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain)))); woodKey = L.id + '/' + (cover || ''); if (wood.has(woodKey)) { const m = wood.get(woodKey); if (run.board.polish && m.rub) run.board.polish.set(m.rub); run.board.marks.set(m.marks); run.board.rims.set(m.rims); if (run.board.loose && m.ground) run.board.loose.set(m.ground); } life.coat.fill(0); life.frost = 0; life.ice = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
+  run = makeRun(L, stage.resize(!!(L.cover || L.water || (WEATHER[L.weather] && WEATHER[L.weather].rain)))); if (new URLSearchParams(location.search).get('slow') === '0') run.noSlow = true; /* ?slow=0: no slow motion at a hole's lip */ woodKey = L.id + '/' + (cover || ''); if (wood.has(woodKey)) { const m = wood.get(woodKey); if (run.board.polish && m.rub) run.board.polish.set(m.rub); run.board.marks.set(m.marks); run.board.rims.set(m.rims); if (run.board.loose && m.ground) run.board.loose.set(m.ground); } life.coat.fill(0); life.frost = 0; life.ice = 0; life.stamps.length = life.sheds.length = 0; run.life = life; /* one ball for the whole session: every launch starts polished, scratches and dents build up as you play; a new board starts with nothing stuck to it, as in the frozen game */ await stage.setWeather(weather || L.weather, L.sun); view = await makeBoardView(stage.scene, run.board);
   stage.lens.mode = Q.has('cam') ? (Q.get('cam') === '0' ? '' : Q.get('cam')) : 'a'; /* robert Dec 29: 'just stick to A': the closer, more leaning eye with the sliding sheen is the camera for small balls (it does nothing at the big ball's size; ?cam=0 turns it off, ?cam=b is the fisheye trial) */ stage.lens.k = Q.has('camk') ? +Q.get('camk') : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* camera trial for small balls (robert Dec 29: 'the tilt is getting harder to see when all get small'): ?cam=a the eye comes closer and leans more as the ball shrinks, ?cam=b the same with a fisheye lens; nothing at the first ball size, all of it at 1.83 mm; ?camk=0..1 forces the amount */
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   if (view) for (let i = 0; i < 2; i++) { view.sync(run); stage.frame(run.up); } /* the ball's mirror picture is made by the first frame and read from the second: drawn twice here, no black ball is ever shown at a level's start */
@@ -61,12 +61,14 @@ function frame(now) {
   if (run && !busy) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
     let eye = null; const cutV = view.cut;
+    $('clock').style.visibility = cutV && cutV.active ? 'hidden' : 'visible'; /* no race clock over the fall scene */
     if (cutV && cutV.active) { const r = cutV.step(dt); if (r) { eye = r.eye; for (const [n, k] of r.sounds) sound.cut(n, k); } else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } } /* the fall plays in place of the rules; when it ends the board starts again */
     else { const ev = advance(run, dt, tx, tz); sound.frame(run, ev, dt);
       if (run.state === 'lost' && cutV && !cutV.active && !endT) { endT = now; cutV.start(run.ball.hole, run.ball, Q.has('cut') ? +Q.get('cut') : undefined); } }
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && !(view.cut && view.cut.active) && run.state !== 'lost' && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
+    if (stage.thunder) { sound.cut('thunder', stage.thunder); stage.thunder = 0; }
     view.sync(run); stage.frame(run.up, eye); if (GOV) gov.drawn(now);
   }
   if (!Q.has('manual')) requestAnimationFrame(frame);
@@ -76,6 +78,6 @@ await load(at);
 // for tests and the Mac check: step and draw by hand
 // A new try on the same board: the wood keeps its rub, marks and worn hole edges, the ground keeps the last try's ruts by its matter.
 function again() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(), ground = run.board.loose && run.board.loose.get(), wetness = run.board.water && run.board.water.get && run.board.water.get(); reset(run); if (wetness && run.board.water && run.board.water.set) run.board.water.set(wetness); run.board.rims.set(rims); if (ground && run.board.loose) run.board.loose.set(ground); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); }
-window.D = { gov, again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
+window.D = { sound, gov, again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
 if (Q.has('auto')) window.D.start();
 requestAnimationFrame(frame);

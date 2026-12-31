@@ -13,7 +13,13 @@ export function makeSound() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; c = new AC();
     master = c.createGain(); master.gain.value = 0.5 * S.vol;
     const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000; const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 150;
-    master.connect(hp); hp.connect(lp); lp.connect(c.destination);
+    master.connect(hp); hp.connect(lp); lp.connect(c.destination); { const tap = (node) => { const a2 = c.createAnalyser(); a2.fftSize = 1024; node.connect(a2); const b2 = new Float32Array(1024); return () => { a2.getFloatTimeDomainData(b2); let m = 0; for (const v of b2) if (Math.abs(v) > m) m = Math.abs(v); return m; }; }, tM = tap(master), tH = tap(hp); S.stages = () => ({ master: tM(), hp: tH() }); S.diag = async () => { /* for the Mac: where does the sound stop? three plain test sounds straight into the master, each read 0.25 s later */
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = { t0: c.currentTime, base: c.baseLatency, rollGain: rollG.gain.value };
+      { const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.3; o.frequency.value = 440; o.connect(g); g.connect(master); o.start(); await wait(250); out.plainGain = tM(); o.stop(); }
+      { const o = c.createOscillator(), g = c.createGain(), t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.3, t + 0.003); g.gain.exponentialRampToValueAtTime(0.05, t + 1); o.frequency.value = 440; o.connect(g); g.connect(master); o.start(t); await wait(250); out.rampGain = tM(); out.rampValue = g.gain.value; o.stop(); }
+      { const s2 = c.createBufferSource(), g = c.createGain(); s2.buffer = noise; g.gain.value = 0.3; s2.connect(g); g.connect(master); s2.start(); await wait(250); out.noise = tM(); s2.stop(); }
+      { const o = c.createOscillator(), g = c.createGain(), a3 = c.createAnalyser(); g.gain.value = 0.3; o.connect(g); g.connect(a3); o.start(); await wait(250); const b3 = new Float32Array(1024); a3.getFloatTimeDomainData(b3); out.noMaster = Math.max(...b3); o.stop(); }
+      out.t1 = c.currentTime; out.masterGain = master.gain.value; return out; }; const an = c.createAnalyser(); an.fftSize = 1024; lp.connect(an); const buf = new Float32Array(1024); S.probe = () => { an.getFloatTimeDomainData(buf); let pk = 0, bad = 0; for (const v of buf) { if (v !== v) bad++; else if (Math.abs(v) > pk) pk = Math.abs(v); } return { state: c.state, on: S.on, vol: S.vol, master: master.gain.value, peak: pk, nan: bad, rate: c.sampleRate, out: c.destination.channelCount }; }; } /* a meter on the last node before the speaker, for the Mac check (1807 read silence at the output while the notes were started) */
     const n = c.sampleRate * 2; noise = c.createBuffer(1, n, c.sampleRate); const d = noise.getChannelData(0); let b = 0;
     for (let i = 0; i < n; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); d[i] = b * 6 + (Math.random() * 2 - 1) * 0.15; }
     const src = c.createBufferSource(); src.buffer = noise; src.loop = true;
@@ -25,7 +31,7 @@ export function makeSound() {
     src.start(); S.on = true;
   };
   // the fall's own sounds (view/cutView.js names them): the ball rumbling down the chute inside the box, landing in the tray, one knock from inside
-  S.cut = (name, k = 1) => { if (!S.on || !c) return; if (name === 'chute') { click(170, 0.9, 0.3 * k, 0.55); click(110, 0.7, 0.22 * k, 0.7, 0.12); tone(70, 0.12 * k, 0.5, 0.05); } else if (name === 'tray') { tone(150, 0.34 * k, 0.13); click(820, 1.4, 0.22 * k, 0.05); tone(96, 0.16 * k, 0.2, 0.01); } else if (name === 'knock') { tone(120, 0.5 * k + 0.1, 0.09); click(400, 2, 0.12, 0.03); } };
+  S.cut = (name, k = 1) => { if (!S.on || !c) return; if (name === 'chute') { click(170, 0.9, 0.3 * k, 0.55); click(110, 0.7, 0.22 * k, 0.7, 0.12); tone(70, 0.12 * k, 0.5, 0.05); } else if (name === 'tray') { tone(150, 0.34 * k, 0.13); click(820, 1.4, 0.22 * k, 0.05); tone(96, 0.16 * k, 0.2, 0.01); } else if (name === 'thunder') { click(85, 0.5, 0.5 * k, 2.4); click(55, 0.4, 0.45 * k, 3.2, 0.15); click(160, 0.6, 0.22 * k, 0.9, 0.05); tone(48, 0.2 * k, 1.6, 0.1); } /* far thunder: a low roll that takes its time */ else if (name === 'knock') { tone(120, 0.5 * k + 0.1, 0.09); click(400, 2, 0.12, 0.03); } };
   S.setVolume = (v) => { S.vol = Math.max(0, Math.min(1, v)); if (master) master.gain.setTargetAtTime(0.5 * S.vol, c.currentTime, 0.05); };
   S.pause = (p) => { if (c) p ? c.suspend() : c.resume(); };
   const ok = (name, gap) => { const now = performance.now(); if (now - (last[name] || 0) < gap * 1000 || starts > 25) return false; last[name] = now; starts++; return true; };
