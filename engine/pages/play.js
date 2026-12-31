@@ -3,7 +3,7 @@
 import { BOARDS } from '../levels/boards.js';
 import { GEN as SET_A } from '../levelgen/out/set-a.js';
 import { TRIAL } from '../levels/trial.js';
-import { BACKROOMS } from '../levels/backrooms.js';
+import { BACKROOMS } from '../levels/backrooms.js'; import { ROOMS } from '../levels/rooms.js';
 import { GEN as SET_B } from '../levelgen/out/set-b.js'; // boards made by the level generator (its thread owns levelgen/)
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
@@ -17,7 +17,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: BACKROOMS }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: [...ROOMS, ...BACKROOMS] }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';

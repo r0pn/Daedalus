@@ -11,6 +11,8 @@
 //            against a wall or the box side. The ball sinks in, is handed back gently and takes no mark from it
 //   portals  optional [{ in: [x, z, r], out: [x, z, r], dir, lean, kick }] Backrooms: the ball falls in one hole and is thrown out of the other,
 //            drilled at lean degrees (20 to 80) above the floor and pointing dir degrees (0 = right, 90 = down the screen); kick 0 to 4 (rules/portal.js)
+//            Without dir it is a pair: both ways, the ball leaves heading the way it rolled in (turn: 90, -90 or 180 turns that heading)
+//   lid      optional { speed }: a lid over the finish hole that only a ball coming down out of the air breaks
 //   fall     optional 'abyss': a fall down a hole follows the ball into the dark (Backrooms) instead of the box's own scenes
 //   medals   optional { gold, silver, bronze, author } seconds; author = the bot run that touches nothing
 // Written by the level generator, never typed by hand (all optional):
@@ -24,7 +26,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall', 'lid']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -64,7 +66,8 @@ export function checkLevel(L) {
     for (const h of [...(L.holes || []), L.end]) if (num(h, 3) && Math.hypot(h[0] - Math.max(b[0], Math.min(b[1], h[0])), h[1] - Math.max(b[2], Math.min(b[3], h[1]))) < h[2]) bad.push('bag over a hole: ' + b);
     if (num(L.start, 2) && Math.hypot(L.start[0] - Math.max(b[0], Math.min(b[1], L.start[0])), L.start[1] - Math.max(b[2], Math.min(b[3], L.start[1]))) < ((L.ball && L.ball.r) || 5.6) + 1) bad.push('bag on the start: ' + b); } }
   if (L.portals !== undefined) { if (!Array.isArray(L.portals)) bad.push('portals must be a list'); else for (const P of L.portals) { if (!P || !num(P.in, 3) || !num(P.out, 3)) { bad.push('portal must be { in: [x, z, r], out: [x, z, r], dir, lean, kick }'); continue; }
-    if (Object.keys(P).some((k) => !['in', 'out', 'dir', 'lean', 'kick'].includes(k))) bad.push('portal has unknown fields'); if (P.lean !== undefined && !(P.lean >= 20 && P.lean <= 80)) bad.push('portal lean must be 20 to 80 degrees'); if (P.kick !== undefined && !(P.kick >= 0 && P.kick <= 4)) bad.push('portal kick must be 0 to 4'); if (P.dir !== undefined && !Number.isFinite(P.dir)) bad.push('portal dir must be degrees'); } }
+    if (Object.keys(P).some((k) => !['in', 'out', 'dir', 'lean', 'kick', 'turn'].includes(k))) bad.push('portal has unknown fields'); if (P.turn !== undefined && (P.dir !== undefined || ![90, -90, 180].includes(P.turn))) bad.push('portal turn must be 90, -90 or 180, on a pair (no dir)'); if (P.lean !== undefined && !(P.lean >= 20 && P.lean <= 80)) bad.push('portal lean must be 20 to 80 degrees'); if (P.kick !== undefined && !(P.kick >= 0 && P.kick <= 4)) bad.push('portal kick must be 0 to 4'); if (P.dir !== undefined && !Number.isFinite(P.dir)) bad.push('portal dir must be degrees'); } }
+  if (L.lid !== undefined && !(L.lid && Object.keys(L.lid).every((k) => k === 'speed') && (L.lid.speed === undefined || (L.lid.speed >= 100 && L.lid.speed <= 900)))) bad.push('lid must be { speed? }: the landing speed in mm/s that breaks it, 100 to 900');
   if (L.fall !== undefined && L.fall !== 'abyss' && L.fall !== 'box') bad.push("fall must be 'abyss' (the default) or 'box' (the shallow box and its tray scenes)");
   if (L.seed !== undefined && !Number.isInteger(L.seed)) bad.push('seed must be an integer');
   if (L.rim !== undefined && !(L.rim >= 6 && L.rim <= 40)) bad.push('rim must be a height from 6 to 40 mm');

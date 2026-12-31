@@ -6,8 +6,11 @@ import { G, mat } from './materials.js';
 export function makeBall(board) {
   const { r, mat: name } = board.ball, m = mat(name);
   return { r, mat: name, mass: m.density * 4 / 3 * Math.PI * r ** 3,
-    p: { x: board.start.x, y: r, z: board.start.z }, v: { x: 0, y: 0, z: 0 }, q: [0, 0, 0, 1], contact: true, hole: null };
+    p: { x: board.start.x, y: r + startTop(board), z: board.start.z }, v: { x: 0, y: 0, z: 0 }, q: [0, 0, 0, 1], contact: true, hole: null };
 }
+
+// a start drawn on top of a block (a wall wide enough to stand on) begins up there: a shelf
+function startTop(board) { let t = 0; const s = board.start; for (const w of board.walls) if (!w.outer && !w.soft && !w.round && s.x > w.x0 && s.x < w.x1 && s.z > w.z0 && s.z < w.z1) t = Math.max(t, w.h); return t; }
 
 // g: gravity in the box frame (mm/s2). dt: a small fixed step.
 export function stepBall(b, board, g, dt, out) {
@@ -20,10 +23,10 @@ export function stepBall(b, board, g, dt, out) {
 
   // ground, or the rim of a hole. Falling in is plain geometry: no floor under the ball and the rim cannot hold it.
   const top = wallTop(board, p, R, v.y * dt), hole = top === null ? board.holeAt(p.x, p.z) : null; /* a ball in the air can come down on top of a wall and roll along it */
-  if (hole !== b.over) { b.over = hole; if (hole) b.vIn = Math.hypot(v.x, v.y, v.z); } /* how fast the ball was going as it came over a hole: rolling in, or dropping out of the air (rules/portal.js reads it) */
+  if (hole !== b.over) { b.over = hole; if (hole) { b.vIn = Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 2 * G * Math.max(0, p.y - R)); b.hIn = Math.atan2(v.z, v.x); } } /* ... and which way it was heading. Speed is taken as it will be at floor level, so a ball that drops in off a ledge or out of a jump brings its height with it as speed */ /* how fast the ball was going as it came over a hole: rolling in, or dropping out of the air (rules/portal.js reads it) */
   if (!hole) {
     const yF = (top === null ? board.heightAt(p.x, p.z, b) : top) + R;
-    if (p.y < yF) { const hit = -v.y; if (!was && hit > 80) out.push({ kind: 'land', speed: hit, energy: 0.5 * b.mass * v.y * v.y, x: p.x, z: p.z }); p.y = yF; if (v.y < 0) v.y = 0;
+    if (p.y < yF) { const hit = -v.y; if (b.flew) { b.flew = false; v.x *= 5 / 7; v.z *= 5 / 7; } /* thrown out of a tube the ball is not turning: where it first touches down the wood spins it up, which takes 2/7 of its speed along the board (a solid sphere's own share) */ if (!was && hit > 80) out.push({ kind: 'land', speed: hit, energy: 0.5 * b.mass * v.y * v.y, x: p.x, z: p.z }); p.y = yF; if (v.y < 0) v.y = 0;
       if (b.air && hit > 60) { const e = bm.bounce * board.matAt(p.x, p.z).bounce * Math.sqrt(Math.min(1, (hit - 60) / 120)); v.y = e * hit; } /* a ball coming down out of a jump bounces as off a wall; a ball rolling off a lip does not (the old feel) */
       else { b.air = false; b.contact = true; flat = true; } }
   } else {
@@ -76,6 +79,10 @@ export function stepBall(b, board, g, dt, out) {
     const w = board.walls[i]; if (!w.outer && p.y - R >= w.h - 1e-6) continue; /* above an inner wall's top: it passes over (the box side is a wall of any height: nothing jumps out of the box) */ let cx = Math.max(w.x0, Math.min(w.x1, p.x)), cz = Math.max(w.z0, Math.min(w.z1, p.z));
     if (w.round) { const ex = p.x - w.cx, ez = p.z - w.cz, ed = Math.hypot(ex, ez); if (ed >= w.round + R || ed < 1e-6) continue; cx = w.cx + ex / ed * w.round; cz = w.cz + ez / ed * w.round; } /* a dowel: the nearest point of its round side */
     let dx = p.x - cx, dz = p.z - cz; const d = Math.hypot(dx, dz); if (d >= R || d < 1e-6) continue;
+    if (!w.outer && !w.soft && !w.round && p.y > w.h) { /* over the wall's top edge (rolling off the top, or clipping it in flight): the edge is a real corner the ball leans on and turns over, like a hole's rim */
+      const dy = p.y - w.h, D = Math.hypot(d, dy); if (D >= R) continue; const nx = dx / D, ny = dy / D, nz = dz / D; p.x = cx + nx * R; p.y = w.h + ny * R; p.z = cz + nz * R;
+      const vn = v.x * nx + v.y * ny + v.z * nz; if (vn < 0) { const hit = -vn, e = bm.bounce * mat(w.mat).bounce * Math.sqrt(Math.min(1, Math.max(0, (hit - 60) / 120))); v.x -= (1 + e) * vn * nx; v.y -= (1 + e) * vn * ny; v.z -= (1 + e) * vn * nz; if (hit > 60) out.push({ kind: 'hit', wall: i, x: cx, y: w.h, z: cz, nx: dx / d, nz: dz / d, speed: hit, energy: 0.5 * b.mass * hit * hit, slide: Math.hypot(v.x, v.z) }); }
+      b.contact = true; continue; }
     dx /= d; dz /= d;
     if (w.soft) { // an impact bag (robert Dec 29: 'the impact bag avoids the dent'): the ball sinks into the leather and is pushed back by it, no hard stop, so nothing marks it
       const wm = mat(w.mat), vn = v.x * dx + v.z * dz, a = wm.spring * (R - d) - wm.damp * vn; if (a > 0) { v.x += a * dx * dt; v.z += a * dz * dt; } // the stuffing only pushes, it never pulls the ball back in

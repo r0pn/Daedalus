@@ -11,8 +11,10 @@ export function makeBoard(level) {
   const W = BOX.w, H = W * SHAPE, zs = H / BOX.h;
   const hole = ([x, z, r], end) => ({ x, z: z * zs, r, end });
   const holes = (level.holes || []).map((h) => hole(h, false));
-  (level.portals || []).forEach((P, i) => { const a = hole(P.in, false), b = hole(P.out, false), d = (P.dir || 0) * Math.PI / 180, lean = Math.max(20, Math.min(80, P.lean || 55)) * Math.PI / 180;
-    b.bore = { ux: Math.cos(d), uz: Math.sin(d), lean }; a.link = b; a.portal = b.portal = i; a.kick = P.kick === undefined ? 2.6 : P.kick; holes.push(a, b); }); /* portals (Backrooms): a hole that takes the ball and a hole drilled at an angle (dir: the way it points across the board, degrees, 0 = right, 90 = toward the bottom; lean: degrees above the floor) that throws it back out. The throwing hole only throws: a ball that drops into it is lost like in any hole (Mac on 1943: re-throwing from it looped for ever when the tilt led back into it) */
+  (level.portals || []).forEach((P, i) => { const a = hole(P.in, false), b = hole(P.out, false), lean = Math.max(20, Math.min(80, P.lean || 55)) * Math.PI / 180, kick = P.kick === undefined ? 2.6 : P.kick; a.portal = b.portal = i; a.kick = kick;
+    if (P.dir !== undefined) { const d = P.dir * Math.PI / 180; b.bore = { ux: Math.cos(d), uz: Math.sin(d), lean }; a.link = b; } /* a pipe: one way, thrown the way the bore points (dir: degrees, 0 = right, 90 = toward the bottom). Its throwing end only throws: a ball that drops into it is lost like in any hole (Mac on 1943) */
+    else { const t = (P.turn || 0) * Math.PI / 180; a.link = b; b.link = a; b.kick = kick; a.lean = b.lean = lean; a.turn = t; b.turn = -t; a.pair = b.pair = true; } /* a pair: both ways, the heading kept (turned by turn degrees going in -> out, and back by as much the other way) */
+    holes.push(a, b); }); /* portals (Backrooms): lean = degrees above the floor the ball is thrown at */
   holes.push(hole(level.end, true));
   const T = BOX.wallT, wallMat = level.wall || 'birchWall';
   const br = level.ball && level.ball.r || 5.6, innerH = level.tall ? BOX.wallH : Math.max(2.5, (BOX.wallH - 1.5) * Math.min(1, br / 5.6)) + 1.5; /* level field tall: inner walls keep the full 12 mm whatever the ball (robert Dec 30) */ /* inner walls stand as high as suits the ball: a small ball in full-height walls rolls at the bottom of trenches */
@@ -43,6 +45,7 @@ export function makeBoard(level) {
     wetRule: Array.isArray(level.wet) ? [Math.max(.05, +level.wet[0] || .5), Math.max(1, +level.wet[1] || 40)] : null,
     grip(x, z) { const A = this.water; if (!A || this.loose) return 1; const d = A.depth(x, z); return d > 0.15 ? 0.33 + 0.67 * Math.max(0, Math.min(1, (d - 1) / 1.5)) : 1; } /* the studio's one water rule (Dec 30): in standing water the tilt has a third of its bite; the ball then stays wet for 1.5 s (core/ball.js, ball.wet) */, // how much of the tilt's pull reaches the ball here: on a wet film the wood has less hold on it, so it steers and brakes late (not slower: it keeps what speed it has)
     matAt(x, z, ball) { const L = this.loose, A = this.water, at = L && L.matAt(x, z, ball); if (at) return at; const dW = A ? A.depth(x, z) : 0; if (dW > 0.15) { const sm = Math.max(0, Math.min(1, (dW - 1) / 1.5)); wetFloor.roll = floor.roll * 0.6 + 0.003 * sm; wetFloor.drag = 0.9 * sm; } /* robert Dec 28: 'rain = slide'. A film or a puddle on wood carries the ball: it loses almost nothing rolling through; only water deep enough to plough through (over 1 mm) slows it */ const F = dW > 0.15 ? wetFloor : floor, p = this.polish ? this.polish.at(x, z) : 0; return p > 0 ? wornOf(F, p) : F; }, // what is under the ball here
+    lidded: level.lid ? { speed: level.lid.speed || 250 } : null, /* a lid over the finish hole (level field lid): floor to a rolling ball; it breaks when the ball comes down on it out of the air */
     holeAt(x, z) { for (const h of holes) if (!(h.lid > 0) && (x - h.x) ** 2 + (z - h.z) ** 2 < h.r * h.r) return h; return null; }, // a hole still under its lid of ice is floor
   };
 }

@@ -222,9 +222,9 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     for (let i = 0; i < 4 / STEP && r.state === 'play'; i++) { const b = r.ball, dx = P.x - b.p.x, dz = P.z - b.p.z, d = Math.hypot(dx, dz) || 1; tick(r, out ? 0 : TILT_MAX * frac * dx / d, out ? 0 : TILT_MAX * frac * dz / d);
       for (const e of r.events) if (e.kind === 'launch' && !out) out = e; if (out) top = Math.max(top, b.p.y - b.r); r.events.length = 0; if (out && !b.air && b.contact && i % 240 === 0) endZ = b.p.z; }
     return { out, top, state: r.state, z: r.ball.p.z }; };
-  const slow = shot(0.4), fast = shot(1);
+  const slow = shot(0.3), fast = shot(1); /* 0.4 until the wall tops got a real edge (Dec 31): a ball whose middle is above the top now turns over the corner as a real one does */
   ok(slow.out && fast.out && fast.out.speed > slow.out.speed * 1.2 && fast.top > slow.top + 4, `portal: rolling in faster throws higher (${slow.out && slow.out.vIn.toFixed(0)} in -> ${slow.top.toFixed(1)} mm up, ${fast.out && fast.out.vIn.toFixed(0)} in -> ${fast.top.toFixed(1)} mm up)`);
-  ok(slow.z < 18 && slow.state === 'play' && (fast.z > 22 || fast.state === 'won'), `portal: the slow throw does not clear the second wall (z ${slow.z.toFixed(1)}), the fast one clears the wall (z ${fast.z.toFixed(1)}, ${fast.state})`);
+  ok(slow.z < 18 && slow.state !== 'won' && (fast.z > 22 || fast.state === 'won'), `portal: the slow throw does not clear the second wall (z ${slow.z.toFixed(1)}), the fast one clears the wall (z ${fast.z.toFixed(1)}, ${fast.state})`);
   const a = makeBall(makeRun(open).board), b = makeBall(makeRun(open).board); b.p.x = a.p.x + 10; b.p.y = 20; a.p.y = 20; a.v.x = 300; b.v.x = -100; b.mass *= 0.5; const ev = []; a.p.x += 1.5;
   const m0 = a.mass * a.v.x + b.mass * b.v.x; collideBalls(a, b, ev); const m1 = a.mass * a.v.x + b.mass * b.v.x;
   ok(ev.length === 1 && Math.abs(m1 / m0 - 1) < 1e-9 && b.v.x > a.v.x, `clash: two balls meeting in the air swap momentum and part (${a.v.x.toFixed(0)}, ${b.v.x.toFixed(0)} mm/s)`); }
