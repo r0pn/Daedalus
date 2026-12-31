@@ -1,15 +1,15 @@
 // Leg 1 of the pit sequence: the birch maze board at the top, the dark below it, the floating night mountain under the hole.
 // Metres, y up, north = -z. One ground question per stage: the ball reads the board until it drops through the hole, then the mountain.
-export const BALL_R = 0.0056;                 // the maze's own ball (11.2 mm)
-export const HOLE = { x: 0.035, z: -0.06, r: 0.0063 };
-export const BOARD = { w: 0.30, h: 0.42, wall: 0.014, t: 0.012 }; // birch floor at y = 0
-// inner walls (x0, z0, x1, z1): a few maze reminders round the hole, never a puzzle
-export const WALLS = [[-0.15, 0.06, -0.10, 0.07], [0.10, 0.02, 0.15, 0.03], [-0.07, -0.17, -0.06, -0.08], [0.09, -0.15, 0.10, -0.10]];
-export const START = { x: -0.09, z: 0.15 };
-const TILT0 = [0.018, -0.030]; // the board leans a little toward the hole, so an untouched ball still finds it
+import { MAT } from '@engine/core/materials.js';
+export const BALL_R = 0.0056;                 // the maze's own ball (11.2 mm): the engine's level 1 ball, in metres
+// The board leg is the game engine itself (its level 1, ball, tilt, birch and light, read from its branch at build time). This file is only
+// what lies under the board: the dark and the floating mountain, in metres, x right, z toward the bottom of the screen (south), y up.
 
 // The mountain: apex up, under the hole but a little off its axis (so the ball always picks a side), floating in the dark.
 export const MT = { x: 0.30, z: 0.22, top: -12, H: 1.5, R: 9.0, under: 3.2 };
+export const MT_OFF = { x: 0.265, z: 0.28 }; // the summit's place from the hole the ball fell down
+// put the mountain under the hole (metres). Must come before the first mountain() call: the snow drifts are worked out for that place.
+export function placeMountain(hx, hz) { MT.x = hx + MT_OFF.x; MT.z = hz + MT_OFF.z; FILL = null; }
 export const EDGE = MT.R + 0.3; // half size of the track map square, centred on the mountain
 
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -18,25 +18,17 @@ function vn(x, y) { const i = Math.floor(x), j = Math.floor(y), fx = x - i, fy =
   const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v) * 2 - 1; }
 const fbm = (x, y) => vn(x, y) * 0.55 + vn(x * 2.03 + 7, y * 2.03) * 0.28 + vn(x * 4.1, y * 4.1 + 3) * 0.17;
 
-export const SNOW = 0, ROCK = 1, BIRCH = 2;
-export const GROUND = [
-  // mu: rolling drag (share of g) on packed/thin cover; deep: extra drag per metre of loose snow under the ball; dig: the finger
-  { name: "snow", mu: 0.035, deep: 1.2, dig: 0.45 },
-  { name: 'rock', mu: 0.030, deep: 0, dig: 0.03 },
-  { name: 'birch', mu: 0.012, deep: 0, dig: 0.03 },
+export const SNOW = 0, ROCK = 1;
+// The mountain's grounds, as rows of the engine's one material table (core/materials.js: roll and rest as shares of g, drag per second,
+// dragQ ploughing that grows with the square of speed, bounce). They start from the engine's own snow and birch rows; only the numbers
+// that cannot carry over are the pit's: the engine's snow is a 3 mm layer met at 0.3 m/s (dragQ 0.17 per mm would stop a ball at 3 m/s dead),
+// here the ball meets powder up to 8 cm deep at a few metres a second. deepRoll and deepDragQ: extra per metre of loose snow under the ball
+// (counted up to 8 cm); dig: extra roll while the finger is held.
+const ROWS = [
+  { ...MAT.snow, name: 'snow', roll: 0.035, rest: MAT.snow.rest, drag: 0, dragQ: 0.08, deepRoll: 1.2, deepDragQ: 9, dig: 0.45 },
+  { ...MAT.birch, name: 'rock', roll: 0.030, rest: MAT.birch.rest, drag: 0, dragQ: 0.08, deepRoll: 0, deepDragQ: 0, dig: 0.03, bounce: 0.42 },
 ];
-
-// ---- the board: flat birch, walls are height, the hole is open
-export function board(x, z, o) {
-  o.mat = BIRCH; o.snow = 0; o.sink = 0;
-  const hw = BOARD.w / 2, hh = BOARD.h / 2;
-  if (Math.abs(x) > hw - BOARD.wall || Math.abs(z) > hh - BOARD.wall) { o.y = BOARD.wall; return o; }
-  for (const [x0, z0, x1, z1] of WALLS) if (x > x0 && x < x1 && z > z0 && z < z1) { o.y = BOARD.wall; return o; }
-  if (Math.hypot(x - HOLE.x, z - HOLE.z) < HOLE.r) { o.y = -60; o.hole = true; return o; }
-  o.hole = false; o.y = 0; // flat; the board's lean toward the hole is in the gravity (tilt0)
-  return o;
-}
-export const tilt0 = TILT0;
+export const GROUND = ROWS;
 
 // ---- the mountain: a concave cone (steep near the top like a real peak), ridges and gullies running down it, rock outcrops,
 // snow lying deep in the gullies and thin on the ridges. Only shapes of 25 cm and up live here (the mesh carries them); finer grain is drawn.
@@ -72,17 +64,23 @@ function rawMountain(x, z, o) {
 // Drifted snow fills every hollow: walking each line down the mountain from the rim up to the summit, the resting height must climb by
 // at least FILL_S per metre, so from any point the way out (downhill, away from the summit) is never uphill. With full tilt (8 deg) the
 // ball always gets out of the deepest powder (Mac found balls caught for good in cups of 1 cm over 10 cm).
-export const FILL_S = 0.08;
+export const FILL_S = 0.11; // with the engine's 5 degree tilt: 5/7 g (0.11) + 5/7 g sin 5 > the deepest snow's roll (0.131 g)
 const NA = 2048, NR = 901, DR = MT.R / (NR - 1);
 let FILL = null;
 function makeFill() {
-  FILL = new Float32Array(NA * NR); const o = {}, h = new Float32Array(NR);
+  // need: each line's own filled surface (never climbing outward, at least FILL_S down per metre)
+  const NEED = new Float32Array(NA * NR), H = new Float32Array(NA * NR), o = {};
   for (let k = 0; k < NA; k++) {
-    const a = (k / NA) * 2 * Math.PI - Math.PI, sa = Math.sin(a), ca = Math.cos(a);
-    for (let i = 0; i < NR; i++) { const r = Math.min(i * DR, MT.R - 1e-4); rawMountain(MT.x + sa * r, MT.z - ca * r, o); h[i] = o.y - o.sink; }
-    let need = h[NR - 1];
-    for (let i = NR - 1; i >= 0; i--) { if (i < NR - 1) need = Math.max(h[i], need + FILL_S * DR); FILL[k * NR + i] = need - h[i]; }
+    const a = (k / NA) * 2 * Math.PI - Math.PI, sa = Math.sin(a), ca = Math.cos(a), b = k * NR;
+    for (let i = 0; i < NR; i++) { const r = Math.min(i * DR, MT.R - 1e-4); rawMountain(MT.x + sa * r, MT.z - ca * r, o); H[b + i] = o.y - o.sink; }
+    let need = H[b + NR - 1];
+    for (let i = NR - 1; i >= 0; i--) { if (i < NR - 1) need = Math.max(H[b + i], need + FILL_S * DR); NEED[b + i] = need; }
   }
+  // then the highest of the neighbouring lines' surfaces, 3 cm either side: lines drawn apart by the drifts left narrow V channels between them
+  // (a ball sat in one for good). The highest of surfaces that each fall outward still falls outward, as steeply.
+  FILL = new Float32Array(NA * NR);
+  for (let i = 0; i < NR; i++) { const m = Math.min(64, Math.ceil(0.03 / (Math.max(i, 1) * DR * 2 * Math.PI / NA)));
+    for (let k = 0; k < NA; k++) { let f = NEED[k * NR + i]; for (let j = -m; j <= m; j++) { const q = NEED[((k + j + NA) % NA) * NR + i]; if (q > f) f = q; } FILL[k * NR + i] = f - H[k * NR + i]; } }
 }
 function fillAt(dx, dz, r) {
   if (!FILL) makeFill();

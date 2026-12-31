@@ -4,10 +4,11 @@ set -e
 D=$(cd "$(dirname "$0")" && pwd); O=$(cd "$D/.." && pwd); T=/tmp/dbuild
 V=${V:-pit-$(TZ=America/New_York date +%m%d-%H%M)}
 if [ ! -x $T/node_modules/.bin/esbuild ]; then mkdir -p $T && (cd $T && npm init -y >/dev/null && npm i esbuild@0.24 >/dev/null 2>&1); fi
+EC=$(bash "$D/engine.sh"); E=/tmp/pit-engine/engine
 node "$D/check.mjs" > $T/pitfall.log || { cat $T/pitfall.log; echo "pit checks failed: no build"; exit 1; }
-$T/node_modules/.bin/esbuild "$D/page.js" --bundle --format=esm --minify --loader:.jpg=dataurl --alias:three="$O/vendor/three.module.js" --outfile=$T/pitfall.js --log-level=warning
+$T/node_modules/.bin/esbuild "$D/page.js" --bundle --format=esm --minify --loader:.jpg=dataurl --alias:three="$E/vendor/three.module.js" --outfile=$T/pitfall.js --log-level=warning
 mkdir -p "$O/dist"
-python3 -I - "$D/page.html" "$T/pitfall.js" "$O/dist/$V.html" "$V" <<'PY'
+python3 -I - "$D/page.html" "$T/pitfall.js" "$O/dist/$V.html" "$V · engine $EC" <<'PY'
 import sys
 h = open(sys.argv[1]).read(); b = open(sys.argv[2]).read()
 h = h.replace('/*BUILD*/', sys.argv[4]).replace('<script>/*BUNDLE*/</script>', '<script type="module">' + b.replace('</script>', '<\\/script>') + '</script>')

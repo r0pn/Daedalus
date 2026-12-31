@@ -1,41 +1,20 @@
-// Leg 1's picture: the birch board in warm light, the dark under it, the floating night mountain in blue moonlight.
-// One key light that changes while the ball is in the dark (warm sun over the board, the moon over the mountain), so nothing is seen switching.
+// Leg 1's picture under the board: the dark, the floating night mountain in blue moonlight. The board itself is drawn by the engine
+// (view/stage.js, boardView.js, its abyss shot); this scene is drawn with the engine stage's own renderer once the abyss shot has ended.
 import * as THREE from 'three';
-import { BOARD, WALLS, HOLE, MT, EDGE, BALL_R, mountain, SNOW, ROCK } from './world.js';
-import birchCol from '../assets/birch-col.jpg';
-import birchBump from '../assets/birch-bump.jpg';
+import { MT, EDGE, BALL_R, mountain, SNOW, ROCK } from './world.js';
+import { LOOK } from '@engine/view/look.js';
+import { PIC } from '@engine/view/assets.js';
 
 const DEG = Math.PI / 180;
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function makeView(el) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth, el.clientHeight);
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
-  el.appendChild(renderer.domElement);
+export function makeView(el, renderer) { // renderer: the engine stage's
   const scene = new THREE.Scene(); const bg = new THREE.Color(0x000000); scene.background = bg;
   const fog = new THREE.FogExp2(0x0a1426, 0.0); scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(36, el.clientWidth / el.clientHeight, 0.01, 80);
   const tl = new THREE.TextureLoader();
-
-  // ---- the board: birch floor with the hole cut through, low birch walls
-  const col = tl.load(birchCol), bump = tl.load(birchBump); col.colorSpace = THREE.SRGBColorSpace;
-  for (const t of [col, bump]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / BOARD.w, 1 / BOARD.h); t.offset.set(0.5, 0.5); t.anisotropy = 8; }
-  const birch = new THREE.MeshStandardMaterial({ map: col, bumpMap: bump, bumpScale: 0.6, roughness: 0.62 });
-  const boardG = new THREE.Group(); scene.add(boardG);
-  { const sh = new THREE.Shape(); const hw = BOARD.w / 2, hh = BOARD.h / 2; sh.moveTo(-hw, -hh); sh.lineTo(hw, -hh); sh.lineTo(hw, hh); sh.lineTo(-hw, hh); sh.lineTo(-hw, -hh);
-    const hole = new THREE.Path(); hole.absarc(HOLE.x, -HOLE.z, HOLE.r, 0, Math.PI * 2, true); sh.holes.push(hole);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: BOARD.t, bevelEnabled: false, curveSegments: 48 });
-    const m = new THREE.Mesh(g, birch); m.rotation.x = -Math.PI / 2; m.position.y = -BOARD.t; m.receiveShadow = m.castShadow = true; boardG.add(m);
-    // walls: the frame and a few maze reminders; their tops pick up the same grain
-    const wallM = birch.clone(); wallM.color = new THREE.Color(0xf3e2c8);
-    const box = (x0, z0, x1, z1) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, BOARD.wall, z1 - z0), wallM); b.position.set((x0 + x1) / 2, BOARD.wall / 2, (z0 + z1) / 2); b.castShadow = b.receiveShadow = true; boardG.add(b); };
-    const w = BOARD.wall; box(-hw, -hh, hw, -hh + w); box(-hw, hh - w, hw, hh); box(-hw, -hh + w, -hw + w, hh - w); box(hw - w, -hh + w, hw, hh - w);
-    for (const [x0, z0, x1, z1] of WALLS) box(x0, z0, x1, z1);
-    // the hole's throat: dark wood going down
-    const tube = new THREE.Mesh(new THREE.CylinderGeometry(HOLE.r, HOLE.r, BOARD.t, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x3a2716, roughness: 0.9, side: THREE.BackSide })); tube.position.set(HOLE.x, -BOARD.t / 2, HOLE.z); boardG.add(tube); }
+  let HOLE = { x: 0, z: 0 }; // the hole the ball came down (metres), set by enter()
 
   // ---- the night mountain: polar mesh round its axis, dense near the top where the ball lands
   const radii = []; { let r = 0.004; while (r < MT.R) { radii.push(r); r += Math.min(0.05, 0.012 + r * 0.008); } radii.push(MT.R); }
@@ -116,63 +95,57 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 uTop; uniform vec3 uLow; uniform float uDay; varying vec3 vD; void main(){ float y = vD.y; vec3 night = mix(uLow, uTop, smoothstep(-0.2, 0.7, y)); vec3 day = mix(vec3(0.93, 0.95, 0.98), vec3(0.55, 0.72, 0.92), smoothstep(-0.3, 0.8, y)); gl_FragColor = vec4(mix(night, day, uDay), 1.0); }' }));
-  sky.visible = false; scene.add(sky);
+  scene.add(sky);
   const stars = (() => { const n = 1600, p = new Float32Array(n * 3); let s = 7; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < n; i++) { const u = rn() * 2 - 1, a = rn() * Math.PI * 2, r = Math.sqrt(1 - u * u); p[i * 3] = Math.cos(a) * r * 55; p[i * 3 + 1] = u * 55; p[i * 3 + 2] = Math.sin(a) * r * 55; }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(p, 3)); return new THREE.Points(gg, new THREE.PointsMaterial({ color: 0xcfe0ff, size: 1.4, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8, depthWrite: false })); })();
-  stars.visible = false; scene.add(stars);
+  scene.add(stars);
   // falling specks in the dark: what tells you that you are still falling
   const SP = 300, spP = new Float32Array(SP * 3); const specks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xbfc8d8, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   specks.geometry.setAttribute('position', new THREE.BufferAttribute(spP, 3)); specks.frustumCulled = false; scene.add(specks);
   { let s = 3; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < SP; i++) { spP[i * 3] = (rn() - 0.5) * 1.2; spP[i * 3 + 1] = rn() * 3; spP[i * 3 + 2] = (rn() - 0.5) * 1.2; } }
 
-  // ---- light: one key (warm sun over the board, the moon over the mountain), a fill, a lamp at the hole's mouth for the fall
+  // ---- light: the moon (its key casts the mountain's shadows) and a cold fill
   const key = new THREE.DirectionalLight(0xffffff, 3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.004; scene.add(key, key.target);
   const fill = new THREE.HemisphereLight(0xfff1dd, 0x6a5038, 0.8); scene.add(fill);
-  const lamp = new THREE.PointLight(0xffd9a0, 0, 3, 1.2); lamp.position.set(HOLE.x, -0.03, HOLE.z); scene.add(lamp);
   const MOON = { el: 18, az: 315 }; // low moon: long blue shadows across the spurs
-  let lightStage = '';
+  let lightStage = '', expo = 1;
   function setLight(stage) {
     lightStage = stage;
-    if (stage === 'board') { // early warm sun at 33 degrees from the north-west, as the maze
-      const e = 33 * DEG, a = 315 * DEG; key.position.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)).multiplyScalar(2); key.target.position.set(0, 0, 0);
-      key.color.setRGB(1, 0.9, 0.76, THREE.SRGBColorSpace); key.intensity = 3.2; const c = key.shadow.camera; c.left = c.bottom = -0.3; c.right = c.top = 0.3; c.near = 0.5; c.far = 4; c.updateProjectionMatrix(); key.shadow.radius = 3;
-      fill.color.setRGB(1, 0.95, 0.88, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.42, 0.32, 0.22, THREE.SRGBColorSpace); fill.intensity = 0.8; renderer.toneMappingExposure = 1.0;
-    } else { // the moon: cold, from where you put it
+    { // the moon: cold, from where you put it
       const e = MOON.el * DEG, a = MOON.az * DEG, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
       key.position.set(MT.x, MT.top, MT.z).addScaledVector(d, 14); key.target.position.set(MT.x, MT.top - MT.H * 0.5, MT.z);
       const low = 1 - sstep(5, 35, MOON.el);
       key.color.setRGB(0.72, 0.82, 1.0, THREE.SRGBColorSpace); key.intensity = 3.0 - 0.4 * low; const c = key.shadow.camera; c.left = c.bottom = -MT.R - 0.5; c.right = c.top = MT.R + 0.5; c.near = 1; c.far = 40; c.updateProjectionMatrix(); key.shadow.radius = 4 + 4 * low; key.shadow.intensity = 0.9 - 0.25 * low;
-      fill.color.setRGB(0.20, 0.29, 0.52, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.05, 0.06, 0.10, THREE.SRGBColorSpace); fill.intensity = 0.55 + 0.4 * low; renderer.toneMappingExposure = 1.0 + 0.3 * low;
+      fill.color.setRGB(0.20, 0.29, 0.52, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.05, 0.06, 0.10, THREE.SRGBColorSpace); fill.intensity = 0.55 + 0.4 * low; expo = 1.0 + 0.3 * low;
       U.uMoon.value.copy(d);
     }
     renderer.shadowMap.needsUpdate = true;
   }
   function setMoon(el, az) { MOON.el = el; MOON.az = az; if (lightStage === 'night') setLight('night'); }
-  setLight('board');
+  setLight('night');
 
   // ---- the ball: warm cast bronze; it mirrors a warm room on the board and the night sky below
   const pm = new THREE.PMREMGenerator(renderer);
   const envOf = (top, low, gnd) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { t: { value: new THREE.Color(top) }, l: { value: new THREE.Color(low) }, g: { value: new THREE.Color(gnd) } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 t; uniform vec3 l; uniform vec3 g; varying vec3 vP; void main(){ float y = normalize(vP).y; gl_FragColor = vec4(y > 0.0 ? mix(l, t, smoothstep(0.0, 0.8, y)) : g, 1.0); }' }))); return pm.fromScene(s, 0.02).texture; };
-  const envWarm = envOf(0xdfe7f0, 0xf4dcc0, 0x7a5a3c), envNight = envOf(0x0b1630, 0x3b5684, 0xcfdcf0);
-  const ballMat = new THREE.MeshStandardMaterial({ color: 0xc89048, metalness: 1, roughness: 0.27, envMap: envWarm });
+  const envNight = envOf(0x0b1630, 0x3b5684, 0xcfdcf0);
+  // the engine's bronze (view/look.js LOOK.bronze: its colour, roughness and cast-skin bump), mirroring the night instead of the box
+  const LB = LOOK.bronze, bb = tl.load(PIC[LB.bump]); bb.wrapS = bb.wrapT = THREE.RepeatWrapping;
+  const ballMat = new THREE.MeshStandardMaterial({ color: LB.color, metalness: LB.metal, roughness: LB.rough, envMap: envNight, bumpMap: bb, bumpScale: LB.bumpScale });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), ballMat); ball.castShadow = true; ball.receiveShadow = true; scene.add(ball);
-  { const band = new THREE.Mesh(new THREE.TorusGeometry(BALL_R * 0.995, BALL_R * 0.06, 6, 48), new THREE.MeshStandardMaterial({ color: 0x8a5a26, metalness: 1, roughness: 0.5, envMap: envWarm })); ball.add(band); }
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const moonBlob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x040814, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(moonBlob);
   const plumb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x06080f, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); plumb.rotation.x = -Math.PI / 2; scene.add(plumb);
 
   // ---- the eye
-  const eye = { pos: new THREE.Vector3(0, 0.6, 0.05), look: new THREE.Vector3(0, 0, 0), mode: 'close', f: new THREE.Vector3(0, 0, -1) }; // f: where the eye faces, flat; the page turns the tilt by it
+  const eye = { pos: new THREE.Vector3(0, -0.006, 0.003), look: new THREE.Vector3(0, -1, 0), mode: 'close', f: new THREE.Vector3(0, 0, -1) }; // f: where the eye faces, flat; the page turns the tilt by it
   const tp = new THREE.Vector3(), tl2 = new THREE.Vector3();
-  const boardH = () => (BOARD.h + 0.06) / (2 * Math.tan(camera.fov * DEG / 2)); // the board fills the screen height, as the maze
   function aim(run, dt, force) {
-    const p = run.p, v = run.v, st = run.stage, ft = run.t - run.holeT;
+    const p = run.p, v = run.v, st = run.stage, ft = run.t - run.fallT;
     let k = force ? 1 : 1 - Math.exp(-dt * 5);
-    if (st === 'board') { const fitW = (BOARD.w + 0.04) / (2 * Math.tan(camera.fov * DEG / 2) * camera.aspect); tp.set(0, Math.max(boardH(), fitW), 0.04); tl2.set(0, 0, 0); }
-    else if (st === 'fall' && ft < 1.3) { // the maze's fall camera: from over the board to the hole's mouth, looking down after the ball
-      const e = sstep(0, 1.3, ft); tp.set(mix(0, HOLE.x + 0.01, e), mix(boardH(), 0.09, e), mix(0.04, HOLE.z + 0.03, e)); tl2.set(p.x, Math.min(p.y, -0.05), p.z); k = force ? 1 : 1 - Math.exp(-dt * 8);
+    if (st === 'fall' && ft < 1.0) { // where the engine's abyss shot left the eye, just inside the hole's mouth looking down, then down after the ball
+      const e = sstep(0, 1.0, ft); tp.set(mix(HOLE.x, p.x + 0.01, e), mix(-0.006, p.y + 0.22, e), mix(HOLE.z + 0.003, p.z + 0.05, e)); tl2.set(p.x, p.y - 0.02, p.z); k = 1;
     } else if (st === 'fall') { // then down with it: close above, a little off the vertical so the eye keeps its up
       const near = sstep(MT.top + 4, MT.top + 0.9, p.y); // the peak comes up out of the dark: pull out and lean to see it
       tp.set(p.x + 0.01, p.y + 0.22, p.z + 0.05); tl2.set(p.x, p.y - 1, p.z); tl2.lerp(new THREE.Vector3(p.x, p.y - 0.2, p.z), near); k = force ? 1 : 1 - Math.exp(-dt * 6);
@@ -190,18 +163,15 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
     if (st === 'fall' && p.y < MT.top + 4) { const near = sstep(MT.top + 4, MT.top + 0.9, p.y); tp.copy(p).addScaledVector(eye.f, -0.62 * near); tp.x += 0.01; tp.y = p.y + mix(0.22, 0.45, near); }
     eye.pos.lerp(tp, k); eye.look.lerp(tl2, force ? 1 : 1 - Math.exp(-dt * 9));
     camera.position.copy(eye.pos); camera.up.set(0, 0, -1); if (st === 'mountain' || st === 'sky' || (st === 'fall' && p.y < MT.top + 4)) camera.up.set(0, 1, 0);
-    camera.lookAt(eye.look); camera.near = st === 'board' ? 0.05 : 0.01; camera.far = 80; camera.updateProjectionMatrix();
+    camera.lookAt(eye.look); camera.near = 0.01; camera.far = 80; camera.updateProjectionMatrix();
   }
 
   const Qb = new THREE.Quaternion(), ax = new THREE.Vector3(), gg = {};
-  let shown = '';
   function frame(run, dt, force) {
-    const p = run.p, st = run.stage, ft = run.t - run.holeT;
+    const p = run.p, st = run.stage, ft = run.t - run.fallT;
     // what is drawn and how it is lit, per stage; the light changes only deep in the dark
-    const night = st === 'mountain' || st === 'sky' || (st === 'fall' && p.y < -2.5);
-    if ((night ? 'night' : 'board') !== shown) { shown = night ? 'night' : 'board'; setLight(shown); ballMat.envMap = night ? envNight : envWarm; ballMat.needsUpdate = true; sky.visible = stars.visible = night; mtn.visible = night; boardG.visible = !night || p.y > -6; }
-    lamp.intensity = st === 'fall' ? 0.6 * Math.max(0, 1 - ft / 2.2) : 0;
-    specks.material.opacity = st === 'fall' ? 0.55 * sstep(0.4, 1.2, ft) * (1 - sstep(MT.top + 3, MT.top + 1, p.y)) : 0;
+    const night = true;
+    specks.material.opacity = st === 'fall' ? 0.55 * sstep(0.2, 1.0, ft) * (1 - sstep(MT.top + 3, MT.top + 1, p.y)) : 0;
     if (specks.material.opacity > 0) { for (let i = 0; i < SP; i++) { let y = spP[i * 3 + 1]; if (y + specks.position.y > p.y + 1.5) y -= 3; spP[i * 3 + 1] = y; } specks.position.set(p.x, Math.floor(p.y / 3) * 3, p.z); specks.geometry.attributes.position.needsUpdate = true; }
     // fog and sky: night haze round the mountain; off the edge, the haze brightens toward day (the clouds come next)
     const day = st === 'sky' ? sstep(0, 1.6, run.t - run.edgeT) : 0;
@@ -219,11 +189,12 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
     if (st === 'mountain' && run.onGround) stampLine(p.x, p.z, (run.dig ? 1.0 : 0.8) * 2 * BALL_R * (1 + 1.2 * Math.min(1, run.snow / 0.05)), run.dig ? 1 : 0.7); else last = null;
     for (const e of run.events) if (e.kind === 'catch') { last = null; const w2 = BALL_R * 6; M4.makeScale(w2, w2, 1).setPosition(e.x, e.z, 0); stamps.setMatrixAt(0, M4); amt[0] = 1; stamps.count = 1; stamps.instanceMatrix.needsUpdate = true; stamps.geometry.attributes.aAmt.needsUpdate = true; renderer.autoClear = false; renderer.setRenderTarget(trackRT); renderer.render(stampScene, stampCam); renderer.setRenderTarget(null); renderer.autoClear = true; }
     aim(run, dt, force);
-    renderer.render(scene, camera);
+    renderer.toneMappingExposure = expo; renderer.render(scene, camera);
   }
-  function resize() { const w = el.clientWidth, h = el.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  addEventListener('resize', resize);
-  function warm(run) { // compile both looks before play so the light change in the dark costs nothing
-    mtn.visible = sky.visible = stars.visible = true; setLight('night'); renderer.compile(scene, camera); renderer.render(scene, camera); setLight('board'); mtn.visible = sky.visible = stars.visible = false; shown = 'board'; aim(run, 0, true); renderer.render(scene, camera); }
-  return { renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { last = null; }, warm, tris: idx.length / 3 };
+  // the engine stage keeps the canvas full screen; under the board we draw at no more than 2 pixels a point (the mountain is heavy)
+  function enter(hole) { HOLE = hole; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); setLight('night'); eye.pos.set(hole.x, -0.006, hole.z + 0.003); eye.look.set(hole.x, -1, hole.z); eye.f.set(0, 0, -1); }
+  addEventListener('resize', () => { camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); camera.updateProjectionMatrix(); });
+  function warm(run) { // compile the mountain before play so its first frame costs nothing
+    const ex = renderer.toneMappingExposure; renderer.compile(scene, camera); renderer.toneMappingExposure = ex; }
+  return { renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { last = null; }, warm, enter, tris: idx.length / 3 };
 }

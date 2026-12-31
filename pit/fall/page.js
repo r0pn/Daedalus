@@ -1,38 +1,50 @@
-// Leg 1 of the pit sequence: the maze board, the fall through the dark, the night mountain. Tilt steers (the world tilts, as the maze);
-// a held finger digs; the moon is yours to move.
-import { makeRun, resetRun, advance, tick, makeTracks } from './roll.js';
-import { GROUND, HOLE, MT } from './world.js';
+// Leg 1 of the pit sequence. The board is the game engine itself: its level 1, its run, ball, tilt, birch, light and its abyss shot
+// (read from the engine's branch at build time, nothing copied). The finish hole does not end the level: the ball goes down it, and when the
+// abyss shot ends the pit takes the ball over in the dark, falls onto the night mountain and skis off its floating edge.
+import { BOARDS } from '@engine/levels/boards.js';
+import { makeRun as engineRun, reset as engineReset, start as engineStart, advance as engineAdvance, tick as engineTick, TILT_MAX } from '@engine/rules/run.js';
+import { makeLife } from '@engine/rules/life.js';
+import { makeBot } from '@engine/rules/bot.js';
+import { makeStage } from '@engine/view/stage.js';
+import { makeBoardView } from '@engine/view/boardView.js';
+import { makeTilt } from '@engine/input/tilt.js';
+import { makeRun, resetRun, advance, tick, makeTracks, enterFall, STEP } from './roll.js';
+import { GROUND, MT, placeMountain } from './world.js';
+import { HANDOFF } from './handoff.js';
 import { makeView } from './view.js';
 
 const $ = (id) => document.getElementById(id), Q = new URLSearchParams(location.search);
-const T = makeTracks(), run = makeRun(T), view = makeView($('view'));
 const BUILD = $('build').textContent;
+const L = BOARDS[0]; // the engine's level 1: flat birch, the finish hole is the way down
 
-// input: phone angle (linear, full at 28 degrees, 1.5 dead), a held finger digs, keys on the Mac
-const tilt = { x: 0, z: 0, zx: 0, zz: 0, src: 'none', raw: [0, 0] }, keys = {}; let fingers = 0;
-const curve = (d) => { const a = Math.max(0, Math.abs(d) - 1.5); return Math.sign(d) * Math.min(1, a / 26.5); };
-function onOri(e) { if (e.beta == null) return; tilt.src = 'phone'; tilt.raw = [e.gamma, e.beta]; tilt.x = curve(e.gamma - tilt.zx); tilt.z = curve(e.beta - tilt.zz); }
-async function askTilt() { const DOE = window.DeviceOrientationEvent; if (!DOE) { $('status').textContent = 'no tilt here: arrow keys steer'; return; }
-  try { if (typeof DOE.requestPermission === 'function') { const r = await DOE.requestPermission(); if (r !== 'granted') { $('status').textContent = 'iPhone refused tilt (' + r + '). Close Safari fully, reopen, tap Drop in, Allow.'; return; } } } catch (err) { $('status').textContent = 'tilt blocked: ' + (err && err.name); return; }
-  removeEventListener('deviceorientation', onOri); addEventListener('deviceorientation', onOri); }
+// ---- the engine: stage, board, run, tilt
+const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; });
+const er = engineRun(L, stage.resize(false)); er.life = makeLife();
+await stage.setWeather(L.weather, L.sun);
+const bview = await makeBoardView(stage.scene, er.board);
+const hole = er.board.holes.find((h) => h.end), holeM = { x: hole.x / 1000, z: hole.z / 1000 };
+placeMountain(holeM.x, holeM.z);
+for (let i = 0; i < 2; i++) { bview.sync(er); stage.frame(er.up); } // as the engine's page: the ball's mirror is made by the first frame, read from the second
+
+// ---- under the board
+const T = makeTracks(), run = makeRun(T), view = makeView($('view'), stage.renderer);
+let phase = 'board', expoBoard = stage.renderer.toneMappingExposure; // board | abyss | lost | pit
+let fingers = 0; const keys = {};
 const onUI = (e) => e.target.closest && e.target.closest('button,input,#sunp');
 addEventListener('pointerdown', (e) => { if (!onUI(e)) fingers++; }); const up = (e) => { if (!onUI(e)) fingers = Math.max(0, fingers - 1); };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
-addEventListener('touchstart', (e) => { if (e.target && e.target.tagName === 'CANVAS') e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('keydown', (e) => { keys[e.key] = 1; if (e.key === 'r') again(); }); addEventListener('keyup', (e) => { keys[e.key] = 0; });
-function input() { let x = tilt.x, z = tilt.z; if (keys.ArrowLeft) x = -1; if (keys.ArrowRight) x = 1; if (keys.ArrowUp) z = -1; if (keys.ArrowDown) z = 1; return [[x, z], fingers > 0 || !!keys[' ']]; }
-$('tilt').onclick = async () => { await askTilt(); tilt.zx = tilt.raw[0]; tilt.zz = tilt.raw[1]; $('tilt').textContent = tilt.src === 'phone' ? 'LEVEL: AS HELD' : 'TILT'; };
+$('tilt').onclick = async () => { await tilt.ask(); $('tilt').textContent = tilt.src === 'phone' ? 'TILT: PHONE' : 'TILT'; };
 
-// bots for checks and the Mac: ?bot=untouched|straight|around|dig
-const toHole = (r) => { const dx = HOLE.x - r.p.x, dz = HOLE.z - r.p.z, d = Math.hypot(dx, dz) || 1; return [dx / d * 0.6, dz / d * 0.6]; };
+// bots for checks and the Mac: ?bot=untouched|straight|around|dig. On the board every bot is the engine's own; under it, lean as a share of full tilt.
 const out = (r) => { const dx = r.p.x - MT.x, dz = r.p.z - MT.z, d = Math.hypot(dx, dz) || 1; return [dx / d, dz / d]; };
 const BOTS = {
   untouched: () => [[0, 0], false],
-  straight: (r) => r.stage === 'board' ? [toHole(r), false] : [out(r), false],
-  around: (r) => { if (r.stage === 'board') return [toHole(r), false]; const [ox, oz] = out(r); return [[-oz * 0.9 + ox * 0.2, ox * 0.9 + oz * 0.2], false]; },
-  dig: (r) => r.stage === 'board' ? [toHole(r), false] : [[0, 0], r.speed > 0.6],
+  straight: (r) => [out(r), false],
+  around: (r) => { const [ox, oz] = out(r); return [[-oz * 0.9 + ox * 0.2, ox * 0.9 + oz * 0.2], false]; },
+  dig: (r) => [[0, 0], r.speed > 0.6],
 };
-let bot = BOTS[Q.get('bot')] || null;
+let bot = BOTS[Q.get('bot')] || null; const ebot = makeBot(er.board);
 
 // moon panel
 const elI = $('el'), azI = $('az'); const SK = 'pit-moon-v1';
@@ -43,35 +55,55 @@ const save = () => { try { localStorage.setItem(SK, JSON.stringify(view.MOON)); 
 elI.oninput = () => { view.setMoon(+elI.value, view.MOON.az); showMoon(); save(); }; azI.oninput = () => { view.setMoon(view.MOON.el, +azI.value); showMoon(); save(); };
 document.querySelectorAll('#presets button').forEach((b) => { b.onclick = () => { view.setMoon(+b.dataset.el, view.MOON.az); showMoon(); save(); }; });
 $('sunb').onclick = () => { $('sunp').classList.toggle('show'); showMoon(); }; $('cleart').onclick = () => { T.clear(); view.clearTracks(); }; showMoon();
-// eye on the mountain: close (default) or far
 const setEye = (m) => { view.eye.mode = m; $('eyeb').textContent = 'EYE: ' + m.toUpperCase(); };
 setEye(Q.get('eye') === 'far' ? 'far' : 'close'); $('eyeb').onclick = () => setEye(view.eye.mode === 'far' ? 'close' : 'far');
 
-let best = null, started = false;
-function again() { if (run.t > 0) T.keep(); view.resetLast(); resetRun(run); $('card').classList.remove('show'); view.frame(run, 0, true); }
+let best = null, started = false, eye = null;
+function boardAgain() { engineReset(er); ebot.reset(); if (started) engineStart(er); }
+function again() { if (run.stage !== 'wait') T.keep(); view.resetLast(); resetRun(run); $('card').classList.remove('show'); boardAgain(); phase = 'board'; eye = null; stage.resize(false); stage.renderer.toneMappingExposure = expoBoard; }
 $('retry').onclick = again; $('again').onclick = again;
-$('go').onclick = async () => { await askTilt(); started = true; $('start').style.display = 'none'; again(); };
-if (bot || Q.has('auto')) { $('start').style.display = 'none'; started = true; }
+$('go').onclick = async () => { await tilt.ask(); started = true; $('start').style.display = 'none'; again(); };
+if (bot || Q.has('auto')) { $('start').style.display = 'none'; started = true; engineStart(er); }
+
+// one step of everything that moves (no drawing): the board leg is the engine's, the abyss shot is the engine's, then the pit
+function update(dt) {
+  if (!started) return;
+  if (phase === 'board') {
+    const [tx, tz] = bot ? ebot.tilt(er.ball) : tilt.read();
+    engineAdvance(er, dt, tx, tz);
+    if (er.state === 'won') { phase = 'abyss'; bview.cut.start(hole, er.ball, 3); } // the finish hole: down into the dark with the engine's abyss shot
+    else if (er.state === 'lost') { phase = 'lost'; bview.cut.start(er.ball.hole, er.ball); } // any other hole: the engine's fall, then the board again
+    eye = null;
+  } else if (phase === 'abyss' || phase === 'lost') {
+    const r = bview.cut.step(dt); eye = r ? r.eye : null;
+    if (!r) { if (phase === 'lost') { boardAgain(); phase = 'board'; } else { // the shot is over: the pit takes the ball where it leaves it
+      phase = 'pit'; view.enter(holeM); enterFall(run, { x: holeM.x, y: HANDOFF.y, z: holeM.z }, { x: 0, y: HANDOFF.vy, z: 0 }, er.t); } }
+  } else if (phase === 'pit') {
+    let lean, dig;
+    if (bot) { [lean, dig] = bot(run); lean = [lean[0] * TILT_MAX, lean[1] * TILT_MAX]; }
+    else { const t = tilt.read(), f = view.eye.f; lean = [t[0] * -f.z + t[1] * -f.x, t[0] * f.x + t[1] * -f.z]; dig = fingers > 0 || !!keys[' ']; } // screen tilt to world: right = (-f.z, f.x), toward you = -f
+    run.want = lean; run.dig = dig;
+    const evs = advance(run, dt);
+    for (const e of evs) if (e.kind === 'finish') { const mt = run.mtT; if (best == null || mt < best) best = mt; $('ctime').textContent = run.t.toFixed(2); $('cinfo').textContent = 'board ' + run.fallT.toFixed(2) + ' s \u00b7 mountain ' + mt.toFixed(2) + ' s \u00b7 best ' + best.toFixed(2) + ' s' + (run.airs ? ' \u00b7 ' + run.airs + ' jump' + (run.airs > 1 ? 's' : '') : '') + ' \u00b7 dug ' + run.digT.toFixed(1) + ' s'; $('card').classList.add('show'); }
+  }
+}
+function hud() {
+  const inPit = phase === 'pit';
+  $('time').textContent = (inPit ? run.t : er.t).toFixed(2);
+  $('ground').textContent = !inPit ? (phase === 'board' ? 'birch' : 'falling') : run.stage === 'fall' ? 'falling' : run.stage === 'sky' ? 'open air' : run.onGround ? (GROUND[run.mat].name === 'snow' ? (run.snow > 0.05 ? 'deep snow' : 'snow') : 'rock') : 'air';
+  $('dig').classList.toggle('on', inPit && run.dig); $('dig').textContent = !inPit ? (phase === 'board' ? 'ROLL INTO THE FINISH HOLE' : '') : run.dig ? (GROUND[run.mat].dig > 0.1 ? 'DIGGING' : 'NOTHING TO DIG IN') : run.stage === 'fall' ? 'TILT TO CHOOSE YOUR SIDE' : 'HOLD TO DIG';
+}
+function draw(dt) { if (phase === 'pit') view.frame(run, dt); else { bview.sync(er); stage.frame(er.up, eye); } }
 
 let lastT = performance.now(), frames = 0, slow = 0; const ft = [];
+view.warm(run); stage.renderer.toneMappingExposure = expoBoard;
 function loop(now) {
   const dt = Math.max(0, Math.min(0.05, (now - lastT) / 1000)); lastT = now; ft.push(dt * 1000); if (ft.length > 600) ft.shift();
-  if (started) {
-    let [lean, dig] = bot ? bot(run) : input();
-    if (!bot) { const f = view.eye.f; lean = [lean[0] * -f.z + lean[1] * -f.x, lean[0] * f.x + lean[1] * -f.z]; } // screen tilt to world: right = (-f.z, f.x), toward you = -f
-    run.lean = lean; run.dig = dig;
-    const evs = advance(run, dt);
-    for (const e of evs) if (e.kind === 'finish') { const mt = run.mtT; if (best == null || mt < best) best = mt; $('ctime').textContent = run.t.toFixed(2); $('cinfo').textContent = 'mountain ' + mt.toFixed(2) + ' s \u00b7 best ' + best.toFixed(2) + ' s' + (run.airs ? ' \u00b7 ' + run.airs + ' jump' + (run.airs > 1 ? 's' : '') : '') + ' \u00b7 dug ' + run.digT.toFixed(1) + ' s'; $('card').classList.add('show'); }
-    $('time').textContent = run.t.toFixed(2);
-    $('ground').textContent = run.stage === 'fall' ? 'falling' : run.stage === 'sky' ? 'open air' : run.onGround ? (run.stage === 'mountain' ? (GROUND[run.mat].name === 'snow' ? (run.snow > 0.05 ? 'deep snow' : 'snow') : 'rock') : 'birch') : 'air';
-    $('dig').classList.toggle('on', run.dig); $('dig').textContent = run.dig ? (GROUND[run.mat].dig > 0.1 ? 'DIGGING' : 'NOTHING TO DIG IN') : run.stage === 'fall' ? 'TILT TO CHOOSE YOUR SIDE' : 'HOLD TO DIG';
-  }
-  view.frame(run, dt); frames++; if (dt > 1 / 45) slow++;
-  requestAnimationFrame(loop);
+  update(dt); hud(); draw(dt); frames++; if (dt > 1 / 45) slow++;
+  if (!Q.has('manual')) requestAnimationFrame(loop);
 }
-view.warm(run); requestAnimationFrame(loop);
+if (!Q.has('manual')) requestAnimationFrame(loop); // ?manual: tests step and draw by hand
 
-window.P = { run, view, T, BOTS, BUILD, again, setBot: (n) => { bot = BOTS[n] || null; }, setMoon: (e, a) => { view.setMoon(e, a); showMoon(); }, setEye,
-  stats: () => { const s = ft.slice().sort((a, b) => a - b); return { frames, slow, p50: s[s.length >> 1], p95: s[Math.floor(s.length * 0.95)], max: s[s.length - 1], tris: view.tris }; },
-  steps: (n) => { for (let i = 0; i < n; i++) { if (bot) { const [l, d] = bot(run); run.lean = l; run.dig = d; } run.events.length = 0; tick(run); if (run.events.length) view.frame(run, 0); } },
-  draw: (dt = 1 / 60) => view.frame(run, dt) };
+window.P = { run, er, view, stage, T, BOTS, BUILD, again, get phase() { return phase; }, setBot: (n) => { bot = BOTS[n] || null; }, setMoon: (e, a) => { view.setMoon(e, a); showMoon(); }, setEye,
+  stats: () => { const s = ft.slice().sort((a, b) => a - b); return { phase, frames, slow, p50: s[s.length >> 1], p95: s[Math.floor(s.length * 0.95)], max: s[s.length - 1], tris: view.tris }; },
+  steps: (n) => { for (let i = 0; i < n; i++) update(STEP); hud(); }, draw: (dt = 1 / 60) => draw(dt) };
