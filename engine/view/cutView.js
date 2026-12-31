@@ -41,7 +41,7 @@ export function makeCutView(scene, board, wood) {
     start(hole, ball, shot) { last = now(); falls++; const h = hole || board.holes[0];
       c = { t: 0, ph: 'A', h, y: EX.y, z: EX.z - 2, vz: 0, vy: 0, out: false, fy: ball.p.y, /* from where it is: no jump back up to the rim */ fvy: -25, kn: false, dur: 5, ball };
       c.shot = shot !== undefined ? shot : board.abyss ? 3 : falls > 1 ? 0 : Math.floor(dice() * 3);
-      if (c.shot === 3) { lamp.position.set(h.x, -board.floorT, h.z); lamp.intensity = 40; c.ph = 'D'; c.dur = 2.1; c.fvy = -30; /* slow at first, so the ball is seen going */ c.say = ['chute', 0.35]; cam(h.x + 3, 46, h.z + 9, h.x, -14, h.z); grp.visible = false; return c.dur; } /* level field fall: 'abyss' (Backrooms, robert Dec 30: 'let the ball fall in an abyss and get swallowed by darkness') */
+      if (c.shot === 3) { c.lk = Math.min(1, Math.pow(h.r / 6.3, 2)); /* the same light on the wood whatever the hole's width (robert Dec 31, run 2: 'holes thickness look burned': at a 2 mm hole the lamp stood ten times closer to the plywood and burned it white) */ lamp.position.set(h.x, -board.floorT - h.r, h.z); lamp.intensity = 40 * c.lk; c.ph = 'D'; c.dur = 2.1; c.fvy = -30; /* slow at first, so the ball is seen going */ c.say = ['chute', 0.35]; c.s = Math.max(0.25, Math.min(1.6, h.r / 6.3)); cam(h.x + 3 * c.s, 46 * c.s, h.z + 9 * c.s, h.x, -14 * c.s, h.z); grp.visible = false; return c.dur; } /* level field fall: 'abyss' (Backrooms, robert Dec 30: 'let the ball fall in an abyss and get swallowed by darkness') */
       cam(h.x + 3, 46, h.z + 9, h.x, -14, h.z); from.set(eye.pos[0], eye.pos[1], eye.pos[2]);
       if (c.shot === 0) c.dur = falls > 1 && shot === undefined ? 1.0 : 2.3;
       else { c.ph = 'B'; c.tb = 0; c.say = ['chute', 0.5]; if (c.shot === 1) { cam(EX.x + 70, EX.y + 70, EX.z + 260, EX.x - 22, EX.y + 10, EX.z); c.dur = 4; } else { c.ph = 'C'; c.tc = 0; cam(EX.x + 30, EX.y + 22, EX.z + 120, EX.x, EX.y - 1, EX.z + 10); c.dur = 3.4; } from.set(eye.pos[0], eye.pos[1], eye.pos[2]); }
@@ -50,9 +50,9 @@ export function makeCutView(scene, board, wood) {
     step(dt) { last = now(); if (!c) return null; dt = Math.min(dt, 0.05); c.t += dt; const b = c.ball, snd = []; if (c.say) { snd.push(c.say); c.say = null; }
       if (c.ph === 'D') { const h = c.h, D = 1250; /* shot 3, the abyss: the eye follows the ball down into the hole, looking straight down; the ball falls on and on and the dark takes it */
         c.fvy -= G * 0.06 * dt; c.fy = Math.max(-D, c.fy + c.fvy * dt); const f = Math.pow(0.01, dt); b.p.x = h.x + (b.p.x - h.x) * f; b.p.y = c.fy; b.p.z = h.z + (b.p.z - h.z) * f; b.v.x = b.v.y = b.v.z = 0;
-        const k = Math.min(1, c.t / 1.3), e = k * k * (3 - 2 * k), ey = 46 - 52 * e; /* from above the board to a little inside the hole's mouth */
-        cam(h.x + 3 * (1 - e), ey, h.z + 9 - 6 * e, h.x, Math.min(ey - 30, c.fy - 20), h.z); /* never quite straight down: the eye keeps its up */
-        lamp.intensity = 40 * Math.max(0, 1 - c.t / c.dur);
+        const k = Math.min(1, c.t / 1.3), e = k * k * (3 - 2 * k), S = c.s, ey = (46 - 52 * e) * S; /* from above the board to a little inside the hole's mouth. Every length of the path is in hole sizes (robert Dec 31 on run 2: 'the camera of loosing goes through the floors, fix that for all levels': the path was drawn for a 6.3 mm hole, and at a 2 mm hole the eye came down 3 mm beside the centre, through the plywood) */
+        cam(h.x + 3 * S * (1 - e), ey, h.z + (9 - 8.1 * e) * S /* ends 0.9 of 6.3 off the centre: well inside the mouth */, h.x, Math.min(ey - 30 * S, c.fy - 20 * S), h.z); /* never quite straight down: the eye keeps its up */
+        lamp.intensity = 40 * c.lk * Math.max(0, 1 - c.t / c.dur);
         if (c.t > c.dur) { O.stop(); return null; } return { eye, sounds: snd }; }
       if (c.ph === 'A') { const h = c.h; c.fvy -= G * 0.012 * dt; /* slowed: a long last look */ c.fy = Math.max(-40, c.fy + c.fvy * dt); const f = Math.pow(0.02, dt); b.p.x = h.x + (b.p.x - h.x) * f; b.p.y = c.fy; b.p.z = h.z + (b.p.z - h.z) * f; b.v.x = b.v.y = b.v.z = 0;
         const k = Math.min(1, c.t / 1.1); cam(h.x + 3, 46 - 14 * k * k, h.z + 9 - 3 * k, h.x, -14 - 6 * k, h.z);

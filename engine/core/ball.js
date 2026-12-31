@@ -19,7 +19,7 @@ export function stepBall(b, board, g, dt, out) {
   b.contact = false; let flat = false;
 
   // ground, or the rim of a hole. Falling in is plain geometry: no floor under the ball and the rim cannot hold it.
-  const top = wallTop(board, p, R, v.y * dt), hole = top === null ? board.holeAt(p.x, p.z) : null; /* a ball in the air can come down on top of a wall and roll along it */
+  const top = wallTop(board, p, R, v.y * dt), hole = b.hole && board.abyss && !b.hole.link && p.y < -board.floorT ? b.hole /* fallen and under the floor: it stays the ball of that hole wherever it flies in the pit (the floor above it is not a floor to land on) */ : top === null ? board.holeAt(p.x, p.z) : null; /* a ball in the air can come down on top of a wall and roll along it */
   if (hole !== b.over) { b.over = hole; if (hole) b.vIn = Math.hypot(v.x, v.y, v.z); } /* how fast the ball was going as it came over a hole: rolling in, or dropping out of the air (rules/portal.js reads it) */
   if (!hole) {
     const yF = (top === null ? board.heightAt(p.x, p.z, b) : top) + R;
@@ -39,9 +39,12 @@ export function stepBall(b, board, g, dt, out) {
         v.x -= (1 + e) * vn * nx; v.y -= (1 + e) * vn * ny; v.z -= (1 + e) * vn * nz; knock = hit; }
       b.contact = true; out.push({ kind: 'rim', hole, speed: knock, energy: 0.5 * b.mass * knock * knock, x: rx, z: rz, sector: Math.atan2(uz, ux) }); }
     const lim = hole.r - R;
-    if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { const e = b.hole && board.abyss ? 1.5 : 1; /* once it has fallen it bounces off the shaft's wall (half its speed back) and carries its roll down with it; above that, on the lip, nothing changes */ v.x -= e * vr * ux; v.z -= e * vr * uz; } } // inside the sleeve
+    const under = board.abyss && !hole.link && p.y + R < -board.floorT; /* wholly below the plywood: the hole is a hole through a 6 mm floor and the pit under it is open, nothing holds the ball there */
+    if (p.y < 0 && lim > 0 && hd > lim && !under) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { v.x -= vr * ux; v.z -= vr * uz; if (board.abyss) { const K = b.kept || (b.kept = { x: 0, z: 0 }); K.x += vr * ux; K.z += vr * uz; } } } // inside the sleeve
+    if (under && b.kept) { v.x += 0.7 * b.kept.x; v.z += 0.7 * b.kept.z; b.kept = null; } /* robert Dec 31, twice: 'the ball falling in the winning hole feels like a ball in an elevator ... it doesn't use the same speed or angle it had', then on run 2 board 16 'still ... straight down, fix for the whole game'. A hole is only a few percent wider than its ball, so inside a shaft there is no room to move sideways at all, whatever the speed. Under the floor the ball now gets back most of the roll the sleeve took from it and flies on that way as it drops */
+    if (p.y > R * 0.5 && b.kept) b.kept = null; /* back up on the floor: nothing was kept */
     if (p.y < -(board.floorT + R) && !b.hole) { out.push({ kind: 'fell', hole }); b.hole = hole; }
-    if (b.hole && board.abyss && v.y < -1400) v.y = -1400; /* robert Dec 31 on live 2335: 'the ball falling in the winning hole feels like a ball in an elevator. it doesn't use the same speed or angle it had': my slow sink of the evening is gone. It drops as it would, keeps the speed it came with and rattles off the shaft's wall; only the air holds it to 1.4 m a second, so the fall into the dark still lasts about a second */ /* down the abyss the ball sinks slowly at first and ever faster with depth: from the usual eye the shaft's wall hides it after a few centimetres, and a free fall would be gone in a tenth of a second (robert: 'the ball could take more time to disappear in the hole')  */
+    if (false && b.hole && board.abyss && v.y < -1400) v.y = -1400; /* Dec 31: no cap either: a fixed speed is what read as an elevator, a real fall keeps getting faster */ /* robert Dec 31 on live 2335: 'the ball falling in the winning hole feels like a ball in an elevator. it doesn't use the same speed or angle it had': my slow sink of the evening is gone. It drops as it would, keeps the speed it came with and rattles off the shaft's wall; only the air holds it to 1.4 m a second, so the fall into the dark still lasts about a second */ /* down the abyss the ball sinks slowly at first and ever faster with depth: from the usual eye the shaft's wall hides it after a few centimetres, and a free fall would be gone in a tenth of a second (robert: 'the ball could take more time to disappear in the hole')  */
     if (p.y < R - board.depth) { p.y = R - board.depth; v.x = 0; v.y = 0; v.z = 0; } // the bottom of the box
   }
 
