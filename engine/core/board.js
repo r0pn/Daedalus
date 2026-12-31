@@ -10,7 +10,10 @@ export const SHAPE = 1.6; /* the board's one shape, long side over short (robert
 export function makeBoard(level) {
   const W = BOX.w, H = W * SHAPE, zs = H / BOX.h;
   const hole = ([x, z, r], end) => ({ x, z: z * zs, r, end });
-  const holes = (level.holes || []).map((h) => hole(h, false)); holes.push(hole(level.end, true));
+  const holes = (level.holes || []).map((h) => hole(h, false));
+  (level.portals || []).forEach((P, i) => { const a = hole(P.in, false), b = hole(P.out, false), d = (P.dir || 0) * Math.PI / 180, lean = Math.max(20, Math.min(80, P.lean || 55)) * Math.PI / 180;
+    b.bore = { ux: Math.cos(d), uz: Math.sin(d), lean }; a.link = b; b.link = b; a.portal = b.portal = i; a.kick = P.kick === undefined ? 2.6 : P.kick; b.kick = 0; holes.push(a, b); }); /* portals (Backrooms): a hole that takes the ball and a hole drilled at an angle (dir: the way it points across the board, degrees, 0 = right, 90 = toward the bottom; lean: degrees above the floor) that throws it back out. A ball that drops back into the throwing hole is only put back out, gently (kick 0: no chain of ever higher throws off one wall) */
+  holes.push(hole(level.end, true));
   const T = BOX.wallT, wallMat = level.wall || 'birchWall';
   const br = level.ball && level.ball.r || 5.6, innerH = level.tall ? BOX.wallH : Math.max(2.5, (BOX.wallH - 1.5) * Math.min(1, br / 5.6)) + 1.5; /* level field tall: inner walls keep the full 12 mm whatever the ball (robert Dec 30) */ /* inner walls stand as high as suits the ball: a small ball in full-height walls rolls at the bottom of trenches */
   const rimH = level.rim || BOX.wallH; /* the box rim's height: a level may ask for a taller rim (its shadow then covers the whole ball, not just its foot) */

@@ -3,6 +3,7 @@
 import { BOARDS } from '../levels/boards.js';
 import { GEN as SET_A } from '../levelgen/out/set-a.js';
 import { TRIAL } from '../levels/trial.js';
+import { BACKROOMS } from '../levels/backrooms.js';
 import { GEN as SET_B } from '../levelgen/out/set-b.js'; // boards made by the level generator (its thread owns levelgen/)
 import { checkLevel } from '../levels/check.js';
 import { WEATHER } from '../matter/weather.js';
@@ -16,7 +17,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B, t: TRIAL }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: BACKROOMS }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
@@ -78,6 +79,6 @@ await load(at);
 // for tests and the Mac check: step and draw by hand
 // A new try on the same board: the wood keeps its rub, marks and worn hole edges, the ground keeps the last try's ruts by its matter.
 function again() { const rubbed = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(), ground = run.board.loose && run.board.loose.get(), wetness = run.board.water && run.board.water.get && run.board.water.get(); reset(run); if (wetness && run.board.water && run.board.water.set) run.board.water.set(wetness); run.board.rims.set(rims); if (ground && run.board.loose) run.board.loose.set(ground); if (rubbed && run.board.polish) run.board.polish.set(rubbed); run.board.marks.set(marks); }
-window.D = { sound, gov, again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
+window.D = { sound, gov, again, get run() { return run; }, get view() { return view; }, stage, BOARDS: LIST, load, STEP, tick: (tx, tz, n = 1) => { for (let i = 0; i < n; i++) tick(run, tx, tz); }, advance: (dt, tx, tz) => advance(run, dt, tx, tz), /* real-time stepping with the slow motions (tools/film.cjs with ADV=1) */ start: () => { started = true; $('start').style.display = 'none'; start(run); }, draw: () => { view.sync(run); stage.frame(run.up); } };
 if (Q.has('auto')) window.D.start();
 requestAnimationFrame(frame);
