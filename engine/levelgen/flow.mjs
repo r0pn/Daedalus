@@ -92,6 +92,7 @@ export function drive(level, g, pr, opt = {}) {
     let [ox, oz, ovx, ovz] = hist[0]; for (let q = 0; q < hist.length - 1; q++) { ovx += hist[q][4] * dt; ovz += hist[q][5] * dt; ox += ovx * dt; oz += ovz * dt; }
     const ex = g.p[i0][0] - ox, ez = g.p[i0][1] - oz, lat = -ex * g.tz[i0] + ez * g.tx[i0]; // offset across the line only
     ax += kp * lat * -g.tz[i0] + kd * (pr.v[i0] * g.tx[i0] - ovx); az += kp * lat * g.tx[i0] + kd * (pr.v[i0] * g.tz[i0] - ovz);
+    if (opt.noise && i0 >= n - 2) { const along = ex * g.tx[i0] + ez * g.tz[i0]; ax += kp * along * g.tx[i0]; az += kp * along * g.tz[i0]; } /* a hand that rolled past the finish comes back to it: until Dec 30 only the offset across the line was corrected, so a simulated player who overshot sat beside the hole for 60 s and counted as a failed try (traced on rain boards 5 and 7) */
     const TM = TILT_MAX, cl = (a) => Math.max(-TM, Math.min(TM, a));
     const cx = cl(Math.asin(Math.max(-1, Math.min(1, ax / (A * P))))), cz = cl(Math.asin(Math.max(-1, Math.min(1, az / (A * P)))));
     let ux = cx + (cx - cx0) * (LAG / dt) * 0.8, uz = cz + (cz - cz0) * (LAG / dt) * 0.8; cx0 = cx; cz0 = cz; // lead: the board follows the hand late
