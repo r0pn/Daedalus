@@ -45,7 +45,7 @@ export function makeView(el) {
     const a = (j / SEG) * Math.PI * 2, r = radii[i], x = MT.x + Math.sin(a) * r, z = MT.z - Math.cos(a) * r, k = i * (SEG + 1) + j;
     mountain(Math.min(r, MT.R - 1e-4) === r ? x : MT.x + Math.sin(a) * (MT.R - 1e-4), Math.min(r, MT.R - 1e-4) === r ? z : MT.z - Math.cos(a) * (MT.R - 1e-4), g);
     pos[k * 3] = x; pos[k * 3 + 1] = g.y; pos[k * 3 + 2] = z;
-    const sw = sstep(0.004, 0.02, g.snow); snowA[k] = sw;
+    const sw = sstep(0.004, 0.02, g.cover); snowA[k] = sw;
     const n1 = 0.94 + 0.06 * Math.sin(x * 9.1 + z * 7.3);
     C.setRGB(mix(0.16, 0.92, sw) * n1, mix(0.17, 0.94, sw) * n1, mix(0.21, 0.99, sw) * n1, THREE.SRGBColorSpace); // dark rock through bright snow
     colA[k * 3] = C.r; colA[k * 3 + 1] = C.g; colA[k * 3 + 2] = C.b;

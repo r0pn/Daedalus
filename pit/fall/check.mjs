@@ -17,7 +17,18 @@ const res = [
   ride('around (orbit 20 s)', onBoard((run) => { const [dx, dz, r] = out(run); if (run.mtT > 20) return [[dx / r, dz / r], false]; return [[-dz / r * 0.9 + dx / r * 0.2, dx / r * 0.9 + dz / r * 0.2], false]; }), 160),
   ride('dig on the mountain (must hold)', onBoard(() => [[0, 0], true]), 40),
 ];
-let fail = 0;
+// no trap anywhere: a ball set down at rest at 300 random places, any old tracks under it, with full tilt away from the summit, must get going
+// (Mac found balls caught for good in small cups after the landing)
+let traps = 0; { let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  for (let i = 0; i < 800; i++) { const r = 0.05 + rnd() * (MT.R - 0.6), a = rnd() * 2 * Math.PI, run = makeRun(T);
+    run.stage = 'mountain'; run.landed = true; run.p.x = MT.x + Math.sin(a) * r; run.p.z = MT.z - Math.cos(a) * r; run.p.y = 0; run.onGround = false;
+    run.lean = [0, 0]; tick(run); run.p.y = Math.min(run.p.y, -11); // settle onto the ground
+    const g = {}; for (let k = 0; k < 4; k++) tick(run);
+    const x0 = run.p.x, z0 = run.p.z;
+    for (let k = 0; k < 240 * 3 && run.stage === 'mountain'; k++) { const dx = run.p.x - MT.x, dz = run.p.z - MT.z, d = Math.hypot(dx, dz) || 1; run.lean = [dx / d, dz / d]; tick(run); }
+    if (run.stage === 'mountain' && Math.hypot(run.p.x - x0, run.p.z - z0) < 0.3) { traps++; if (traps < 4) console.log('trap at', run.p.x.toFixed(2), run.p.z.toFixed(2)); } } }
+console.log('traps', traps, 'of 800');
+let fail = 0; if (traps) { console.log('FAIL the ball can be trapped'); fail++; }
 for (const r of res.slice(0, 3)) { if (!r.done) { console.log('FAIL not through: ' + r.name); fail++; } if (r.top > 9) { console.log('FAIL speed blew up: ' + r.name); fail++; } }
 if (res[3].done) { console.log('FAIL dig did not hold'); fail++; }
 process.exit(fail ? 1 : 0);

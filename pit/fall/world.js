@@ -40,7 +40,8 @@ export const tilt0 = TILT0;
 
 // ---- the mountain: a concave cone (steep near the top like a real peak), ridges and gullies running down it, rock outcrops,
 // snow lying deep in the gullies and thin on the ridges. Only shapes of 25 cm and up live here (the mesh carries them); finer grain is drawn.
-export function mountain(x, z, o) {
+function ridgeAt(s1, r) { const wx = fbm(s1 * 0.5 + 3, r * 0.5) * 0.7, wz = fbm(s1 * 0.5 - 9, r * 0.5 + 4) * 0.3; return 1 - Math.abs(fbm(s1 * 0.85 + wx, r * 0.32 + wz)); }
+function rawMountain(x, z, o) {
   const dx = x - MT.x, dz = z - MT.z, r = Math.hypot(dx, dz), a = Math.atan2(dx, -dz);
   o.mat = SNOW; o.hole = false;
   if (r > MT.R) { o.y = -60; o.snow = 0; o.sink = 0; o.edge = true; return o; }
@@ -48,8 +49,10 @@ export function mountain(x, z, o) {
   const u0 = r / MT.R, u = Math.sqrt(u0 * u0 + 0.0009) - 0.03, base = MT.top - MT.H * (1 - Math.pow(Math.max(0, 1 - u), 1.4));
   // ridges: noise along the arc and down the slope (arc length, so they keep their spacing in metres and never meet in a starburst),
   // warped so they wander and branch like a real mountain's spurs and gullies
-  const s1 = a * r, wx = fbm(s1 * 0.5 + 3, r * 0.5) * 0.7, wz = fbm(s1 * 0.5 - 9, r * 0.5 + 4) * 0.3;
-  const ridge = 1 - Math.abs(fbm(s1 * 0.85 + wx, r * 0.32 + wz)); // 0..1, 1 = crest
+  // arc length is not periodic: due south (a = +-pi) it jumps by 2 pi r, which made a cliff along that line (a cup the Mac's ball sat in).
+  // So over the last radian before the seam the ridges blend into the ones continued past it.
+  const w = 1 - sstep(-Math.PI, -Math.PI + 1, a);
+  const ridge = w > 0 ? ridgeAt(a * r, r) * (1 - w) + ridgeAt((a + 2 * Math.PI) * r, r) * w : ridgeAt(a * r, r); // 0..1, 1 = crest
   const amp = 0.15 * sstep(0.02, 0.2, u) * (1 - 0.5 * u); // never deep enough to make a closed hollow: downhill always wins (bot found a trap at 0.24)
   let rock = base + amp * (ridge - 0.55) * 2 + 0.06 * fbm(x * 1.3, z * 1.3);
   // outcrops: lumps of rock that break the snow, more of them on the crests
@@ -65,5 +68,35 @@ export function mountain(x, z, o) {
   o.sink = Math.min(BALL_R * 0.8, snow * 0.25);
   return o;
 }
+
+// Drifted snow fills every hollow: walking each line down the mountain from the rim up to the summit, the resting height must climb by
+// at least FILL_S per metre, so from any point the way out (downhill, away from the summit) is never uphill. With full tilt (8 deg) the
+// ball always gets out of the deepest powder (Mac found balls caught for good in cups of 1 cm over 10 cm).
+export const FILL_S = 0.08;
+const NA = 2048, NR = 901, DR = MT.R / (NR - 1);
+let FILL = null;
+function makeFill() {
+  FILL = new Float32Array(NA * NR); const o = {}, h = new Float32Array(NR);
+  for (let k = 0; k < NA; k++) {
+    const a = (k / NA) * 2 * Math.PI - Math.PI, sa = Math.sin(a), ca = Math.cos(a);
+    for (let i = 0; i < NR; i++) { const r = Math.min(i * DR, MT.R - 1e-4); rawMountain(MT.x + sa * r, MT.z - ca * r, o); h[i] = o.y - o.sink; }
+    let need = h[NR - 1];
+    for (let i = NR - 1; i >= 0; i--) { if (i < NR - 1) need = Math.max(h[i], need + FILL_S * DR); FILL[k * NR + i] = need - h[i]; }
+  }
+}
+function fillAt(dx, dz, r) {
+  if (!FILL) makeFill();
+  const fa = ((Math.atan2(dx, -dz) + Math.PI) / (2 * Math.PI)) * NA, fr = Math.min(NR - 1.001, r / DR);
+  const k0 = Math.floor(fa) % NA, k1 = (k0 + 1) % NA, u = fa - Math.floor(fa), i = Math.floor(fr), w = fr - i;
+  const A = FILL[k0 * NR + i] * (1 - w) + FILL[k0 * NR + i + 1] * w, B = FILL[k1 * NR + i] * (1 - w) + FILL[k1 * NR + i + 1] * w;
+  return A * (1 - u) + B * u;
+}
+export function mountain(x, z, o) {
+  rawMountain(x, z, o); o.fill = 0; o.cover = o.snow; if (o.edge) return o;
+  const dx = x - MT.x, dz = z - MT.z, f = fillAt(dx, dz, Math.hypot(dx, dz));
+  if (f > 0) { o.y += f; o.fill = f; o.cover = o.snow + f; if (f > 0.003) o.mat = SNOW; }
+  return o;
+}
+export const fillReady = () => { if (!FILL) makeFill(); };
 // round the summit: the apex itself is smoothed so the ball never balances on a point
 export const mountainTopY = () => { const o = {}; mountain(MT.x, MT.z, o); return o.y; };

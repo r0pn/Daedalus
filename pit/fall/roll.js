@@ -23,7 +23,7 @@ const g0 = {}, ga = {}, gb = {}, gc = {}, gd = {};
 function feel(run, x, z, o) {
   if (run.stage === 'board') return board(x, z, o);
   mountain(x, z, o); const t = run.T ? run.T.oldAt(x, z) : 0; o.track = t;
-  if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.012) * Math.min(1, t * 1.4); o.y -= pk; o.snow -= pk; o.sink *= 1 - 0.7 * Math.min(1, t); } // packed: lower, shallower
+  if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.004) * Math.min(1, t * 1.4); o.y -= pk; o.snow -= pk; o.sink *= 1 - 0.7 * Math.min(1, t); } // packed: a little lower (a shallow groove that steers but never traps), shallower
   return o;
 }
 const E = 0.004;
@@ -104,7 +104,7 @@ function land(run, s) {
     // the catch: deep powder at the summit swallows the fall
     run.landed = true; run.landT = run.t; v.x *= 0.12; v.y *= 0.12; v.z *= 0.12;
     run.events.push({ kind: 'catch', impact: -vn, x: run.p.x, z: run.p.z });
-    if (run.T) run.T.stamp(run.p.x, run.p.z, 1, 3.2);
+    // (the catch crater is drawn, not felt: a felt crater was a cup that held the next try's ball for good)
   } else { if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } run.events.push({ kind: 'land', air: run.air, impact: -vn }); if (run.air > 0.12) { run.airs++; run.maxAir = Math.max(run.maxAir, run.air); } }
   run.air = 0;
 }
