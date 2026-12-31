@@ -90,8 +90,8 @@ export function gAdvance(run, dt, lean, brake) { run.events.length = 0; run.acc 
 
 // Bots with the player's two inputs. 'none' never touches anything. The author keeps to the inside of each bend (the short way
 // round, low on the wall), comes back to the middle on a straight, and brakes only when the wall ahead would carry it over the top.
-export function makeGBot(track, opt = {}) { const S = track.S, N = S.length, G = GR;
+export function makeGBot(track, opt = {}) { opt = { ...((track.opt && track.opt.bot) || {}), ...opt }; /* a track may carry hints for its author */ const S = track.S, N = S.length, G = GR;
   return { input(run) { if (opt.none) return [0, false]; const sp = Math.hypot(run.ball.v.x, run.ball.v.y, run.ball.v.z), i = run.i, a = S[Math.min(N - 1, i + Math.round(sp * (opt.ahead || 0.25) / G.ds))];
       const want = Math.abs(a.k) > 1.2e-4 ? Math.sign(a.k) * (opt.inside ?? 1) * G.W * 0.8 : 0; let lean = Math.max(-1, Math.min(1, (want - run.u) / 40 - run.ul / 500)), brake = false; if (opt.noLean) lean = 0;
-      let worst = 0; for (let j = i; j < Math.min(N, i + Math.round(sp * (opt.look || 0.5) / G.ds)); j += 10) worst = Math.max(worst, Math.abs(S[j].k)); const climb = Math.atan(sp * sp * worst / (G.g * G.roll)) * 180 / Math.PI; if (!opt.noBrake && (climb > (opt.climb || (Math.min(S[i].wl, S[i].wr) < 1.39 ? Math.min(S[i].wl, S[i].wr) * 180 / Math.PI - 10 : 84)) || Math.abs(run.phi) > 96 * Math.PI / 180)) brake = true;
+      let worst = 0, wj = i; for (let j = i; j < Math.min(N, i + Math.round(sp * (opt.look || 0.5) / G.ds)); j += 10) if (Math.abs(S[j].k) > worst) { worst = Math.abs(S[j].k); wj = j; } const climb = Math.atan(sp * sp * worst / (G.g * G.roll)) * 180 / Math.PI; if (!opt.noBrake && (climb > (opt.climb || (opt.outer ? Math.min(84, (S[wj].k > 0 ? S[wj].wl : S[wj].wr) * 180 / Math.PI - 10) : Math.min(S[i].wl, S[i].wr) < 1.39 ? Math.min(S[i].wl, S[i].wr) * 180 / Math.PI - 10 : 84)) /* opt.outer: judge by the side the bend will throw the ball at, not by the lower of the two */ || Math.abs(run.phi) > 96 * Math.PI / 180)) brake = true;
       return [lean, brake]; } }; }

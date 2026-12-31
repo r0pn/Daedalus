@@ -18,4 +18,14 @@ export const G2 = [
   ['sides', 'flat', 'flat'], ['s', 1200, 25], ['t', -90, 1300, 8], ['sides', null, null], ['s', 600, 10], ['gate'],
   ['sides', null, 'flat'], ['t', 120, 1000, 8], ['sides', 'tall', null], ['t', -200, 1000, 9], ['sides', null, null], ['s', 900, 30], ['s', 700, -8], ['s', 900, 2],
 ];
-export const TRACKS = { 1: G1, 2: G2 };
+// Hand track 3, the dense one (robert, Dec 30: 'a much more compact footprint so you don't endlessly run but instead stay packed like a dense roller coaster'):
+// lobes of a figure eight stacked under each other, 45 m of track on about 4 x 6.5 m of table. Each lobe: [turn (1 right, -1 left), radius, straight, slope,
+// slope of its straights, banked?, pieces before it]. A banked lobe has a tall wall on its outside, and that wall runs on through the first half of the next lobe,
+// so a ball still high on it is not dropped onto a low edge. Low edges cannot hold a fast ball in a tight bend, so the open lobes come after a rise and are the
+// places where the hand works; the banked ones are the fast ride.
+export const dense = (lobes, tail) => { const out = [['set', { respawn: 'gate', offTime: 1.5, keep: 0.7, calm: 0.7, bot: { outer: true, look: 0.9 } }], ['s', 900, 10], ['edges', 55], ['s', 1000, 40]]; let prev = null;
+  for (const [sg, R, L, sl, sl2, bk, pre] of lobes) { if (pre) out.push(...pre); const mine = bk ? (sg > 0 ? 'L' : 'R') : null, side = (keep) => ['sides', mine === 'L' || keep === 'L' ? 'tall' : null, mine === 'R' || keep === 'R' ? 'tall' : null];
+    out.push(side(prev), ['t', sg * 180, R, sl]); if (L) out.push(['s', L, sl2 ?? sl]); out.push(side(null), ['t', sg * 180, R, sl]); if (L) out.push(['s', L, sl2 ?? sl]); out.push(['gate']); prev = mine; }
+  out.push(['sides', prev === 'L' ? 'tall' : null, prev === 'R' ? 'tall' : null], ['s', 700, 6], ['sides', null, null], ['s', tail || 900, 6]); return out; };
+export const G3 = dense([[1, 800, 0, 18, 0, 1], [-1, 800, 0, 18, 0, 1], [1, 1100, 400, 7, 7, 0, [['s', 900, -16]]], [-1, 700, 500, 16, 22, 1, [['s', 600, 30]]], [1, 1100, 0, 8, 0, 0, [['s', 900, -16]]], [-1, 650, 0, 20, 0, 1, [['s', 600, 30]]], [1, 650, 0, 20, 0, 1]]);
+export const TRACKS = { 1: G1, 2: G2, 3: G3 };
