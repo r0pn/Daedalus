@@ -23,14 +23,16 @@ const showBest = () => { $('best').textContent = best ? 'BEST ' + fmt(best.t) + 
 function load(qt) { HAND = qt[0] === 'h' && TRACKS[qt.slice(1)]; gi = Math.max(1, Math.min(GEN4.length, parseInt(qt, 10) || 1)); GEN = HAND ? null : GEN4[gi - 1]; TID = HAND ? qt : GEN.id; MED = GEN ? GEN.medals : null;
   if (view) view.dispose(); track = buildTrack(HAND || GEN.spec); run = makeGRun(track); run.board = { floorName: 'birch' }; view = makeGView($('view'), track); cam = makeGCam(run); view.resize(); cam.aspect = view.aspect; view.warm();
   bot = Q.has('bot') ? makeGBot(track, Q.get('bot') === 'none' ? { none: true } : {}) : null; KEY = 'gravity-best-v2-' + TID; best = null; try { best = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} showBest();
-  $('tname').textContent = GEN ? (TRIAL ? 'TRIAL: TRACK ' + GEN.n + ', LOW EDGES' : 'TRACK ' + gi + ' OF ' + GEN4.length) : 'HAND-MADE TRACK'; for (const bt of $('tracks').children) bt.className = GEN && +bt.dataset.k === gi ? 'on' : '';
+  $('tname').textContent = GEN ? (TRIAL ? 'TRIAL: TRACK ' + GEN.n + ', LOW EDGES' : 'TRACK ' + gi + ' OF ' + GEN4.length) : (qt === 'h4' ? 'DENSE TRACK: LOOP, BRIDGE, JUMP' : qt === 'h3' ? 'DENSE TRACK' : 'HAND-MADE TRACK'); for (const bt of $('tracks').children) bt.className = GEN && +bt.dataset.k === gi ? 'on' : '';
   try { const q = new URLSearchParams(location.search); q.set('track', HAND ? qt : String(gi)); history.replaceState(null, '', '?' + q.toString()); } catch (e) {}
   $('card').classList.remove('show'); $('delta').style.opacity = 0; restartG(run); eye = cam.update(run, 0); }
 GEN4.forEach((g, k) => { const bt = document.createElement('button'); bt.textContent = String(g.n || k + 1); bt.dataset.k = k + 1; bt.addEventListener('click', () => load(String(k + 1))); $('tracks').appendChild(bt); });
 const setMode = (m) => { mode = m; try { localStorage.setItem(KMODE, m); } catch (e) {} $('pt').className = m === 'thumbs' ? 'on' : ''; $('pp').className = m === 'tilt' ? 'on' : ''; $('mode').textContent = m === 'thumbs' ? 'THUMBS' : 'TILT';
   $('how').textContent = m === 'thumbs' ? 'Hold the left or right side of the screen to lean. Both sides together brake. (Keys: arrows, space.)' : 'Lean the phone left or right. Touch anywhere to brake.'; $('hl').textContent = m === 'thumbs' ? 'LEAN LEFT' : ''; $('hr').textContent = m === 'thumbs' ? 'LEAN RIGHT' : 'TOUCH = BRAKE'; };
 setMode(mode === 'thumbs' ? 'thumbs' : 'tilt'); $('pt').onclick = () => setMode('thumbs'); $('pp').onclick = () => setMode('tilt'); $('mode').onclick = async () => { setMode(mode === 'thumbs' ? 'tilt' : 'thumbs'); if (mode === 'tilt') await tilt.ask(); };
-load(Q.get('track') || '1');
+// the two dense hand tracks (robert, Dec 30: compact like a roller coaster; jump, bridge, looping) sit after the 23 in the picker
+if (!TRIAL) for (const [name, qt] of [['DENSE', 'h3'], ['LOOP', 'h4']]) { const bt = document.createElement('button'); bt.textContent = name; bt.style.width = 'auto'; bt.style.padding = '0 10px'; bt.addEventListener('click', () => load(qt)); $('tracks').appendChild(bt); }
+load(Q.get('track') || (/dense/.test($('build').textContent) ? 'h4' : '1'));
 
 // touches: which sides of the screen are held; keys for the Mac
 const held = new Map(), keys = {}; const down = (e) => { if (e.target.closest && e.target.closest('button')) return; if (run.state === 'won') return; held.set(e.pointerId, e.clientX < innerWidth / 2 ? -1 : 1); press(); }, up = (e) => { held.delete(e.pointerId); };

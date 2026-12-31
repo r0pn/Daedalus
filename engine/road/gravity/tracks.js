@@ -23,9 +23,14 @@ export const G2 = [
 // slope of its straights, banked?, pieces before it]. A banked lobe has a tall wall on its outside, and that wall runs on through the first half of the next lobe,
 // so a ball still high on it is not dropped onto a low edge. Low edges cannot hold a fast ball in a tight bend, so the open lobes come after a rise and are the
 // places where the hand works; the banked ones are the fast ride.
-export const dense = (lobes, tail) => { const out = [['set', { respawn: 'gate', offTime: 1.5, keep: 0.7, calm: 0.7, bot: { outer: true, look: 0.9 } }], ['s', 900, 10], ['edges', 55], ['s', 1000, 40]]; let prev = null;
+export const dense = (lobes, tail, lead) => { const out = [['set', { respawn: 'gate', offTime: 1.5, keep: 0.7, calm: 0.7, bot: { outer: true, look: 0.9 } }], ['s', 900, 10], ['edges', 55], ['s', 1000, 40], ...(lead || [])]; let prev = null;
   for (const [sg, R, L, sl, sl2, bk, pre] of lobes) { if (pre) out.push(...pre); const mine = bk ? (sg > 0 ? 'L' : 'R') : null, side = (keep) => ['sides', mine === 'L' || keep === 'L' ? 'tall' : null, mine === 'R' || keep === 'R' ? 'tall' : null];
     out.push(side(prev), ['t', sg * 180, R, sl]); if (L) out.push(['s', L, sl2 ?? sl]); out.push(side(null), ['t', sg * 180, R, sl]); if (L) out.push(['s', L, sl2 ?? sl]); out.push(['gate']); prev = mine; }
   out.push(['sides', prev === 'L' ? 'tall' : null, prev === 'R' ? 'tall' : null], ['s', 700, 6], ['sides', null, null], ['s', tail || 900, 6]); return out; };
 export const G3 = dense([[1, 800, 0, 18, 0, 1], [-1, 800, 0, 18, 0, 1], [1, 1100, 400, 7, 7, 0, [['s', 900, -16]]], [-1, 700, 500, 16, 22, 1, [['s', 600, 30]]], [1, 1100, 0, 8, 0, 0, [['s', 900, -16]]], [-1, 650, 0, 20, 0, 1, [['s', 600, 30]]], [1, 650, 0, 20, 0, 1]]);
-export const TRACKS = { 1: G1, 2: G2, 3: G3 };
+// Hand track 4: the dense track with the three things robert said yes to on Dec 30 ('ok to jump, bridge, looping'; his picture: a wooden marble tower with
+// loops, bowls and stacked rails). A vertical loop straight after the opening dive, a bridge with no edges on the dive after the first open lobe, and a jump
+// over a gap after the second. The gate before the jump returns a fallen ball at 2.4 m/s at least, enough to clear it.
+const BRIDGE = [['sides', 'none', 'none'], ['s', 800, 22]], JUMP = [['gate', 2400], ['s', 500, 30], ['s', 300, -8], ['gap', 380, 26], ['s', 350, 10]];
+export const G4 = [...dense([[1, 800, 0, 18, 0, 1], [-1, 800, 0, 18, 0, 1], [1, 1100, 400, 7, 7, 0, [['s', 900, -16]]], [-1, 700, 500, 16, 22, 1, BRIDGE], [1, 1100, 0, 8, 0, 0, [['s', 900, -16]]], [-1, 650, 0, 20, 0, 1, JUMP], [1, 650, 0, 20, 0, 1]], 900, [['s', 900, 45], ['s', 500, 4], ['loop', 400, 950, 4], ['s', 400, 6], ['gate']])];
+export const TRACKS = { 1: G1, 2: G2, 3: G3, 4: G4 };
