@@ -14,6 +14,7 @@ export function makePolish(board) {
       P.rev++; },
     set(from) { if (from && from.length === data.length) data.set(from); else data.fill(0); last = -1; P.rev++; },
     clear() { data.fill(0); last = -1; P.rev++; },
+    save() { return { d: data.slice(), last }; }, load(m) { data.set(m.d); last = m.last; }, // for looking ahead (rules/run.js escapes): the map exactly as it was, nothing redrawn
   };
   return P;
 }
