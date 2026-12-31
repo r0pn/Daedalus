@@ -2,7 +2,8 @@
 // Time moves in fixed steps, so the same inputs always give the same run on every machine.
 import { G } from '../core/materials.js';
 import { makeBoard } from '../core/board.js';
-import { makeBall, stepBall } from '../core/ball.js';
+import { makeBall, stepBall, collideBalls } from '../core/ball.js';
+import { enter as enterPortal, stepTube } from './portal.js';
 import { makeLoose } from '../matter/loose.js';
 import { makeWater } from '../matter/water.js';
 import { lifeStep, lumpFn } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSpray } from '../matter/spray.js';
@@ -34,7 +35,8 @@ export function advance(run, dt, tx, tz) {
   // The clock is game time, so a slowed moment costs the player nothing. Off with run.noSlow = true.
   const L = run.lip || (run.lip = { hole: null, a: 0, sum: 0, t: -1, on: 0, k: 1, used: 0 });
   if (L.on > 0 && (run.t - L.t > 0.06 || run.t - L.on0 > 0.3 || run.state !== 'play')) { L.on = 0; L.cool = 1; L.off = run.t; } if (run.state !== 'play') { L.on = 0; L.k = 1; } /* a fall or a finish ends it at once (Mac on 1843: the factor stayed low through the fall scene) */ if (L.cool) { if (run.t - L.t < 0.06) L.off = run.t; else if (run.t - L.off > 0.6) L.cool = 0; } /* once only: after a slowed moment it cannot fire again until the ball has been off every lip for 0.6 s (Mac on 1831: a ball riding a lip kept re-firing it) */
-  L.k += ((L.on > 0 && !run.noSlow ? 0.2 : 1) - L.k) * Math.min(1, (Number.isFinite(dt) ? dt : 0) * 30); run.timeK = L.k;
+  const B = run.ball, fly = run.state === 'play' && ((B.tube && B.tube.ph === 'rise') || (B.air && B.p.y > B.r + 1)); /* a throw out of a portal: over in a tenth of a second at this size, so it plays at a third of the speed (the clock is game time: fair) */
+  L.k += ((L.on > 0 && !run.noSlow ? 0.2 : fly && !run.noSlow ? 0.33 : 1) - L.k) * Math.min(1, (Number.isFinite(dt) ? dt : 0) * 30); run.timeK = L.k;
   run.acc += Math.max(0, Math.min(Number.isFinite(dt) ? dt : 0, 0.05)) * L.k;
   const ev = run.events; let i0 = 0;
   while (run.acc >= STEP) { run.acc -= STEP; tick(run, tx, tz);
@@ -50,7 +52,10 @@ export function tick(run, tx, tz) {
   if (run.state !== 'play' && run.state !== 'won' && run.state !== 'lost') return;
   const n0 = run.events.length;
   const pull = run.ball.r / 5.6; /* a smaller ball is pulled more gently by the same tilt, in step with its size, so a small ball on a small maze asks the same of the hand as the standard ball on a standard one (robert Dec 27: yes to gentler) */
-  stepBall(run.ball, run.board, { x: G * sx * pull, y: -G * cy, z: G * sz * pull }, STEP, run.events);
+  const gv = { x: G * sx * pull, y: -G * cy, z: G * sz * pull };
+  if (!stepTube(run.ball, run.board, STEP, run.events)) stepBall(run.ball, run.board, gv, STEP, run.events);
+  for (const o of run.others || []) { if (!stepTube(o, run.board, STEP, run.events)) stepBall(o, run.board, gv, STEP, o.events || (o.events = [])); o.events.length = 0; collideBalls(run.ball, o, run.events); } /* other balls on the board (a later level's dark iron balls): the same physics, the same tubes; they meet the player's ball on the board or in the air */
+  for (let n = n0; n < run.events.length; n++) { const e = run.events[n]; if (e.kind === 'fell' && e.hole.link) { e.kind = 'portal'; enterPortal(run.ball, e.hole, run.events); } } /* a portal is not a loss: the tube takes the ball (rules/portal.js) */
   const A = run.board.water; if (A && run.n % 4 === 3) { A.step(4 * STEP, sx / cy, sz / cy, run.ball, run.t); } // water flows at 60 a second
   const L = run.board.loose; if (L) { if (run.ball.contact && !run.ball.hole) { L.lump = run.life ? lumpFn(run.life, run.ball) : null; L.press(run.ball); } if (run.n % 4 === 0) L.step(4 * STEP, sx / cy, sz / cy); } // the layer is pressed every step and slides at 60 a second
   for (let n = n0; n < run.events.length; n++) { const e = run.events[n]; if (e.kind === 'rim') run.board.rims.wear(e.hole, e.sector, e.speed); /* leaning on a hole's edge rounds it there */ if (e.kind !== 'hit' || e.soft) continue; /* a bag takes the knock: no bruise in any wood, nothing shaken or thrown off */ if (e.speed > 110) run.board.marks.add(e.x, Math.min(run.board.wallH - 1, e.y), e.z, Math.min(1, (e.speed - 110) / 450)); if (run.board.caps) run.board.caps.hit(e.x, e.z, e.speed, e.nx, e.nz); { const lost = run.board.spray.hit(e, run.ball, run.life); if (run.life) run.life.coat[1] *= 1 - lost; } } /* a knock throws off what the ball carries; a muddy ball leaves some of its mud on the wall */ // a hard knock bruises the wall and shakes the snow off it

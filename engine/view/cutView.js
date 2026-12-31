@@ -12,7 +12,7 @@ import { BOX } from '../core/board.js';
 const BD = 34, G = 9810; // the box's depth below the floor top, as in the frozen game
 
 export function makeCutView(scene, board, wood) {
-  const { W, H } = board, T = BOX.wallT, R = board.ball.r, grp = new THREE.Group(); grp.visible = false; grp.name = 'cut'; scene.add(grp);
+  const { W, H } = board, T = BOX.wallT, R = board.ball.r, grp = new THREE.Group(); grp.visible = false; grp.name = 'cut'; scene.add(grp); let last = 0; const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   // the box body's wood: pale birch like the rim, with a drawn grain (the walls' own picture is cut for thin strips and came out near black here)
   const grain = (() => { if (typeof document === 'undefined') return null; const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#e2c79a'; g.fillRect(0, 0, 256, 256); let sd2 = 5; const rn = () => (sd2 = (sd2 * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 420; i++) { const y = rn() * 256, l = 40 + rn() * 216, x = rn() * 256, a = .04 + .1 * rn(); g.strokeStyle = rn() < .5 ? `rgba(120,84,44,${a})` : `rgba(255,240,210,${a})`; g.lineWidth = .6 + 1.6 * rn(); g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + l * .3, y + (rn() - .5) * 3, x + l * .7, y + (rn() - .5) * 3, x + l, y + (rn() - .5) * 2); g.stroke(); }
@@ -37,7 +37,7 @@ export function makeCutView(scene, board, wood) {
   const O = {
     get active() { return !!c; },
     // hole: the hole it fell down. shot (optional): 0, 1 or 2. Returns how long the scene runs, seconds.
-    start(hole, ball, shot) { falls++; const h = hole || board.holes[0];
+    start(hole, ball, shot) { last = now(); falls++; const h = hole || board.holes[0];
       c = { t: 0, ph: 'A', h, y: EX.y, z: EX.z - 2, vz: 0, vy: 0, out: false, fy: ball.p.y, /* from where it is: no jump back up to the rim */ fvy: -25, kn: false, dur: 5, ball };
       c.shot = shot !== undefined ? shot : falls > 1 ? 0 : Math.floor(dice() * 3);
       cam(h.x + 3, 46, h.z + 9, h.x, -14, h.z); from.set(eye.pos[0], eye.pos[1], eye.pos[2]);
@@ -45,7 +45,7 @@ export function makeCutView(scene, board, wood) {
       else { c.ph = 'B'; c.tb = 0; c.say = ['chute', 0.5]; if (c.shot === 1) { cam(EX.x + 70, EX.y + 70, EX.z + 260, EX.x - 22, EX.y + 10, EX.z); c.dur = 4; } else { c.ph = 'C'; c.tc = 0; cam(EX.x + 30, EX.y + 22, EX.z + 120, EX.x, EX.y - 1, EX.z + 10); c.dur = 3.4; } from.set(eye.pos[0], eye.pos[1], eye.pos[2]); }
       grp.visible = c.shot !== 0; return c.dur; },
     // One frame of the scene: moves the ball, returns { eye, sounds: [[name, strength], ...] } or null when it is over.
-    step(dt) { if (!c) return null; dt = Math.min(dt, 0.05); c.t += dt; const b = c.ball, snd = []; if (c.say) { snd.push(c.say); c.say = null; }
+    step(dt) { last = now(); if (!c) return null; dt = Math.min(dt, 0.05); c.t += dt; const b = c.ball, snd = []; if (c.say) { snd.push(c.say); c.say = null; }
       if (c.ph === 'A') { const h = c.h; c.fvy -= G * 0.012 * dt; /* slowed: a long last look */ c.fy = Math.max(-40, c.fy + c.fvy * dt); const f = Math.pow(0.02, dt); b.p.x = h.x + (b.p.x - h.x) * f; b.p.y = c.fy; b.p.z = h.z + (b.p.z - h.z) * f; b.v.x = b.v.y = b.v.z = 0;
         const k = Math.min(1, c.t / 1.1); cam(h.x + 3, 46 - 14 * k * k, h.z + 9 - 3 * k, h.x, -14 - 6 * k, h.z);
         if (c.t > c.dur) { O.stop(); return null; } return { eye, sounds: snd }; }
@@ -62,6 +62,10 @@ export function makeCutView(scene, board, wood) {
       if (c.ph === 'B') { to.set(EX.x, EX.y + 8, EX.z + 40); const k = 0.12 * Math.min(1, tb / 1.6); eye.pos[0] = from.x + (to.x - from.x) * k; eye.pos[1] = from.y + (to.y - from.y) * k; eye.pos[2] = from.z + (to.z - from.z) * k; }
       if (c.t > c.dur) { O.stop(); return null; } return { eye, sounds: snd }; },
     stop() { c = null; grp.visible = false; },
+    // The box's underside must never be left showing (robert on live game 2035: holes 'sliced' by straight edges while playing, and a grey polygon in the
+    // finish hole under the result screen: the scene had been started and then no longer stepped, so its base, chute and tray lay visible under the holes).
+    // The board's own sync calls this every frame: a board being played, or a scene nobody has stepped for a quarter second, puts it away.
+    idle(playing) { if ((c || grp.visible) && (playing || now() - last > 250)) O.stop(); },
     clear() { scene.remove(grp); grp.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); },
   };
   return O;
