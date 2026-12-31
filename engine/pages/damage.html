@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Daedalus damage sandbox</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/1.25 -apple-system,system-ui,sans-serif;color:#f1e4cf;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#build{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:10px;opacity:.75;letter-spacing:.04em;pointer-events:none;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+#status{position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 6px);font-size:11px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 2px rgba(0,0,0,.7);max-width:62%;line-height:1.3;z-index:5;cursor:pointer}
+#clock{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);text-align:center;font:600 13px/1 ui-monospace,Menlo,monospace;letter-spacing:.1em;color:rgba(255,242,224,.9);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none}
+#msg{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s;font:600 15px/1.5 ui-monospace,Menlo,monospace;letter-spacing:.14em;color:rgba(255,242,224,.95);text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#msg.on{opacity:1}
+#allow{all:unset;display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:11px 22px;border-radius:999px;background:rgba(250,240,222,.94);color:#3a2414;font:600 14px/1 -apple-system,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:6}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(13,9,6,.35)}
+#start button{all:unset;padding:14px 26px;border-radius:999px;background:rgba(250,240,222,.92);color:#3a2414;font:600 15px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#start p{margin:0;font-size:12px;opacity:.85;color:#fbf0dc;text-shadow:0 1px 3px rgba(0,0,0,.5);max-width:280px;text-align:center}
+#lv{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:300px}
+#lv span{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(250,240,222,.18);font-size:12px}
+#lv span.on{background:rgba(250,240,222,.92);color:#3a2414}
+#wx,#gr{display:flex;gap:8px}#wx span,#gr span{padding:5px 9px;border-radius:999px;background:rgba(250,240,222,.18);font-size:11px}#wx span.on,#gr span.on{background:rgba(250,240,222,.92);color:#3a2414}
+
+#panel{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);padding:9px 11px 8px;border-radius:14px;background:rgba(20,13,8,.78);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);z-index:7;touch-action:auto;font-size:11px}
+#panel.shut .body{display:none}
+#panel .row{display:flex;align-items:center;gap:8px;margin:3px 0}
+#panel label{width:44px;opacity:.85}#panel output{width:52px;text-align:right;font:600 11px/1 ui-monospace,Menlo,monospace;opacity:.9}
+#panel input[type=range]{flex:1;min-width:0;height:24px;accent-color:#e8c896;touch-action:pan-y}
+.chips{display:flex;gap:5px;flex-wrap:wrap}.chips span,#panel button{all:unset;padding:5px 9px;border-radius:999px;background:rgba(250,240,222,.16);font-size:11px;cursor:pointer}
+.chips span.on{background:rgba(250,240,222,.92);color:#3a2414}
+#panel .head{display:flex;gap:6px;align-items:center;justify-content:space-between}
+</style></head><body>
+<div id="view"></div>
+<div id="status"></div><div id="build">/*BUILD*/ <span id="gov"></span></div><div id="panel"><div class="head"><div class="chips" id="c-view"></div><div class="chips"><button id="fresh">new</button><button id="aged">aged</button><button id="hide">hide</button></div></div>
+<div class="body"><div class="row"><label>Holes</label><input id="s-holes" type="range" min="0" max="100" step="1" value="0"><output id="v-holes"></output></div><div class="row"><label>Floor</label><input id="s-runs" type="range" min="0" max="60" step="1" value="0"><output id="v-runs"></output></div><div class="row"><label>Line</label><input id="s-line" type="range" min="0" max="100" step="1" value="0"><output id="v-line"></output></div><div class="row"><label>Walls</label><input id="s-walls" type="range" min="0" max="100" step="1" value="0"><output id="v-walls"></output></div><div class="row"><label>Ball</label><input id="s-ball" type="range" min="0" max="100" step="1" value="0"><output id="v-ball"></output></div><div class="row"><label>Size</label><input id="s-size" type="range" min="40" max="200" step="1" value="100"><output id="v-size"></output></div>
+<div class="row"><label>Ball dents</label><div class="chips" id="c-dent"></div></div>
+<div class="row"><label>Roll</label><div class="chips" id="c-bot"></div><label style="width:auto;margin-left:6px">wear x</label><div class="chips" id="c-live"></div></div></div></div>
+<script>/*BUNDLE*/</script>
+</body></html>
