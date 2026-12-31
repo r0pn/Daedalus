@@ -144,12 +144,18 @@ export function buildWorld() { if (built) return; built = true;
     for (let j = 0; j < NG; j++) { const dz = -EDGE + j * CELL; for (let i = 0; i < NG; i++) { const dx = -EDGE + i * CELL, k = j * NG + i; if (!IN[k]) continue;
       const r = Math.hypot(dx, dz); if (r < w.r - 0.6 || r > w.r + 0.6) continue;
       const a = Math.atan2(dx, -dz), da = angd(a, EXIT.a); if (da < w.a0 - 0.05 || da > w.a1 + 0.05) continue;
-      const rw = w.r + w.slant * (da - (w.a0 + w.a1) / 2) + 0.06 * vn(a * 7 + w.r, 3), th = 0.04 + 0.015 * vn(a * 13, w.r * 5), d = Math.abs(r - rw) / th;
-      if (d >= 1) { const up = (rw - r) / 0.3; if (up > 0 && up < 1 && da > w.a0 && da < w.a1) { const dd = 0.07 * (1 - up) * (1 - up); if (dd > SN[k]) { SN[k] = dd; MG[k] = SNOW; } } continue; } // deep drift banked against its uphill side: hugging a wall bogs you down
+      const rw = w.r + w.slant * (da - (w.a0 + w.a1) / 2) + 0.06 * vn(a * 7 + w.r, 3), th = 0.08 + 0.02 * vn(a * 13, w.r * 5), d = Math.abs(r - rw) / th;
+      if (d >= 1) { const up = (rw - r) / 0.3; if (up > 0 && up < 1 && da > w.a0 && da < w.a1) { const dd = 0.035 * (1 - up) * (1 - up); if (dd > SN[k]) { SN[k] = dd; MG[k] = SNOW; } } continue; } // deep drift banked against its uphill side: hugging a wall bogs you down
       const ends = sstep(w.a0, w.a0 + 0.06, da) * sstep(w.a1, w.a1 - 0.06, da) * (w.gap ? 1 - sstep(0.03, 0.0, Math.abs(da - w.gap) * r - 0.045) : 1);
-      const hh = ends * w.h * (0.8 + 0.3 * vn(a * 21, w.r)) * (1 - d * d) * (1 + 0.15 * vn(dx * 60, dz * 60)); // rounded crest, broken rock if (hh <= 0.0005) continue;
-      HY[k] += hh; const up = Math.max(0, (rw - r) / 0.3), dd = r < rw ? 0.07 * (1 - up) * (1 - up) - hh : 0; SN[k] = Math.max(0, dd); MG[k] = SN[k] > 0.004 ? SNOW : ROCK; } } // the drift climbs its uphill flank (no trench at its foot)
+      const hh = ends * w.h * (0.8 + 0.3 * vn(a * 21, w.r)) * (1 - d * d) * (1 - d * d) * (1 + 0.15 * vn(dx * 60, dz * 60)); // rounded crest and foot (a 6 mm grid draws a sheer face as teeth), broken rock
+      if (hh <= 0.0005) continue;
+      HY[k] += hh; const up = Math.max(0, (rw - r) / 0.3), dd = r < rw ? 0.035 * (1 - up) * (1 - up) - hh : 0; SN[k] = Math.max(0, dd); MG[k] = SN[k] > 0.004 ? SNOW : ROCK; } } // the drift climbs its uphill flank (no trench at its foot)
   }
+  // one more soft pass on the snow now the walls and boulders are in (their drifts were cut cell by cell)
+  { const tmp = new Float32Array(NG * NG); tmp.set(SN);
+    for (let j = 1; j < NG - 1; j++) for (let i = 1; i < NG - 1; i++) { const k = j * NG + i; if (!IN[k] || MG[k] === ICE || MG[k] === PACKED) continue;
+      SN[k] = (tmp[k] * 4 + tmp[k - 1] + tmp[k + 1] + tmp[k - NG] + tmp[k + NG] + (tmp[k - NG - 1] + tmp[k - NG + 1] + tmp[k + NG - 1] + tmp[k + NG + 1]) * 0.5) / 10;
+      MG[k] = SN[k] > 0.004 ? SNOW : ROCK; } }
   // drifted snow fills every closed hollow to its spill height, then a whisker more so it still drains (Priority-Flood + epsilon, Barnes 2014):
   // noise makes pits, mountains have none, and a pit is where a ball stops for good
   { const T2 = Date.now(), N = NG * NG, S = new Float32Array(N), done = new Uint8Array(N), EPS = 0.000001;

@@ -55,3 +55,10 @@ export function mutate(route, rnd) {
 }
 const angd = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
 export const straightRoute = (vmax = 99) => ({ pts: [], vmax });
+
+// a stalled test bot tries 8 tilts for a second on a copy of the ride and takes the one that ends nearest the lip
+export function escapeDir(r, tick, TM = TILT_MAX) { const T0 = r.T; r.T = null; const s0 = structuredClone(r); r.T = T0; const [ex, ez] = exitPoint(0.4); let best = null, bd = 1e9;
+  for (let d = 0; d < 8; d++) { const a = d * Math.PI / 4, w = [Math.sin(a), -Math.cos(a)], c = structuredClone(s0); c.T = T0; c.events = [];
+    for (let k = 0; k < 240 && c.state !== 'done'; k++) { c.want = [w[0] * TM, w[1] * TM]; c.dig = false; tick(c); }
+    const dd = Math.hypot(c.p.x - ex, c.p.z - ez) - (Math.hypot(c.p.x - s0.p.x, c.p.z - s0.p.z) > 0.05 ? 0.2 : 0); if (dd < bd) { bd = dd; best = w; } }
+  return best; }

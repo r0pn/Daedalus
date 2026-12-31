@@ -11,7 +11,7 @@ import { makeTilt } from '@engine/input/tilt.js';
 import { makeRun, resetRun, advance, tick, makeTracks, enterFall, STEP } from './roll.js';
 import { GROUND, MT, placeMountain, roadAhead, buildWorld } from './world.js';
 import { ROUTES } from './route.js';
-import { follow } from './routes.js';
+import { follow, escapeDir } from './routes.js';
 import { HANDOFF } from './handoff.js';
 import { makeView } from './view.js';
 
@@ -43,7 +43,12 @@ const out = (r) => { const dx = r.p.x - MT.x, dz = r.p.z - MT.z, d = Math.hypot(
 const BOTS = {
   untouched: () => [[0, 0], false],
   straight: (r) => [out(r), false],
-  road: (() => { let f = null, key = null; return (r) => { if (key !== r.fallT || !f) { key = r.fallT; f = follow(ROUTES[0], { i: 0 }); } return f(r); }; })(), // the fastest route the search found
+  road: (() => { let esc = [0, 0], f = null, st = null, key = null, slow = 0, out = 0, px = 0, pz = 0; return (r) => { if (key !== r.fallT || !f) { key = r.fallT; st = { i: 0 }; f = follow(ROUTES[0], st); slow = 0; out = 0; }
+    const w = f(r); // the fastest route the search found (on a fresh mountain: on later tries the packed tracks change the line, so a stalled bot
+    if (r.stage === 'mountain') { slow += STEP; if (slow >= 0.5) { if (Math.hypot(r.p.x - px, r.p.z - pz) < 0.03 && out <= 0) { out = 0.8; st.i++; esc = escapeDir(r, tick); } slow = 0; px = r.p.x; pz = r.p.z; } } // under 3 cm in half a second: stalled
+    // a stalled bot tries tilts on a copy of the ride, as a hand would, holds the best one a while, then goes on
+    if (out > 0) { out -= STEP; return [esc, false]; }
+    return w; }; })(),
   around: (r) => [roadAhead(r.p.x, r.p.z), r.speed > 0.45],
   dig: (r) => [[0, 0], r.speed > 0.6],
 };
@@ -63,7 +68,7 @@ setEye(Q.get('eye') === 'far' ? 'far' : 'close'); $('eyeb').onclick = () => setE
 
 let best = null, started = false, eye = null;
 function boardAgain() { engineReset(er); ebot.reset(); if (started) engineStart(er); }
-function again() { if (run.stage !== 'wait') T.keep(); view.resetLast(); resetRun(run); $('card').classList.remove('show'); boardAgain(); phase = 'board'; eye = null; stage.resize(false); stage.renderer.toneMappingExposure = expoBoard; }
+function again() { if (run.stage !== 'wait') T.keep(); if (Q.get('bot') === 'road') T.clear(); /* the road bot replays the route found on a fresh mountain: old tracks would change its line */ view.resetLast(); resetRun(run); $('card').classList.remove('show'); boardAgain(); phase = 'board'; eye = null; stage.resize(false); stage.renderer.toneMappingExposure = expoBoard; }
 $('retry').onclick = again; $('again').onclick = again;
 $('go').onclick = async () => { await tilt.ask(); started = true; $('start').style.display = 'none'; again(); };
 if (bot || Q.has('auto')) { $('start').style.display = 'none'; started = true; engineStart(er); }
@@ -83,11 +88,12 @@ function update(dt) {
       phase = 'pit'; view.enter(holeM); enterFall(run, { x: holeM.x, y: HANDOFF.y, z: holeM.z }, { x: 0, y: HANDOFF.vy, z: 0 }, er.t); } }
   } else if (phase === 'pit') {
     let lean, dig;
-    if (bot) { [lean, dig] = bot(run); lean = [lean[0] * TILT_MAX, lean[1] * TILT_MAX]; }
+    let each = null;
+    if (bot) { each = (r) => { const [l, d] = bot(r); r.want = [l[0] * TILT_MAX, l[1] * TILT_MAX]; r.dig = d; }; each(run); lean = run.want; dig = run.dig; }
     else { const t = tilt.read(), f = view.eye.f; lean = [t[0] * -f.z + t[1] * -f.x, t[0] * f.x + t[1] * -f.z]; dig = fingers > 0 || !!keys[' ']; } // screen tilt to world: right = (-f.z, f.x), toward you = -f
     run.want = lean; run.dig = dig;
-    const evs = advance(run, dt);
-    for (const e of evs) if (e.kind === 'finish') { const mt = run.mtT; if (run.exitOK && (best == null || mt < best)) best = mt; $('clabel').textContent = run.exitOK ? 'LEG 1 DONE' : 'MISSED THE LIP'; $('ctime').textContent = run.exitOK ? run.t.toFixed(2) : 'off the edge'; $('cinfo').textContent = 'board ' + run.fallT.toFixed(2) + ' s \u00b7 mountain ' + mt.toFixed(2) + ' s \u00b7 best ' + best.toFixed(2) + ' s' + (run.airs ? ' \u00b7 ' + run.airs + ' jump' + (run.airs > 1 ? 's' : '') : '') + ' \u00b7 dug ' + run.digT.toFixed(1) + ' s'; $('card').classList.add('show'); }
+    const evs = advance(run, dt, each);
+    for (const e of evs) if (e.kind === 'finish') { const mt = run.mtT; if (run.exitOK && (best == null || mt < best)) best = mt; $('clabel').textContent = run.exitOK ? 'LEG 1 DONE' : 'MISSED THE LIP'; $('ctime').textContent = run.exitOK ? run.t.toFixed(2) : 'off the edge'; $('cinfo').textContent = 'board ' + run.fallT.toFixed(2) + ' s \u00b7 mountain ' + mt.toFixed(2) + ' s' + (best != null ? ' \u00b7 best ' + best.toFixed(2) + ' s' : '') + (run.airs ? ' \u00b7 ' + run.airs + ' jump' + (run.airs > 1 ? 's' : '') : '') + ' \u00b7 dug ' + run.digT.toFixed(1) + ' s'; $('card').classList.add('show'); }
   }
 }
 function hud() {

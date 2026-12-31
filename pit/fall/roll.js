@@ -135,5 +135,5 @@ function land(run, s) {
   run.air = 0;
 }
 
-export function advance(run, dt) { run.events.length = 0; run.acc += Math.max(0, Math.min(dt, 0.05)); while (run.acc >= STEP) { run.acc -= STEP; tick(run); } return run.events; }
+export function advance(run, dt, each) { run.events.length = 0; run.acc += Math.max(0, Math.min(dt, 0.05)); while (run.acc >= STEP) { run.acc -= STEP; if (each) each(run); tick(run); } return run.events; } // each: a bot steers every step, as in the search (once a frame it drifted off its route)
 export { feel };
