@@ -27,21 +27,34 @@ export function reset(run) { run.lip = null; run.timeK = 1; /* a new try starts 
 export function start(run) { if (run.state === 'ready') run.state = 'play'; }
 
 // dt: real seconds since the last call. tx, tz: wanted tilt in radians (+x rolls the ball right, +z toward the bottom).
+// Will the ball get out of this hole? Asked once, when it has swung a tenth of a turn round the lip: a copy of the ball is
+// rolled on for up to half a second with the tilt held as it is now. Nothing on the board changes (a ball step only reads it).
+// Yes only when it swings at least a sixth of a turn in all, never drops, and ends clear of the hole.
+// A changed tilt can still prove the guess wrong: then a ball that drops was slowed, or one that got out was not.
+function escapes(run, hole, sum, a0) { const b0 = run.ball; if (b0.tube || hole.link) return false;
+  const b = { ...b0 }; for (const k in b) { const v = b[k]; if (k !== 'hole' && k !== 'tube' && v && typeof v === 'object') b[k] = Array.isArray(v) ? v.slice() : ArrayBuffer.isView(v) ? v.slice() : { ...v }; }
+  const t = run.tilt, sx = Math.sin(t.ax), sz = Math.sin(t.az), cy = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz)), pull = b.r / 5.6, gv = { x: G * sx * pull, y: -G * cy, z: G * sz * pull }, ev = [];
+  let a = a0, off = 0; for (let n = 0; n < 120; n++) { ev.length = 0; stepBall(b, run.board, gv, STEP, ev); let on = false;
+    for (const e of ev) { if (e.kind === 'fell') return false; if (e.kind === 'rim' && e.hole === hole) { let d = e.sector - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; sum += d; a = e.sector; on = true; } }
+    off = on ? 0 : off + 1; if (off > 14 && Math.hypot(b.p.x - hole.x, b.p.z - hole.z) > hole.r && b.p.y > b.r * 0.9) return Math.abs(sum) > 1.05; }
+  return false; }
+
 // Returns the events of this call (hits, landings, falls) for sound, wear and the picture.
 export function advance(run, dt, tx, tz) {
   run.events.length = 0;
-  // slow motion at a hole's lip (robert Dec 30: the roll round the lip 'realistically'; it is in the physics but over in a tenth of a second): once the ball
-  // has swung a sixth of a turn round one hole's edge, time itself runs at .3 until it leaves the edge or drops, at most a quarter second of game time.
+  // slow motion at a hole's lip (robert Dec 30: the roll round the lip 'realistically'; it is in the physics but over in a tenth of a second;
+  // Dec 31: 'slow only when ball escape the hole but not that much'): when a ball swinging round one hole's edge is going to get out
+  // (escapes(), above), time runs at .4 until it leaves the edge, at most .3 s of game time. A ball that drops is never slowed.
   // The clock is game time, so a slowed moment costs the player nothing. Off with run.noSlow = true.
   const L = run.lip || (run.lip = { hole: null, a: 0, sum: 0, t: -1, on: 0, k: 1, used: 0 });
-  if (run.t < L.t || run.t < (L.on0 || 0)) { L.on = 0; L.cool = 0; L.k = 1; L.t = -1; L.on0 = 0; L.sum = 0; L.hole = null; } /* the clock went back (a restart by any road): nothing of the old try's slow motion is left */
+  if (run.t < L.t || run.t < (L.on0 || 0)) { L.on = 0; L.cool = 0; L.k = 1; L.t = -1; L.on0 = 0; L.sum = 0; L.hole = null; L.seen = 0; } /* the clock went back (a restart by any road): nothing of the old try's slow motion is left */
   if (L.on > 0 && (run.t - L.t > 0.06 || run.t - L.on0 > 0.3 || run.state !== 'play')) { L.on = 0; L.cool = 1; L.off = run.t; } if (run.state !== 'play') { L.on = 0; L.k = 1; } /* a fall or a finish ends it at once (Mac on 1843: the factor stayed low through the fall scene) */ if (L.cool) { if (run.t - L.t < 0.06) L.off = run.t; else if (run.t - L.off > 0.6) L.cool = 0; } /* once only: after a slowed moment it cannot fire again until the ball has been off every lip for 0.6 s (Mac on 1831: a ball riding a lip kept re-firing it) */
   const B = run.ball, fly = run.state === 'play' && ((B.tube && B.tube.ph === 'rise') || (B.air && B.p.y > B.r + 1)); /* a throw out of a portal: over in a tenth of a second at this size, so it plays at a third of the speed (the clock is game time: fair) */
-  L.k += ((L.on > 0 && !run.noSlow ? 0.2 : fly && !run.noSlow ? 0.33 : 1) - L.k) * Math.min(1, (Number.isFinite(dt) ? dt : 0) * 30); run.timeK = L.k;
+  L.k += ((L.on > 0 && !run.noSlow ? 0.4 /* robert Dec 31: 'slow only when ball escape the hole but not that much' (was 0.2, on every swing round a lip) */ : fly && !run.noSlow ? 0.33 : 1) - L.k) * Math.min(1, (Number.isFinite(dt) ? dt : 0) * 30); run.timeK = L.k;
   run.acc += Math.max(0, Math.min(Number.isFinite(dt) ? dt : 0, 0.05)) * L.k;
   const ev = run.events; let i0 = 0;
   while (run.acc >= STEP) { run.acc -= STEP; tick(run, tx, tz);
-    for (; i0 < ev.length; i0++) { const e = ev[i0]; if (e.kind === 'rim') { if (L.hole !== e.hole || run.t - L.t > 0.05) { L.hole = e.hole; L.sum = 0; L.a = e.sector; } let d = e.sector - L.a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; L.sum += d; L.a = e.sector; L.t = run.t; if (!L.on && Math.abs(L.sum) > 0.6 && !L.cool) { L.on = 1; L.on0 = run.t; } } } }
+    for (; i0 < ev.length; i0++) { const e = ev[i0]; if (e.kind === 'rim') { if (L.hole !== e.hole || run.t - L.t > 0.05) { L.hole = e.hole; L.sum = 0; L.a = e.sector; L.seen = 0; } let d = e.sector - L.a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; L.sum += d; L.a = e.sector; L.t = run.t; if (!L.on && Math.abs(L.sum) > 0.6 && !L.cool && !L.seen) { L.seen = 1; /* asked once per visit to a lip */ if (!run.noSlow && escapes(run, e.hole, L.sum, L.a)) { L.on = 1; L.on0 = run.t; } } } } }
   return run.events;
 }
 

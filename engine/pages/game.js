@@ -126,7 +126,7 @@ function step(dt) {
     if (BN.pilot && (run.state !== 'play' || run.t > 60)) { benchDone(); return; }
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = performance.now(); if (run.board.age && !BN.pilot) wear.keep(L().id, run.board); if (!BN.pilot && FB()) FB().ended(L().id, boardName(rn, at), run.state === 'won', run.t); if (run.state === 'won') won(); else { save.fell(L().id); if (cutV && !BN.pilot && run.ball.hole) cutV.start(run.ball.hole, run.ball); } keepBall(); }
     if (endT && run.state === 'lost' && !(cutV && cutV.active) && performance.now() - endT > 900) { fresh(); start(run); } }
-  ghostAt(run.t); view.sync(run); { const e = eyeFor(dt); stage.frame(run.up, cutEye || e); }
+  ghostAt(run.t); { const B = run.ball, lead = run.state === 'play' && !(B.tube && B.tube.ph !== 'rise') ? run.acc || 0 : 0, px = B.p.x, py = B.p.y, pz = B.p.z; /* draw the ball where it is NOW, between whole rule steps (engine 8a78533, as pages/play.js): slowed motion no longer stutters */ if (lead) { B.p.x += B.v.x * lead; B.p.y += B.v.y * lead; B.p.z += B.v.z * lead; } view.sync(run); const e = eyeFor(dt); stage.frame(run.up, cutEye || e); B.p.x = px; B.p.y = py; B.p.z = pz; }
 }
 // the menu's eye: low over the near end of the board, drifting slowly; a board that starts swoops down to the playing view
 let swoop = 0, drift = 0; const lean = [0, 0], EK = { a: 0.32, b: 0.34, y: 45, ahead: 0.55, inward: 0.35, period: 150, fov: 52, sway: 6 }, EYE = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 46 };
