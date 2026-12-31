@@ -17,7 +17,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: BACKROOMS }, LIST = SETS[Q.get('set')] || BOARDS, setKey = SETS[Q.get('set')] ? 'daedalus-level-set-' + Q.get('set') : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: BACKROOMS }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
