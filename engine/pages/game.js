@@ -87,7 +87,8 @@ const CB = {
 const scr = makeScreens(CB);
 function runCards() { const c = [1, 2, 3, 4].map((n) => { const t = save.tally(RUNS, n), open = save.isOpen(RUNS, n, 0); return { n, name: runName(n), about: ABOUT[n], done: t.done, count: RUNS[n].length, gold: t.medals[4] + t.medals[5], open, why: `Finish run ${n - 1} to open` }; });
   return c; }
-function runEnd() { const t = save.tally(RUNS, rn), nx = RUNS[rn + 1]; mode = 'menu'; scr.runend({ rn, name: runName(rn), total: t.total || t.sum, medals: t.medals, opens: nx ? `Run ${rn + 1} · ${runName(rn + 1)} is open` : '', opensRun: !!nx }); }
+let gain = null; try { gain = JSON.parse(sessionStorage.getItem('daedalus-gain')); sessionStorage.removeItem('daedalus-gain'); } catch (e) {} /* the rally's last finish, carried over the page hop */
+function runEnd() { const t = save.tally(RUNS, rn), nx = RUNS[rn + 1], g = gain && gain.run === rn ? gain.v : 0; mode = 'menu'; scr.runend({ rn, name: runName(rn), total: t.total || t.sum, gain: g, medals: t.medals, opens: nx ? `Run ${rn + 1} · ${runName(rn + 1)} is open` : '', opensRun: !!nx }); }
 
 // ---- the board as a menu background: the author bot rolls it, again and again
 const MENU = makeMenuBoard(); /* robert Dec 30: no ball behind the menu; a close, very slow oval fly-over of a dense maze at dusk */
@@ -105,7 +106,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) keepB
 
 function won() { if (!BN.pilot) mine.finish(L().id, run.t, run.ball.p); const B = L(), M = B.medals, was = save.tally(RUNS, rn).total, r = save.finish(B.id, run.t, M), now = save.tally(RUNS, rn).total, ord = [[2, 'bronze', M && M.bronze], [3, 'silver', M && M.silver], [4, 'gold', M && M.gold], [5, 'author', M && M.author]];
   const nm = ord.find((o) => o[0] > r.got && o[2]);
-  scr.result({ label: `Run ${rn} · ${boardName(rn, at)}`, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1][0].toUpperCase() + nm[1].slice(1)} at ${nm[2].toFixed(2)} s` : '', runSum: now, runWas: was }); } /* once a run is complete every finish shows its sum of bests (robert Dec 30: it vanished after a replay) */
+  scr.result({ label: `Run ${rn} · ${boardName(rn, at)}`, t: run.t, got: r.got, best: r.best, was: r.was, isBest: r.isBest, nextLabel: at + 1 < RUNS[rn].length ? 'Next' : save.runDone(RUNS, rn) ? 'Finish run' : 'Boards', nextMedal: nm ? `${nm[1][0].toUpperCase() + nm[1].slice(1)} at ${nm[2].toFixed(2)} s` : '', runSum: now, runWas: was }); gain = { run: rn, v: was && now ? was - now : 0 }; } /* once a run is complete every finish shows its sum of bests (robert Dec 30: it vanished after a replay) */
 
 // ---- the loop
 let last = performance.now(); const GOV = !Q.has('manual') && !Q.has('nogov');
