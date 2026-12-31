@@ -248,4 +248,13 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
 { const r = makeRun(BOARDS[0]); start(r); r.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; for (let i = 0; i < 30; i++) advance(r, 1 / 60, 0, 0); const a = r.timeK, t1 = r.t; /* a try restarted by a road that kept the old slow motion */
   const q = makeRun(BOARDS[0]); start(q); q.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; q.t = 5.04; reset(q); start(q); for (let i = 0; i < 30; i++) advance(q, 1 / 60, 0, 0);
   ok(a > 0.99 && t1 > 0.45 && q.timeK > 0.99, `slow motion never carries into a new try (factor ${a.toFixed(2)} and ${q.timeK.toFixed(2)}, ${t1.toFixed(2)} s played in half a second)`); }
+{ // slow motion at a lip: only for a ball that gets out, never for one that drops, and at .4 not .2 (robert Dec 31)
+  let slowOut = 0, slowFell = 0, least = 1;
+  for (let off = 0.5; off < 1.25; off += 0.03) for (const v of [120, 170, 220, 280]) { const R = makeRun({ ...BOARDS[0], id: 'lip', start: [0, -40], end: [25, 58, 6.3], holes: [[0, 0, 6.3]], walls: [] });
+    start(R); R.noWear = true; R.state = 'play'; R.ball.p.x = off * 6.3; R.ball.p.z = -19; R.ball.v.z = v; let slow = false;
+    for (let i = 0; i < 36 && R.state === 'play'; i++) { advance(R, 1 / 60, 0, 0); if (R.timeK < 0.95) slow = true; least = Math.min(least, R.timeK); }
+    if (slow) { if (R.state !== 'play' || R.ball.hole) slowFell++; else slowOut++; } }
+  ok(slowOut > 10 && slowFell === 0 && least > 0.39, `lip slow motion: ${slowOut} balls that got out were slowed, ${slowFell} that dropped; never slower than ${least.toFixed(2)}`);
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
