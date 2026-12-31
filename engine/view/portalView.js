@@ -32,8 +32,12 @@ export function makePortalView(group, board, opt = {}) {
     g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 0.5; g.beginPath(); g.moveTo(-E.r * 0.5, -E.r * 0.1); g.lineTo(-E.r * 0.1, -E.r * 0.5); g.stroke(); g.beginPath(); g.moveTo(-E.r * 0.3, E.r * 0.25); g.lineTo(E.r * 0.25, -E.r * 0.3); g.stroke();
     g.fillStyle = 'rgba(214,196,150,0.85)'; for (let i = 0; i < 4; i++) { g.save(); g.rotate(Math.PI / 4 + i * Math.PI / 2); g.fillRect(E.r + 0.1, -1.1, 1.6, 2.2); g.restore(); }
     lid = plane(cv, half, E.x, E.z, 0.08); lid.material.roughness = 0.15; }
+  // the shutter: a pair that has just thrown is shut for a moment (rules/portal.js REST): a dark leaf closes each of its holes, flush with the floor
+  const shuts = []; for (const h of board.holes) { if (!h.pair) continue; const half = h.r + 0.4, N = 128, k = N / (2 * half), cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.translate(N / 2, N / 2); g.scale(k, k);
+    g.fillStyle = 'rgba(58,54,46,1)'; g.beginPath(); g.arc(0, 0, h.r + 0.15, 0, 6.283); g.fill(); g.strokeStyle = INK[h.portal % INK.length] + '0.9)'; g.lineWidth = 0.35; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + h.portal; g.beginPath(); g.moveTo(Math.cos(a) * h.r, Math.sin(a) * h.r); g.lineTo(Math.cos(a + 1.9) * h.r * 0.25, Math.sin(a + 1.9) * h.r * 0.25); g.stroke(); }
+    const m = plane(cv, half, h.x, h.z, 0.04); m.visible = false; shuts.push({ h, m }); }
   return {
-    sync(run) { const b = run.ball, sp = Math.hypot(b.v.x, b.v.z);
+    sync(run) { for (const s of shuts) s.m.visible = s.h.lid > 0; const b = run.ball, sp = Math.hypot(b.v.x, b.v.z);
       for (const nd of needles) { const tw = nd.h.link, dx = tw.x - b.p.x, dz = tw.z - b.p.z, d = Math.hypot(dx, dz); let want = 0; /* the ball is rolling at this hole's twin: show the way it would leave here */
         if (run.state === 'play' && !b.tube && !b.hole && sp > 18 && d < 34 && d > tw.r * 0.6 && (dx * b.v.x + dz * b.v.z) / (d * sp) > 0.8) { want = Math.min(1, (sp - 18) / 40); nd.a = Math.atan2(b.v.z, b.v.x) + (tw.turn || 0); }
         const o = nd.m.material.opacity + (want - nd.m.material.opacity) * 0.25; nd.m.material.opacity = o; nd.m.visible = o > 0.02; nd.m.rotation.z = -nd.a; }

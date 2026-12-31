@@ -17,6 +17,7 @@ const SINK = 0.14;   // s the ball is seen dropping down the hole it fell into b
 const DARK = -60;    // mm: how deep it must be by then (the board's dark has it)
 const RUN = 0.10;    // s in the tube for the first...
 const PER_MM = 1 / 1500; // ...and per mm between the two holes (a far hole takes a moment longer)
+export const REST = 1.5; // s a pair is shut after it throws: both holes close like a shutter and are floor (hole.lid, the same switch as a lid of ice). Without it a ball thrown at a near wall rolled or fell straight back in, counted as a fresh run-up, and two facing walls threw it back and forth for ever (Mac check, Dec 31). It opens again once the time is up and the ball is clear of both holes.
 
 export function throwSpeed(hole, R, vIn, kick) { // hole: the one that throws; kick: the one the ball fell into
   const a = hole.bore ? hole.bore.lean : hole.lean, base = Math.sqrt((hole.r + R) * G / Math.sin(2 * a)) * 1.05;
@@ -33,7 +34,7 @@ export function enter(b, h, out) {
 
 // one fixed step of a ball in a portal. Returns true while the tube moves the ball (the ball's own physics then waits).
 export function stepTube(b, board, dt, out) {
-  const T = b.tube; if (!T) return false; T.t += dt;
+  const T = b.tube; if (!T) { const S = b.shut; if (S && (S.t -= dt) <= 0 && S.holes.every((h) => Math.hypot(b.p.x - h.x, b.p.z - h.z) > h.r + b.r)) { for (const h of S.holes) h.lid = 0; b.shut = null; out.push({ kind: 'open', hole: S.holes[0] }); } return false; } T.t += dt;
   if (T.ph === 'sink') { if (T.t < SINK && b.p.y > DARK) return false; T.ph = 'run'; T.t = 0; b.p.y = -190; /* out of sight down the hole it fell in */ b.v.x = b.v.y = b.v.z = 0; return true; }
   const kept = !T.to.bore, lean = kept ? T.to.lean : T.to.bore.lean, ux = Math.cos(T.hd), uz = Math.sin(T.hd), lx = ux * Math.cos(lean), ly = Math.sin(lean), lz = uz * Math.cos(lean);
   const ax = kept ? 0 : lx, ay = kept ? 1 : ly, az = kept ? 0 : lz; /* a pair's holes are drilled straight: the ball comes straight up the sleeve and takes its heading at the mouth; a pipe's bore is slanted the way it throws */
@@ -45,7 +46,7 @@ export function stepTube(b, board, dt, out) {
   { const sp = T.vOut * dt / b.r, h = Math.sin(sp / 2); b.q = qturn(b.q, [uz * h, 0, -ux * h, Math.cos(sp / 2)]); }
   if (s < L) return true;
   b.v.x = lx * T.vOut; b.v.y = ly * T.vOut; b.v.z = lz * T.vOut;
-  b.tube = null; b.hole = null; b.over = T.to; b.air = true; b.flew = true; b.contact = false;
+  b.tube = null; b.hole = null; b.over = T.to; b.air = true; b.flew = true; b.contact = false; if (kept) { T.to.lid = T.from.lid = 1; b.shut = { t: REST, holes: [T.to, T.from] }; }
   out.push({ kind: 'launch', hole: T.to, speed: T.vOut, vIn: T.vIn, hd: T.hd }); return false;
 }
 

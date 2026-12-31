@@ -29,6 +29,6 @@ export const SET = [
     start: [26, -45.5], end: [-20, 40], walls: [h(-37.5), h(4)], pairs: [{ a: [8, -45.5], b: [-12, -12], turn: 90 }],
     sol: [['run', 8, -45.5, 1], ['to', -25, -22], ['to', -25, -2.5], ['to', -12, -2.5], ['run', -12, -12, 1], ['to', -27.5, -45.5], ['run', 8, -45.5], ['in', -20, 40]] },
   { id: 'br-10', name: 'The lid', idea: 'The finish is sealed: only a ball that comes down on it breaks the lid. Everything you know, backwards from the goal.',
-    start: [2, 29], end: [26, 33], lid: true, walls: [box(-10, 32.5, 40, 52), h(19)], holes: [[12, 33.5]], pairs: [{ a: [-26, 45.8], b: [0, 0], turn: 90 }],
+    start: [2, 29], end: [26, 33], lid: { speed: 400 }, walls: [box(-10, 32.5, 40, 52), h(19)], holes: [[12, 33.5]], pairs: [{ a: [-26, 45.8], b: [0, 0], turn: 90 }],
     sol: [['to', -15.6, 34], ['to', -15.6, 45.8], ['run', -26, 45.8, 1], ['to', 0, -40], ['run', 0, 0], ['to', 26, 46], ['push', 26, 33, 0.3, 3], ['in', 26, 33]] },
 ];
