@@ -39,9 +39,9 @@ export function stepBall(b, board, g, dt, out) {
         v.x -= (1 + e) * vn * nx; v.y -= (1 + e) * vn * ny; v.z -= (1 + e) * vn * nz; knock = hit; }
       b.contact = true; out.push({ kind: 'rim', hole, speed: knock, energy: 0.5 * b.mass * knock * knock, x: rx, z: rz, sector: Math.atan2(uz, ux) }); }
     const lim = hole.r - R;
-    if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { v.x -= vr * ux; v.z -= vr * uz; } } // inside the sleeve
+    if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { const e = b.hole && board.abyss ? 1.5 : 1; /* once it has fallen it bounces off the shaft's wall (half its speed back) and carries its roll down with it; above that, on the lip, nothing changes */ v.x -= e * vr * ux; v.z -= e * vr * uz; } } // inside the sleeve
     if (p.y < -(board.floorT + R) && !b.hole) { out.push({ kind: 'fell', hole }); b.hole = hole; }
-    if (b.hole && board.abyss) { const cap = -(30 + 2.5 * Math.max(0, -p.y - board.floorT)); if (v.y < cap) v.y = cap; } /* down the abyss the ball sinks slowly at first and ever faster with depth: from the usual eye the shaft's wall hides it after a few centimetres, and a free fall would be gone in a tenth of a second (robert: 'the ball could take more time to disappear in the hole')  */
+    if (b.hole && board.abyss && v.y < -1400) v.y = -1400; /* robert Dec 31 on live 2335: 'the ball falling in the winning hole feels like a ball in an elevator. it doesn't use the same speed or angle it had': my slow sink of the evening is gone. It drops as it would, keeps the speed it came with and rattles off the shaft's wall; only the air holds it to 1.4 m a second, so the fall into the dark still lasts about a second */ /* down the abyss the ball sinks slowly at first and ever faster with depth: from the usual eye the shaft's wall hides it after a few centimetres, and a free fall would be gone in a tenth of a second (robert: 'the ball could take more time to disappear in the hole')  */
     if (p.y < R - board.depth) { p.y = R - board.depth; v.x = 0; v.y = 0; v.z = 0; } // the bottom of the box
   }
 
