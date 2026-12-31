@@ -1,7 +1,7 @@
 // Checks every build must pass, run without a screen: node tests/rules.test.mjs
 import { packWear, loadWear, clearWear } from '../matter/wear.js';
 import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
-import { makeRun, reset, start, tick, advance, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
+import { makeRun, reset, start, tick, advance, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js'; import { makeLife } from '../rules/life.js';
 import { G, MAT } from '../core/materials.js'; import { SHIPPED } from '../levels/shipped.js'; import { makeBoard } from '../core/board.js'; import { lipWidths, LIP, LIP_MIN } from '../view/lipWidth.js';
 const ZS = 1.6 * 65 / 141.3; /* the board has one shape (core/board.js SHAPE): a level's z, written on the 141.3 mm design box, lands at z * ZS in the box */
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
@@ -253,6 +253,15 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     for (let a = 0; a < H.length; a++) { if (w[a] < LIP) narrow++; for (let b = a + 1; b < H.length; b++) { const gap = Math.hypot(H[a].x - H[b].x, H[a].z - H[b].z) - H[a].r - H[b].r; if (w[a] + w[b] >= gap || gap < 2 * LIP_MIN + 0.1) bad.push(`${L.id}: holes ${a},${b} ${gap.toFixed(2)} mm apart`); } } }
   for (const b of bad.slice(0, 8)) console.log('   ', b);
   ok(!bad.length, `all ${n} shipped boards of runs 1-3 pass the level check and keep hole cuts apart (${narrow} hole edges have a narrowed cut and round less)`); }
+{ // the lip's look-ahead must match the real roll with everything that steers the ball: wear kept from try to try and a ball with a life (dents, dice). Mac on 1643: 2 of 300 slowed balls dropped
+  const R = makeRun(BOARDS[1]); R.life = makeLife(); start(R); let good = 0, bad = 0;
+  for (let hi = 0; hi < R.board.holes.length; hi++) for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (let off = .5; off < 1.25; off += .05) {
+    const rub = R.board.polish.data, marks = R.board.marks.list, rims = R.board.rims.get(); reset(R); R.board.rims.set(rims); R.board.polish.set(rub); R.board.marks.set(marks);
+    const b = R.ball, h = R.board.holes[hi]; R.state = 'play'; b.p.x = h.x - dx * 1.7 * h.r + dz * off * h.r; b.p.z = h.z - dz * 1.7 * h.r + dx * off * h.r; b.v.x = dx * 220; b.v.z = dz * 220; let mn = 1;
+    for (let i = 0; i < 36 && R.state === 'play'; i++) { advance(R, 1 / 60, 0, 0); mn = Math.min(mn, R.timeK); } if (mn < .95) { if (R.state !== 'play' || b.hole) bad++; else good++; } }
+  ok(good > 40 && bad === 0, `lip slow motion on a worn board with a dented ball: ${good} slowed balls got out, ${bad} dropped`);
+}
+
 { // slow motion at a lip: only for a ball that gets out, never for one that drops, and at .4 not .2 (robert Dec 31)
   let slowOut = 0, slowFell = 0, least = 1;
   for (let off = 0.5; off < 1.25; off += 0.03) for (const v of [120, 170, 220, 280]) { const R = makeRun({ ...BOARDS[0], id: 'lip', start: [0, -40], end: [25, 58, 6.3], holes: [[0, 0, 6.3]], walls: [] });

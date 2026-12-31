@@ -6,7 +6,7 @@ import { makeBall, stepBall, collideBalls } from '../core/ball.js';
 import { enter as enterPortal, stepTube } from './portal.js';
 import { makeLoose } from '../matter/loose.js';
 import { makeWater } from '../matter/water.js';
-import { lifeStep, lumpFn } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSpray } from '../matter/spray.js';
+import { lifeStep, lumpFn, dentRoll } from './life.js'; import { makePolish } from '../matter/polish.js'; import { makeMarks } from '../matter/marks.js'; import { makeRims } from '../matter/rims.js'; import { makeCaps } from '../matter/caps.js'; import { makeSpray } from '../matter/spray.js';
 import { WEATHER } from '../matter/weather.js'; import { makeIce } from '../matter/ice.js';
 
 export const STEP = 1 / 240;                      // seconds per physics step
@@ -28,16 +28,21 @@ export function start(run) { if (run.state === 'ready') run.state = 'play'; }
 
 // dt: real seconds since the last call. tx, tz: wanted tilt in radians (+x rolls the ball right, +z toward the bottom).
 // Will the ball get out of this hole? Asked once, when it has swung a tenth of a turn round the lip: a copy of the ball is
-// rolled on for up to half a second with the tilt held as it is now. Nothing on the board changes (a ball step only reads it).
+// rolled on for half a second with the hand's tilt held as it is now. Nothing on the board changes (a ball step only reads it).
 // Yes only when it swings at least a sixth of a turn in all, never drops, and ends clear of the hole.
 // A changed tilt can still prove the guess wrong: then a ball that drops was slowed, or one that got out was not.
-function escapes(run, hole, sum, a0) { const b0 = run.ball; if (b0.tube || hole.link) return false;
+function escapes(run, hole, sum, a0, tx, tz) { const b0 = run.ball; if (b0.tube || hole.link) return false;
   const b = { ...b0 }; for (const k in b) { const v = b[k]; if (k !== 'hole' && k !== 'tube' && v && typeof v === 'object') b[k] = Array.isArray(v) ? v.slice() : ArrayBuffer.isView(v) ? v.slice() : { ...v }; }
-  const t = run.tilt, sx = Math.sin(t.ax), sz = Math.sin(t.az), cy = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz)), pull = b.r / 5.6, gv = { x: G * sx * pull, y: -G * cy, z: G * sz * pull }, ev = [];
-  let a = a0, off = 0; for (let n = 0; n < 120; n++) { ev.length = 0; stepBall(b, run.board, gv, STEP, ev); let on = false;
-    for (const e of ev) { if (e.kind === 'fell') return false; if (e.kind === 'rim' && e.hole === hole) { let d = e.sector - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; sum += d; a = e.sector; on = true; } }
+  const c = (v) => Math.max(-TILT_MAX, Math.min(TILT_MAX, v || 0)), ease = 1 - Math.exp(-STEP / TILT_LAG), pull = b.r / 5.6, gv = { x: 0, y: 0, z: 0 }, ev = []; let ax = run.tilt.ax, az = run.tilt.az; /* the box goes on easing toward the hand's tilt, as in tick() */
+  const wear = !run.noWear, P = run.board.polish, keptE = wear ? run.board.holes.map((h) => h.edge.slice()) : null, keptP = wear && P ? P.save() : null; /* the ball wears the edge and the lane as it goes, and at a lip that is enough to change the outcome (Mac on 1643: 2 of 300 slowed balls dropped): the copy wears them too, then the wood is put back */
+  const lf = run.life ? (run.board.loose ? run.life : structuredClone(run.life)) : null, fake = lf && !run.board.loose ? { ball: b, board: run.board, state: 'play', t: run.t, n: run.n } : null;
+  let a = a0, off = 0, res = true; for (let n = 0; n < 120 && res; n++) { ev.length = 0; ax += (c(tx) - ax) * ease; az += (c(tz) - az) * ease; { const sx = Math.sin(ax), sz = Math.sin(az), cy = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz)); gv.x = G * sx * pull; gv.y = -G * cy; gv.z = G * sz * pull; } stepBall(b, run.board, gv, STEP, ev); let on = false;
+    if (lf) { if (fake) lifeStep(lf, fake, ev, 0, STEP, 0); else dentRoll(lf, b, STEP); } /* a dented ball hitches as it rolls and bounces off line when it meets a wall on a flat: enough to decide a lip (Mac on 1643). On bare and wet wood the copy lives the ball's whole life on a copy of it, dice included; on loose ground (which the look-ahead cannot pour) only the hitch */
+    if (wear) { for (const e of ev) if (e.kind === 'rim') run.board.rims.wear(e.hole, e.sector, e.speed); if (P && b.contact && !b.hole && b.v.x * b.v.x + b.v.z * b.v.z > 400) P.rub(b.p.x, b.p.z); }
+    for (const e of ev) { if (e.kind === 'fell') res = false; if (e.kind === 'rim' && e.hole === hole) { let d = e.sector - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; sum += d; a = e.sector; on = true; } }
     off = on ? 0 : off + 1; }
-  return off > 14 && !b.hole && Math.hypot(b.p.x - hole.x, b.p.z - hole.z) > hole.r && b.p.y > b.r * 0.9 && Math.abs(sum) > 1.05; } // the whole half second is rolled: a ball that gets out and is knocked back in by a wall, or into the next hole, did not escape
+  if (wear) { run.board.holes.forEach((h, i) => h.edge.set(keptE[i])); if (keptP) P.load(keptP); }
+  return res && off > 14 && !b.hole && Math.hypot(b.p.x - hole.x, b.p.z - hole.z) > hole.r && b.p.y > b.r * 0.9 && Math.abs(sum) > 1.05; } // the whole half second is rolled: a ball that gets out and is knocked back in by a wall, or into the next hole, did not escape
 
 // Returns the events of this call (hits, landings, falls) for sound, wear and the picture.
 export function advance(run, dt, tx, tz) {
@@ -54,7 +59,7 @@ export function advance(run, dt, tx, tz) {
   run.acc += Math.max(0, Math.min(Number.isFinite(dt) ? dt : 0, 0.05)) * L.k;
   const ev = run.events; let i0 = 0;
   while (run.acc >= STEP) { run.acc -= STEP; tick(run, tx, tz);
-    for (; i0 < ev.length; i0++) { const e = ev[i0]; if (e.kind === 'rim') { if (L.hole !== e.hole || run.t - L.t > 0.05) { L.hole = e.hole; L.sum = 0; L.a = e.sector; L.seen = 0; } let d = e.sector - L.a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; L.sum += d; L.a = e.sector; L.t = run.t; if (!L.on && Math.abs(L.sum) > 0.6 && !L.cool && !L.seen) { L.seen = 1; /* asked once per visit to a lip */ if (!run.noSlow && escapes(run, e.hole, L.sum, L.a)) { L.on = 1; L.on0 = run.t; } } } } }
+    for (; i0 < ev.length; i0++) { const e = ev[i0]; if (e.kind === 'rim') { if (L.hole !== e.hole || run.t - L.t > 0.05) { L.hole = e.hole; L.sum = 0; L.a = e.sector; L.seen = 0; } let d = e.sector - L.a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; L.sum += d; L.a = e.sector; L.t = run.t; if (!L.on && Math.abs(L.sum) > 0.6 && !L.cool && !L.seen) { L.seen = 1; /* asked once per visit to a lip */ if (!run.noSlow && escapes(run, e.hole, L.sum, L.a, tx, tz)) { L.on = 1; L.on0 = run.t; } } } } }
   return run.events;
 }
 
