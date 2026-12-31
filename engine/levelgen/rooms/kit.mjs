@@ -8,7 +8,7 @@ export const v = (x, z0 = -52, z1 = 52, t = WT) => [x - t / 2, x + t / 2, z0, z1
 export const box = (x0, x1, z0, z1) => [x0, x1, z0, z1];
 export function level(d) {
   const L = { id: d.id, name: d.name, floor: 'birch', weather: 'fluoro', guide: 'none', fall: 'abyss', tall: true, ball: { r: R },
-    start: [d.start[0], sz(d.start[1])], walls: d.walls.map(([a, b, c, e]) => [r2(a), r2(b), sz(c), sz(e)]),
+    start: [d.start[0], sz(d.start[1])], walls: (d.walls || []).map(([a, b, c, e]) => [r2(a), r2(b), sz(c), sz(e)]),
     portals: (d.pairs || []).map((P) => ({ in: [P.a[0], sz(P.a[1]), HR], out: [P.b[0], sz(P.b[1]), HR], lean: P.lean || LEAN, kick: P.kick || KICK, ...(P.turn ? { turn: P.turn } : {}) })),
     holes: (d.holes || []).map(([x, z]) => [x, sz(z), HR]), end: [d.end[0], sz(d.end[1]), HR] };
   if (d.lid) L.lid = d.lid === true ? {} : d.lid; if (d.bags) L.bags = d.bags.map(([a, b, c, e]) => [a, b, sz(c), sz(e)]);
