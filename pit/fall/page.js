@@ -43,7 +43,8 @@ const out = (r) => { const dx = r.p.x - MT.x, dz = r.p.z - MT.z, d = Math.hypot(
 const BOTS = {
   untouched: () => [[0, 0], false],
   straight: (r) => [out(r), false],
-  road: (() => { let esc = [0, 0], f = null, st = null, key = null, slow = 0, out = 0, px = 0, pz = 0; return (r) => { if (key !== r.fallT || !f) { key = r.fallT; st = { i: 0 }; f = follow(ROUTES[0], st); slow = 0; out = 0; }
+  road: (() => { let esc = [0, 0], f = null, st = null, key = null, slow = 0, out = 0, px = 0, pz = 0; return (r) => { if (r.t < key || !f) { st = { i: 0 }; f = follow(ROUTES[0], st); slow = 0; out = 0; }
+    key = r.t; /* a new ride's clock starts again (each ride's board time is the same, so it can't tell rides apart) */
     const w = f(r); // the fastest route the search found (on a fresh mountain: on later tries the packed tracks change the line, so a stalled bot
     if (r.stage === 'mountain') { slow += STEP; if (slow >= 0.5) { if (Math.hypot(r.p.x - px, r.p.z - pz) < 0.03 && out <= 0) { out = 0.8; st.i++; esc = escapeDir(r, tick); } slow = 0; px = r.p.x; pz = r.p.z; } } // under 3 cm in half a second: stalled
     // a stalled bot tries tilts on a copy of the ride, as a hand would, holds the best one a while, then goes on
