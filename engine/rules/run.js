@@ -36,8 +36,8 @@ function escapes(run, hole, sum, a0) { const b0 = run.ball; if (b0.tube || hole.
   const t = run.tilt, sx = Math.sin(t.ax), sz = Math.sin(t.az), cy = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz)), pull = b.r / 5.6, gv = { x: G * sx * pull, y: -G * cy, z: G * sz * pull }, ev = [];
   let a = a0, off = 0; for (let n = 0; n < 120; n++) { ev.length = 0; stepBall(b, run.board, gv, STEP, ev); let on = false;
     for (const e of ev) { if (e.kind === 'fell') return false; if (e.kind === 'rim' && e.hole === hole) { let d = e.sector - a; if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI; sum += d; a = e.sector; on = true; } }
-    off = on ? 0 : off + 1; if (off > 14 && Math.hypot(b.p.x - hole.x, b.p.z - hole.z) > hole.r && b.p.y > b.r * 0.9) return Math.abs(sum) > 1.05; }
-  return false; }
+    off = on ? 0 : off + 1; }
+  return off > 14 && !b.hole && Math.hypot(b.p.x - hole.x, b.p.z - hole.z) > hole.r && b.p.y > b.r * 0.9 && Math.abs(sum) > 1.05; } // the whole half second is rolled: a ball that gets out and is knocked back in by a wall, or into the next hole, did not escape
 
 // Returns the events of this call (hits, landings, falls) for sound, wear and the picture.
 export function advance(run, dt, tx, tz) {
