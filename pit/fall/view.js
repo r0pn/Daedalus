@@ -20,13 +20,14 @@ export function makeView(el, renderer) { // renderer: the engine stage's
   // hanging down past the rim so the island has a cut edge seen from above
   const NRI = Math.ceil((MT.R + MT.JAG) / 0.003), SEG = 1024, NR = NRI + 2, nV = NR * (SEG + 1);
   const pos = new Float32Array(nV * 3), colA = new Float32Array(nV * 3), snowA = new Float32Array(nV); const g = {}, C = new THREE.Color();
+  const prevY = new Float32Array(SEG + 1);
   for (let i = 0; i < NR; i++) for (let j = 0; j <= SEG; j++) {
     const a = (j / SEG) * Math.PI * 2, Ri = islandR(a), u = Math.min(i, NRI) / NRI, RMX = MT.R + MT.JAG, RIN = 0.745, rr = u * RMX, r = (i >= NRI ? Ri : rr < RIN ? rr : RIN + (rr - RIN) / (RMX - RIN) * (Ri - RIN)) - 1e-4, /* rings stay round over the ledges (wiggly rings cut their edges into teeth), and bend to the jagged outline only outside them */ x = MT.x + Math.sin(a) * r, z = MT.z - Math.cos(a) * r, k = i * (SEG + 1) + j;
-    mountain(x, z, g); if (i === NR - 1) g.y -= 0.12; // the skirt
+    mountain(x, z, g); if (g.edge) g.y = prevY[j] - 0.003; prevY[j] = g.y; if (i === NR - 1) g.y -= 0.12; // the skirt (a vertex that tests just outside the outline keeps the ring inside's height: at -60 m it drew a fan of slivers below the island, Mac 1604)
     pos[k * 3] = x; pos[k * 3 + 1] = g.y; pos[k * 3 + 2] = z;
     const sw = sstep(0.004, 0.02, g.cover); snowA[k] = sw;
     const n1 = 0.94 + 0.06 * Math.sin(x * 9.1 + z * 7.3);
-    C.setRGB(mix(0.16, 0.92, sw) * n1, mix(0.17, 0.94, sw) * n1, mix(0.21, 0.99, sw) * n1, THREE.SRGBColorSpace); // dark rock through bright snow
+    C.setRGB(mix(0.40, 0.92, sw) * n1, mix(0.42, 0.94, sw) * n1, mix(0.48, 0.99, sw) * n1, THREE.SRGBColorSpace); // grey rock through bright snow (at .16 the rock between ledges drew pure black, Mac 1604)
     colA[k * 3] = C.r; colA[k * 3 + 1] = C.g; colA[k * 3 + 2] = C.b;
   }
   const idx = new Uint32Array((NR - 1) * SEG * 6); { let q = 0; for (let i = 0; i < NR - 1; i++) for (let j = 0; j < SEG; j++) { const a = i * (SEG + 1) + j, b = a + 1, c = a + SEG + 1, d = c + 1; idx[q++] = a; idx[q++] = b; idx[q++] = c; idx[q++] = b; idx[q++] = d; idx[q++] = c; } }
@@ -86,9 +87,10 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   };
   const mtn = new THREE.Mesh(geo, snowMat); mtn.receiveShadow = mtn.castShadow = true; scene.add(mtn);
   // the floating mountain's underside: dark rock tapering to a point below
+  let underside = null;
   { const g2 = new THREE.ConeGeometry(MT.R, MT.under, 96, 12, true); const p2 = g2.attributes.position;
     for (let i = 0; i < p2.count; i++) { const x = p2.getX(i), y = p2.getY(i), z = p2.getZ(i), k = (y / MT.under + 0.5); const n = 1 + 0.12 * Math.sin(x * 3.1 + y * 2.3) * Math.cos(z * 2.7) * k; p2.setXYZ(i, x * n, y, z * n); }
-    g2.computeVertexNormals(); const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0x232634, roughness: 0.95 })); m.rotation.x = Math.PI; m.position.set(MT.x, MT.top - MT.H - MT.under / 2, MT.z); scene.add(m); }
+    g2.computeVertexNormals(); const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0x232634, roughness: 0.95 })); m.rotation.x = Math.PI; m.position.set(MT.x, MT.top - MT.H - MT.under / 2, MT.z); scene.add(m); underside = m; }
 
   // ---- night sky and stars (only drawn once the board is behind)
   const skyU = { uTop: { value: new THREE.Color(0x02060f) }, uLow: { value: new THREE.Color(0x13264a) }, uDay: { value: 0 } };
@@ -107,7 +109,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
 
   // ---- light: the moon (its key casts the mountain's shadows) and a cold fill
   const key = new THREE.DirectionalLight(0xffffff, 3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0003; key.shadow.normalBias = 0.004; scene.add(key, key.target);
-  const fill = new THREE.HemisphereLight(0xb8c8ff, 0x3a4458, 1.3); // night sky fill: the shaded rock stays readable, cold scene.add(fill);
+  const fill = new THREE.HemisphereLight(0xb8c8ff, 0x3a4458, 1.3); scene.add(fill); // night sky fill: the shaded rock stays readable, cold
   const MOON = { el: 18, az: 315 }; // low moon: long blue shadows across the spurs
   let lightStage = '', expo = 1;
   function setLight(stage) {
@@ -117,7 +119,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
       key.position.set(MT.x, MT.top, MT.z).addScaledVector(d, 14); key.target.position.set(MT.x, MT.top - MT.H * 0.5, MT.z);
       const low = 1 - sstep(5, 35, MOON.el);
       key.color.setRGB(0.72, 0.82, 1.0, THREE.SRGBColorSpace); key.intensity = 3.0 - 0.4 * low; const c = key.shadow.camera; c.left = c.bottom = -MT.R - 0.5; c.right = c.top = MT.R + 0.5; c.near = 1; c.far = 40; c.updateProjectionMatrix(); key.shadow.radius = 10 + 6 * low; key.shadow.intensity = 0.72 - 0.2 * low; // never hard: wide soft edge, and the shade keeps sky light
-      fill.color.setRGB(0.30, 0.40, 0.70, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.10, 0.12, 0.18, THREE.SRGBColorSpace); fill.intensity = 1.0 + 0.4 * low; expo = 1.0 + 0.3 * low;
+      fill.color.setRGB(0.50, 0.56, 0.78, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.10, 0.12, 0.18, THREE.SRGBColorSpace); fill.intensity = 1.0 + 0.4 * low; expo = 1.0 + 0.3 * low;
       U.uMoon.value.copy(d);
     }
     renderer.shadowMap.needsUpdate = true;
@@ -133,7 +135,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   // the engine's bronze (view/look.js LOOK.bronze: its colour, roughness and cast-skin bump), mirroring the night instead of the box
   const LB = LOOK.bronze, bb = tl.load(PIC[LB.bump]); bb.wrapS = bb.wrapT = THREE.RepeatWrapping;
   const ballMat = new THREE.MeshStandardMaterial({ color: LB.color, metalness: LB.metal, roughness: LB.rough, envMap: envNight, bumpMap: bb, bumpScale: LB.bumpScale });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), ballMat); ball.castShadow = true; ball.receiveShadow = true; scene.add(ball);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), ballMat); ball.castShadow = false; ball.receiveShadow = true; /* its shadow is the soft moon blob: in the shadow map it came out crisp (Mac 1604) */ scene.add(ball);
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const moonBlob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x040814, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(moonBlob);
   const plumb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x06080f, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); plumb.rotation.x = -Math.PI / 2; scene.add(plumb);
@@ -147,7 +149,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   const EYE_H = { close: 0.55, far: 1.4 };
   function aim(run, dt, force) {
     const p = run.p, st = run.stage, ft = run.t - run.fallT, h = EYE_H[eye.mode] || EYE_H.close;
-    let kx = force ? 1 : 1 - Math.exp(-dt * 10), ky = force ? 1 : 1 - Math.exp(-dt * (st === 'fall' ? 20 : 4));
+    let kx = force ? 1 : 1 - Math.exp(-dt * 10), ky = force ? 1 : 1 - Math.exp(-dt * (st === 'fall' || st === 'sky' ? 20 : 4));
     if (st === 'fall' && ft < 1.0) { const e = sstep(0, 1.0, ft); tp.set(mix(HOLE.x, p.x, e), mix(-0.006, p.y + h, e), mix(HOLE.z, p.z, e)); kx = ky = 1; } // from the hole's mouth, where the engine's abyss shot left the eye
     else tp.set(p.x, p.y + h, p.z);
     eye.pos.x += (tp.x - eye.pos.x) * kx; eye.pos.z += (tp.z - eye.pos.z) * kx; eye.pos.y += (tp.y - eye.pos.y) * ky;
@@ -169,6 +171,7 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
     skyU.uDay.value = day; fog.density = night ? mix(mix(0.05, 1.6, dark), 0.6, day) : 0; fog.color.setRGB(mix(0.02, 0.9, day) * (1 - dark), mix(0.045, 0.93, day) * (1 - dark), mix(0.10, 0.97, day) * (1 - dark));
     bg.setRGB(night ? fog.color.r : 0, night ? fog.color.g : 0, night ? fog.color.b : 0);
     ball.position.set(p.x, p.y, p.z);
+    if (underside) underside.visible = st !== 'sky'; // off the edge it drew as a fan of bright slivers in the day haze (Mac 1604)
     const w = Math.hypot(run.spin.x, run.spin.z); if (w > 1e-4) { ax.set(run.spin.x / w, 0, run.spin.z / w); Qb.setFromAxisAngle(ax, w * dt); ball.quaternion.premultiply(Qb); }
     // plumb shadow on the mountain: tight when touching, wide and faint high above (reads the landing while falling)
     if (night && st !== 'sky') { mountain(p.x, p.z, gg); if (!gg.edge) { const h = Math.max(0, p.y - BALL_R - gg.y); const s = BALL_R * (1.8 + h * 6); plumb.visible = true; plumb.scale.set(s, s, 1); plumb.position.set(p.x, gg.y + 0.002, p.z); plumb.material.opacity = 0.5 / (1 + h * 3);
