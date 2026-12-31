@@ -12,7 +12,8 @@ export function makePolish(board) {
       const n = j * PW + i; if (n === last) return; last = n;
       for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const m = n + b * PW + a; data[m] = Math.min(255, data[m] + Math.round(20 * Math.exp(-(a * a + b * b) / 4.5))); } // a lane about as wide as the ball's shadow core
       P.rev++; },
-    set(from) { data.set(from); last = -1; P.rev++; },
+    set(from) { if (from && from.length === data.length) data.set(from); else data.fill(0); last = -1; P.rev++; },
+    clear() { data.fill(0); last = -1; P.rev++; },
   };
   return P;
 }
