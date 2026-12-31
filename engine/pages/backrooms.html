@@ -19,7 +19,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 13px/
 #lv span{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(250,240,222,.18);font-size:12px}
 #lv span.on{background:rgba(250,240,222,.92);color:#3a2414}
 #wx,#gr{display:flex;gap:8px}#wx span,#gr span{padding:5px 9px;border-radius:999px;background:rgba(250,240,222,.18);font-size:11px}#wx span.on,#gr span.on{background:rgba(250,240,222,.92);color:#3a2414}
-</style></head><body>
+</style><style>#wx, #gr { display: none !important; } /* the Backrooms test: no weather or ground chips on the start screen (robert's phone ended up on snow, Dec 30) */</style></head><body>
 <div id="view"></div>
 <div id="status"></div><div id="build">/*BUILD*/ <span id="gov"></span></div><div id="clock"></div><div id="msg"></div>
 <button id="allow">Allow tilt</button><div id="start"><div id="lv"></div><div id="wx"></div><div id="gr"></div><button id="go">Tap to start</button><p>Tilt your phone to roll the ball into the brass-ringed hole. No tilt? Drag a finger.</p></div>

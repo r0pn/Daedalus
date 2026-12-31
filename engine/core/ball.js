@@ -41,6 +41,7 @@ export function stepBall(b, board, g, dt, out) {
     const lim = hole.r - R;
     if (p.y < 0 && lim > 0 && hd > lim) { p.x = hole.x + ux * lim; p.z = hole.z + uz * lim; const vr = v.x * ux + v.z * uz; if (vr > 0) { v.x -= vr * ux; v.z -= vr * uz; } } // inside the sleeve
     if (p.y < -(board.floorT + R) && !b.hole) { out.push({ kind: 'fell', hole }); b.hole = hole; }
+    if (b.hole && board.abyss) { const cap = -(30 + 2.5 * Math.max(0, -p.y - board.floorT)); if (v.y < cap) v.y = cap; } /* down the abyss the ball sinks slowly at first and ever faster with depth: from the usual eye the shaft's wall hides it after a few centimetres, and a free fall would be gone in a tenth of a second (robert: 'the ball could take more time to disappear in the hole')  */
     if (p.y < R - board.depth) { p.y = R - board.depth; v.x = 0; v.y = 0; v.z = 0; } // the bottom of the box
   }
 

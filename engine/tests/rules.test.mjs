@@ -1,6 +1,6 @@
 // Checks every build must pass, run without a screen: node tests/rules.test.mjs
 import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
-import { makeRun, reset, start, tick, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
+import { makeRun, reset, start, tick, advance, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
 import { G, MAT } from '../core/materials.js';
 const ZS = 1.6 * 65 / 141.3; /* the board has one shape (core/board.js SHAPE): a level's z, written on the 141.3 mm design box, lands at z * ZS in the box */
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
@@ -228,4 +228,7 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const a = makeBall(makeRun(open).board), b = makeBall(makeRun(open).board); b.p.x = a.p.x + 10; b.p.y = 20; a.p.y = 20; a.v.x = 300; b.v.x = -100; b.mass *= 0.5; const ev = []; a.p.x += 1.5;
   const m0 = a.mass * a.v.x + b.mass * b.v.x; collideBalls(a, b, ev); const m1 = a.mass * a.v.x + b.mass * b.v.x;
   ok(ev.length === 1 && Math.abs(m1 / m0 - 1) < 1e-9 && b.v.x > a.v.x, `clash: two balls meeting in the air swap momentum and part (${a.v.x.toFixed(0)}, ${b.v.x.toFixed(0)} mm/s)`); }
+{ const r = makeRun(BOARDS[0]); start(r); r.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; for (let i = 0; i < 30; i++) advance(r, 1 / 60, 0, 0); const a = r.timeK, t1 = r.t; /* a try restarted by a road that kept the old slow motion */
+  const q = makeRun(BOARDS[0]); start(q); q.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; q.t = 5.04; reset(q); start(q); for (let i = 0; i < 30; i++) advance(q, 1 / 60, 0, 0);
+  ok(a > 0.99 && t1 > 0.45 && q.timeK > 0.99, `slow motion never carries into a new try (factor ${a.toFixed(2)} and ${q.timeK.toFixed(2)}, ${t1.toFixed(2)} s played in half a second)`); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
