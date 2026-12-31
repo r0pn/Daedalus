@@ -51,15 +51,15 @@ const blocks = (K, list) => list.map(([x0, x1, z0, z1]) => [x0 * K.X, x1 * K.X, 
 export const B = [
   ['Straight, padded', (K) => [K.BC, K.fC, [], []]], /* robert Dec 30: run 1's first board again, with an impact bag on each side wall beside the finish */
   ['Not the corner', (K) => [[0, K.cz], [8, over(K, K.row(3))], [K.Rw(far(K), K.row(3))], []]],
-  ['Two wrong corners', (K) => [[0, K.cz], [0, over(K, K.row(3))], [K.Rw(far(K), K.row(3))], [[K.hx, -K.hz], [-K.hx, -K.hz]]]], /* robert Dec 30: the second hole in the top left, where a ball sent up the open side ends */
+  ['Two wrong corners', (K) => [[0, K.cz], [0, over(K, K.row(3.4))], [K.Rw(far(K), K.row(3.4))], [[K.hx, -K.hzN], [-K.hx, -K.hzN]]]], /* robert Dec 30: the second hole in the top left, where a ball sent up the open side ends */
   ['Zig and zag', (K) => [K.BR, K.fC, [K.Rw(far(K), K.row(6.3)), K.L(far(K), K.row(4.6))], [[K.side, K.row(2.1)]]]], /* straight above the gap: a ball sent up the right side without bending falls in */
   ['Zig, zag and a trap', (K) => [K.BR, K.fC, [K.Rw(far(K), K.row(6.3)), K.L(far(K), K.row(4.6))], [[K.side, K.row(2.1)], [2, K.row(3.6)]]]],
   ['The long U', (K) => [K.TL, K.fTR, [K.V(0, -K.Z, 22)], [[-K.hx, K.hz - 14], [K.hx, K.hz - 14]]]],
   ['Three shelves', (K) => [K.BL, K.fTL, [K.L(K.W - 2.1 * K.BALL, K.row(6)), K.Rw(K.W - 2.1 * K.BALL, K.row(4.3)), K.L(K.W - 2.1 * K.BALL, K.row(2.6))], [[K.hx, K.row(5.15)], [-K.hx, K.row(3.45)]]]],
   ['First spiral', (K) => spiral(K, 1.85 * K.BALL, 3), { wide: 2 }], /* robert: 7 and 8 were twins. The spiral shows the box growing round the ball */
   ['Pool', (K) => [K.BL, K.fTR, [], [[-K.side + 4, K.row(3)], [0, K.row(4)], [K.side - 4, K.row(5)], [0, K.row(2)], [-K.side + 9, K.row(5.6)], [K.side - 9, K.row(2.6)]]]], /* robert: too easy. Two more holes, on the two banked lines that were left */
-  ['Three lanes', (K) => [K.BL, K.fTR, [K.V(-K.X / 3, -30, K.Z), K.V(K.X / 3, -K.Z, 30)], [[0, -K.hz], [K.hx, K.hz]]]],
-  ['Three lanes back', (K) => [K.BR, K.fTL, [K.V(K.X / 3, -30, K.Z), K.V(-K.X / 3, -K.Z, 30)], [[0, -K.hz], [-K.hx, K.hz], [-3, -12], [3, 14]]]],
+  ['Three lanes', (K) => [K.BL, K.fTR, [K.V(-K.X / 3, -30, K.Z), K.V(K.X / 3, -K.Z, 30)], [[0, -K.hzN], [K.hx, K.hz]]]],
+  ['Three lanes back', (K) => [K.BR, K.fTL, [K.V(K.X / 3, -30, K.Z), K.V(-K.X / 3, -K.Z, 30)], [[0, -K.hzN], [-K.hx, K.hz], [-3, -12], [3, 14]]]],
   ['Four rooms', (K) => { const d = 2.6 * K.BALL, T = K.T; return [K.BL, [T / 2 + K.FIN + K.HR + 1, K.fzB], [V(K, 0, -K.Z + d, K.Z), H(K, -K.X, -T / 2 - d, 0), H(K, T / 2, K.X - d, 0)], []]; }, { wide: 3, hot: 0.8 }],
   ['Spiral', (K) => spiral(K, 2.4 * K.BALL, 4), { wide: 3, hot: 0.75 }], /* lanes of 2.4 balls: room for a hole on the outside of a bend */
   ['Five doors', (K) => { const d = 2.6 * K.BALL, x = K.X - d / 2; return [K.BL, K.fTL, doors(K, [32, 14, -2, -14, -30], [x, -x * 0.2, x * 0.7, -x, x * 0.3], d), []]; }, { wide: 5, hot: 0.72 }], /* uneven on purpose: a long run, two quick doors, a long run */
@@ -70,7 +70,7 @@ export const B = [
   ['Six rooms', (K) => { const d = 2.6 * K.BALL, z = K.Z / 3, x = K.X - d / 2; return [K.BL, [K.X / 2, K.fzT], [...post(K, 0, z, K.Z, (z + K.Z) / 2, d), ...post(K, 0, -z, z, 0, d), ...post(K, 0, -K.Z, -z, (-z - K.Z) / 2 + 3, d), ...doors(K, [z], [x], d).map((q) => [Math.max(q[0], 0), q[1], q[2], q[3]]).filter((q) => q[1] > q[0]), H(K, -K.X, 0, z), ...doors(K, [-z], [-x], d).map((q) => [q[0], Math.min(q[1], 0), q[2], q[3]]).filter((q) => q[1] > q[0]), H(K, 0, K.X, -z)], []]; }, { wide: 8, hot: 0.6 }],
   ['Chicane field', (K) => chicanes(K), { wide: 5 }], /* the studio: boxes in boxes four times was the same idea */
   ['Stairs back, with a gap', (K) => mirror(stairs(K, 2.4 * K.BALL, 6, 3)), { wide: 10, hot: 0.6 }],
-  ['The busy one', (K) => { const a = K.X / 3, l = 0.5 * (2 * a - K.T); return [K.BL, K.fTR, [K.V(-a, -K.Z + 3.2 * K.BALL, K.Z), K.V(a, -K.Z, K.Z - 3.2 * K.BALL), H(K, -K.X, -K.X + l, 14), H(K, a - K.T / 2 - l, a, -8), H(K, a, a + K.T / 2 + l, 22)], []]; }, { wide: 6, scatter: 30 }], /* robert: 'wtf', keep. Three wide lanes sown with holes */
+  ['The busy one', (K) => { const a = K.X / 3, l = 0.5 * (2 * a - K.T); return [K.BL, K.fTR, [K.V(-a, -K.Z + 3.2 * K.BALL, K.Z), K.V(a, -K.Z, K.Z - 3.2 * K.BALL), H(K, -K.X, -K.X + l, 14), H(K, a - K.T / 2 - l, a, -8), H(K, a, a + K.T / 2 + l, 22)], []]; }, { wide: 6, scatter: 30, seed: 8 } /* seed 8: with the header strip closed to holes the board's own seed left half the simulated players unable to finish in ten tries */], /* robert: 'wtf', keep. Three wide lanes sown with holes */
   ['Full speed', (K) => [K.BL, K.fBR, [K.V(0, -K.Z + 9 * K.BALL, K.Z)], []], { wide: 12 }], /* robert: more holes. One wall, two long straights: every hole stands where speed carries the ball */
 ];
 // Holes from where balls go: first the outside of the bot's bends, then the busiest free spots until the simulated first tries fall to `hot`.
@@ -81,7 +81,7 @@ function fill(level, ok, n) { const hr = level.end[2], Bd = 2 * level.ball.r, sq
   return put; }
 // Sow a board unevenly (the studio, Dec 30: 'clusters and gaps, no rows or columns'): random free spots within three balls of the line,
 // each keeping its own distance from the others (1.2 to 3.2 balls of floor), proven five at a time. The seed is the board's, so it is the same every time.
-function scatter(level, ok, n) { const hr = level.end[2], Bd = 2 * level.ball.r, sq = squeeze(), c = []; let a = (level.seed * 2654435761) >>> 0, put = 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+function scatter(level, ok, n, seed = level.seed) { const hr = level.end[2], Bd = 2 * level.ball.r, sq = squeeze(), c = []; let a = (seed * 2654435761) >>> 0, put = 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   for (let i = 0; i < 4000 && c.length < 3 * n; i++) { const x = r2((rnd() * 2 - 1) * 32.5), z = r2((rnd() * 2 - 1) * 70.65), room = 2 * hr + (1.2 + 2 * rnd() * rnd()) * Bd; if (!free(level, x, z, hr) || c.some((q) => Math.hypot(q[0] - x, (q[1] - z) * sq) < Math.min(room, q[2]))) continue;
     if (level.line.some((q) => Math.hypot(q[0] - x, (q[1] - z) * sq) < 3 * Bd)) c.push([x, z, room]); }
   for (let i = 0; i < c.length && put < n; i += 5) { const lot = c.slice(i, i + 5).filter((q) => free(level, q[0], q[1], hr)); for (const q of lot) level.holes.push([q[0], q[1], hr]); if (ok()) put += lot.length; else for (const q of lot) level.holes.pop(); }
@@ -89,7 +89,7 @@ function scatter(level, ok, n) { const hr = level.end[2], Bd = 2 * level.ball.r,
 let sown = ''; /* what the last board was sown with, for the log */
 const sow = (o) => (level, ok) => { const hr = level.end[2]; let wide = 0;
   for (const [x, z] of wideSpots(level, o.wide || 0)) { level.holes.push([x, z, hr]); if (ok()) wide++; else level.holes.pop(); }
-  if (o.fill) wide += fill(level, ok, o.fill); if (o.scatter) wide += scatter(level, ok, o.scatter);
+  if (o.fill) wide += fill(level, ok, o.fill); if (o.scatter) wide += scatter(level, ok, o.scatter, o.seed);
   let hot = 0; if (o.hot) { const T = traces(level, 30); if (T) hot = addHot(level, visitMap(T, hr * 0.8), o.hot, () => ok(), { batch: 3, max: o.max ?? 10 }); } const sq = squeeze(), B2 = 2 * level.ball.r, n0 = level.holes.length; level.holes = level.holes.filter((h) => level.line.some((q) => Math.hypot(q[0] - h[0], (q[1] - h[1]) * sq) < 2 * B2 + hr)); if (level.holes.length < n0) ok(); /* a hole more than two balls off the line threatens nobody (review.mjs calls it idle) */
   sown = `${wide} wide, ${hot} busy, ${n0 - level.holes.length} idle dropped`; };
 const BAGS = (K, e) => { const kz = 141.3 / K.H, z0 = r2((e[1] - 12) * kz), z1 = r2((e[1] + 12) * kz); return [[-K.X, -K.X + 6, z0, z1], [K.X - 6, K.X, z0, z1]]; }; /* stored measures, flush on the two side walls beside the finish */

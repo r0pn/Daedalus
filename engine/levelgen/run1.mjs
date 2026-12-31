@@ -7,7 +7,7 @@
 //   node levelgen/run1.mjs [--only N] [--out run-1]   -> out/run-1/level-N.json
 import { kit, prove, save, say, rules } from './hand.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const K = kit(18), { X, Z, SH, HR, side, hx, hz, fzT, L, Rw, V, BL, BR, BC, TL, fTL, fTR, fBR, fC, row } = K, DOOR = 27, post = (top) => V(0, top, Z); /* DOOR: a gap of a ball and a half; post: a wall up the middle from the bottom */
+const K = kit(18), { X, Z, SH, HR, side, hx, hz, hzN, fzT, L, Rw, V, BL, BR, BC, TL, fTL, fTR, fBR, fC, row } = K, DOOR = 27, post = (top) => V(0, top, Z); /* DOOR: a gap of a ball and a half; post: a wall up the middle from the bottom */
 export const B = [
   ['Straight', BC, fC, [], []],
   ['Diagonal', BL, fTR, [], []],
@@ -22,14 +22,14 @@ export const B = [
   ['Squeezed U', BL, fBR, [post(-7.5)], [[0, -7.5 - K.CLEAR - HR]]], /* a hole stands on the post: the turn goes over it (robert: the hole a bit higher) */
   ['U-turn over a hole', BL, fBR, [post(-4)], [[0, -35]]], /* the same turn, the hole now hangs from the top: the turn goes under it (robert: a bit lower) */
   ['Between two holes', BL, fTR, [], [[5, 18], [-11, -8]]], /* the diagonal of board 2 with a hole on each side of it (at 18 mm one hole cannot shut a side: holes flank a line, walls bend it) */
-  ['Bank', BR, fTL, [L(SH, -12)], [[hx - 0.6, -hz + 0.6]]], /* up the right side and left along the top; the corner straight ahead is a hole (robert: the old one was too easy) */
+  ['Bank', BR, fTL, [L(SH, -12)], [[hx - 0.6, -hzN + 0.6]]], /* up the right side and left along the top; the corner straight ahead is a hole (robert: the old one was too easy) */
   ['Holes to the bank', BR, fTL, [L(SH, -12)], [[8, 28], [-8, 8]]],
   ['Door and hole', BL, fTL, [L((2 * X - DOOR) / 2, 4), Rw((2 * X - DOOR) / 2, 4)], [[9, -12]]], /* straight on through the door is a hole */
-  ['Pocket', BR, [side, 10 - K.T / 2 - 5 - HR], [Rw(SH, 10)], [[-hx + 6, -hz + 12]]], /* the finish rests on a shelf: come in slowly; too fast up the left ends in the corner */
+  ['Pocket', BR, [side, 10 - K.T / 2 - 5 - HR], [Rw(SH, 10)], [[-hx + 6, -hzN + 12]]], /* the finish rests on a shelf: come in slowly; too fast up the left ends in the corner */
   ['Long way round', TL, fTR, [V(0, -Z, 14)], [[-hx, hz - 1.6], [hx, hz - 1.6]]],
   ['Late apex', BL, fTR, [Rw(28.5, row(3))], []], /* a stub from the right hangs over the fast diagonal: turn in late, round its end (the studio's Trackmania lens) */
-  ['Door, then shelf', BL, fTR, [L((2 * X - DOOR) / 2, 18), Rw((2 * X - DOOR) / 2, 18), Rw(SH, -10)], [[-hx + 0.6, -hz + 0.6]]], /* through the door, left round the shelf, right to the finish; straight on is the corner hole */
-  ['Two doors and a corner', BR, fTL, [L(6, 18), Rw(2 * X - 6 - DOOR, 18), L(2 * X - 6 - DOOR, -10), Rw(6, -10)], [[hx - 2.1, -hz + 2.1]]], /* the first door on the left, the second on the right; straight on through the second is a hole */
+  ['Door, then shelf', BL, fTR, [L((2 * X - DOOR) / 2, 18), Rw((2 * X - DOOR) / 2, 18), Rw(SH, -10)], [[-hx + 0.6, -hzN + 0.6]]], /* through the door, left round the shelf, right to the finish; straight on is the corner hole */
+  ['Two doors and a corner', BR, fTL, [L(6, 18), Rw(2 * X - 6 - DOOR, 18), L(2 * X - 6 - DOOR, -10), Rw(6, -10)], [[hx - 2.1, -hzN + 2.1]]], /* the first door on the left, the second on the right; straight on through the second is a hole */
   ['Exam', BL, fTR, [L(SH, row(5)), Rw(SH, row(3))], [[-hx, -33.5], [hx, hz]]],
   ['The straight', BC, fC, [], [[-13.4, 33], [17.5, 33], [-17.5, 11], [13.4, 11], [-13.4, -11], [17.5, -11]]], /* board 1 again, between six holes: it looks the easiest (robert: 'seem super easy but the path is hard, maybe no wall') */
 ];
