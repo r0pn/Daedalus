@@ -10,7 +10,7 @@ export const BACKROOMS = [
     // where a second pair of holes takes you back to the top for another run at it
     portals: [
       { in: [20, -32.61, 6.3], out: [-18, 0, 6.3], dir: 72, lean: 55, kick: 3.3 },
-      { in: [20, 10.87, 6.3], out: [-24, -38.04, 6.3], dir: 300, lean: 65, kick: 1.2 },
+      { in: [20, 10.87, 6.3], out: [20, -59.78, 6.3], dir: 200, lean: 65, kick: 1.2 }, /* out in the top room's far corner, off the start's straight roll (Mac on 1943: the start sat right above it) */
     ],
     holes: [[2, 10.87, 6.3]],
     end: [12, 54.35, 6.3] },
