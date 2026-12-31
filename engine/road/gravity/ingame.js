@@ -3,7 +3,6 @@
 // the game's result card (time, medal, the next medal's time, Again / Next), a pause list whose Main menu goes home,
 // and a 160 ms fade to black at every page change. Look and words only: the rules, camera and view are untouched.
 // Tracks load in place (the page's load(n)): this file reads the current track through o.cur() and never caches it.
-import { bronze } from '../../shell/bronze.js';
 const word = (n) => n.replace(/\s*\d+$/, '') || 'Track';
 const fadeTo = (url, next = '') => { try { sessionStorage.setItem('daedalus-next', next); } catch (e) {} const f = document.getElementById('gfade'); if (next) { f.innerHTML = ''; const h = document.createElement('h2'); h.textContent = next; f.appendChild(h); const l = document.createElement('div'); l.className = 'lline'; l.appendChild(document.createElement('i')); f.appendChild(l); } f.style.transition = 'opacity .16s'; f.style.opacity = 1; setTimeout(() => { location.href = url; }, 170); };
 
@@ -33,9 +32,9 @@ export function inGame(o) {
     const NAMES = ['', 'Finished', 'Bronze', 'Silver', 'Gold', 'Author']; rc.innerHTML = ''; el('small', '', 'Run 4 · ' + name(), rc); const tm = el('div', 'gtime', t.toFixed(2), rc); el('span', '', ' s', tm);
     const md = el('div', 'gmedal', null, rc); el('i', 'gmd m' + r.got, null, md); el('b', '', NAMES[r.got], md);
     el('p', 'gnb', r.isBest ? (r.was ? `new best · ${(t - r.was).toFixed(2).replace('-', '−')} s` : 'first finish') : `best ${r.best.toFixed(2)} · +${(t - r.best).toFixed(2)} s`, rc); if (nm) el('p', 'gsub', `${nm[1]} at ${nm[2].toFixed(2)} s`, rc); try { sessionStorage.setItem('daedalus-gain', JSON.stringify({ run: 4, v: was && now ? was - now : 0 })); } catch (e) {} /* the run-complete screen shows it */ if (now) el('p', 'gsub', `run ${now.toFixed(2)} s, sum of your bests` + (was && was - now > 0.0005 ? ` · −${(was - now).toFixed(2)} s` : ''), rc);
-    const row = el('div', 'grow2', null, rc); bronze(btn('', 'Roll again', () => { res.classList.remove('on'); retry(); }, row)).classList.add('dim');
+    const row = el('div', 'grow2', null, rc); btn('gbtn', 'Roll again', () => { res.classList.remove('on'); retry(); }, row); /* robert Dec 30 8:58 PM: no bronze buttons, back to the 5 PM look */
     const last = gi >= GEN4.length, done = save.runDone({ 4: GEN4 }, 4);
-    bronze(btn('', !last ? 'Next level' : done ? 'Finish run' : 'Boards', () => { if (!last) { res.classList.remove('on'); load(gi + 1); showCard(); } else fadeTo(done ? 'game.html?screen=runend&run=4' : 'game.html?screen=levels&run=4'); }, row));
+    btn('gbtn main', !last ? 'Next level' : done ? 'Finish run' : 'Boards', () => { if (!last) { res.classList.remove('on'); load(gi + 1); showCard(); } else fadeTo(done ? 'game.html?screen=runend&run=4' : 'game.html?screen=levels&run=4'); }, row);
     if (!last || done) btn('glink', 'Boards', () => fadeTo('game.html?screen=levels&run=4'), rc); res.classList.add('on'); };
   showCard();
   return { won, showCard };
