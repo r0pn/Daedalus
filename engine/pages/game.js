@@ -3,10 +3,7 @@
 // run 4 (rally) shows shut until its gravity track exists. Screens live in shell/screens.js, the save in shell/save.js.
 // Address: ?run=N&level=N (go straight to that board), ?all (every board open), ?manual (tests step it), ?screen=name.
 import * as THREE from 'three';
-import { GEN as R1 } from '../levelgen/out/run-1.js';
-import { GEN as R2 } from '../levelgen/out/run-2.js';
-import { GEN as R3 } from '../levelgen/out/run-ground.js'; /* run 3 = the ground boards redrawn on the fixed shape (generator 1a6f39b); out/run-3.js is the rain run's draft, not shipped yet */
-import { GEN4 as R4 } from '../levelgen/out/run-4.js';
+import { SHIPPED } from '../levels/shipped.js'; const { 1: R1, 2: R2, 3: R3, 4: R4 } = SHIPPED; /* the shipped boards: one list for the game, the tests and the gate */
 import { INFO } from '../levelgen/out/runs-info.js';
 import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, advance, tick, STEP, TILT_MAX, fairWeather } from '../rules/run.js';
@@ -28,7 +25,7 @@ const Q = new URLSearchParams(location.search), $ = (id) => document.getElementB
 const ABOUT = { 1: 'One ball on plain wood. Each board adds a turn or a hole.', 2: 'The ball shrinks at every act.', 3: 'Mud, sand and snow: each ground rolls its own way.', 4: 'A wooden marble track, speed from height.' };
 { const pr = document.createElement('div'); pr.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden'; document.body.appendChild(pr);
   if (!pr.offsetHeight && (Q.has('safe') || navigator.standalone || window.Capacitor || matchMedia('(display-mode: standalone)').matches)) { document.documentElement.style.setProperty('--top', '59px'); document.documentElement.style.setProperty('--bot', '34px'); } pr.remove(); } /* Mac 1430: pause under the Dynamic Island when no inset is reported */
-const save = makeSave(), set = save.set, mine = makeGhosts(), wear = makeAges(); AGE_LOOK.size = 1.39; /* robert's accepted damage-sandbox setting (Size 139%, Dec 29) */ if (set.ghostV !== 2) { save.setting('ghostV', 2); save.setting('ghost', 'mine'); } /* robert Dec 30: 'yes to race your own ghost': on for everyone once */ { const open = save.isOpen.bind(save), old1 = Array.from({ length: 23 }, (_, k) => 'b18-' + (k + 1)); save.isOpen = (runs, rn, at) => open(runs, rn, at) || (rn === 2 && at === 0 && old1.every((id) => save.best(id))) || (rn === 3 && at === 0 && Array.from({ length: 23 }, (_, k) => 'r2-' + String(k + 1).padStart(2, '0')).every((id) => save.best(id))); } /* whoever finished the old run 1 keeps run 2 open after the Dec 30 run 1 swap */ if (Q.has('all')) set.openAll = true;
+const save = makeSave(), set = save.set, mine = makeGhosts(), wear = makeAges(); AGE_LOOK.size = 1.39; /* robert's accepted damage-sandbox setting (Size 139%, Dec 29) */ if (set.openV !== 1) { save.setting('openAll', true); save.setting('openV', 1); } /* robert Dec 31: 'open all levels so i dont have to finish one to test it all' (Settings > Testing turns it off) */ if (set.ghostV !== 2) { save.setting('ghostV', 2); save.setting('ghost', 'mine'); } /* robert Dec 30: 'yes to race your own ghost': on for everyone once */ { const open = save.isOpen.bind(save), old1 = Array.from({ length: 23 }, (_, k) => 'b18-' + (k + 1)); save.isOpen = (runs, rn, at) => open(runs, rn, at) || (rn === 2 && at === 0 && old1.every((id) => save.best(id))) || (rn === 3 && at === 0 && Array.from({ length: 23 }, (_, k) => 'r2-' + String(k + 1).padStart(2, '0')).every((id) => save.best(id))); } /* whoever finished the old run 1 keeps run 2 open after the Dec 30 run 1 swap */ if (Q.has('all')) set.openAll = true;
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 4000); }), sound = makeSound(), life = makeLife(), menuLife = makeLife();
 const runName = (r) => ({ 1: 'WOOD', 2: 'SMALLER', 3: 'WEATHER', 4: 'RALLY' })[r] || 'Run ' + r; /* Kenji's words (ui-spec-kojima-1230) */
 const word = (r) => runName(r).charAt(0) + runName(r).slice(1).toLowerCase(), boardName = (r, i) => { const n = ((RUNS[r] && RUNS[r][i] && RUNS[r][i].name) || '').replace(/^R\d+\s+/, ''); return `Board ${i + 1} · ${n.replace(/\s*\d+$/, '') || word(r)}`; }; /* a board's own name ("Board 2 · Rail"); numbered placeholder names fall back to the run's word */
@@ -40,7 +37,7 @@ const apply = () => { tilt.full = set.sens; tilt.mode = set.control; sound.setVo
 let rn = 1, at = 0, run = null, view = null, bot = null, mode = 'menu', paused = false, busy = false, endT = 0, top = 0, asked = false, loaded = '';
 const L = () => RUNS[rn][at], info = (r = rn, i = at) => (INFO[r] && INFO[r].levels[i]) || {}, label = (r = rn, i = at) => `Run ${r} · Board ${i + 1}`;
 const shareUnder = (t, r = rn, i = at) => { const c = info(r, i).crowd && info(r, i).crowd.curve; if (!c || !t) return null; let s = 0; for (const [p, v] of c) if (v !== null && v <= t) s = p; return s / 100; };
-const topOf = (t, r, i) => { const s = shareUnder(t, r, i); return s === null ? '' : 'top ' + Math.max(1, Math.round(s * 100)) + '%'; };
+const topOf = (t, r, i) => { const s = shareUnder(t, r, i); return s === null ? '' : 'est. top ' + Math.max(1, Math.round(s * 100)) + '%'; }; /* estimated from simulated players (levelgen/crowd.mjs), not real ones: said so on screen (one-system audit Dec 31) */
 
 // ---- the board under the screens
 async function load(r, i) { rn = r; at = i; return build(RUNS[r][i], false); }

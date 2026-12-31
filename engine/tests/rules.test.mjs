@@ -1,7 +1,7 @@
 // Checks every build must pass, run without a screen: node tests/rules.test.mjs
 import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, tick, advance, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
-import { G, MAT } from '../core/materials.js';
+import { G, MAT } from '../core/materials.js'; import { SHIPPED } from '../levels/shipped.js'; import { makeBoard } from '../core/board.js'; import { lipWidths, LIP, LIP_MIN } from '../view/lipWidth.js';
 const ZS = 1.6 * 65 / 141.3; /* the board has one shape (core/board.js SHAPE): a level's z, written on the 141.3 mm design box, lands at z * ZS in the box */
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
 const open = { id: 't', name: 't', floor: 'birch', weather: 'dawn', start: [0, -60], end: [25, 62, 7], walls: [], holes: [] };
@@ -231,4 +231,9 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
 { const r = makeRun(BOARDS[0]); start(r); r.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; for (let i = 0; i < 30; i++) advance(r, 1 / 60, 0, 0); const a = r.timeK, t1 = r.t; /* a try restarted by a road that kept the old slow motion */
   const q = makeRun(BOARDS[0]); start(q); q.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; q.t = 5.04; reset(q); start(q); for (let i = 0; i < 30; i++) advance(q, 1 / 60, 0, 0);
   ok(a > 0.99 && t1 > 0.45 && q.timeK > 0.99, `slow motion never carries into a new try (factor ${a.toFixed(2)} and ${q.timeK.toFixed(2)}, ${t1.toFixed(2)} s played in half a second)`); }
+{ // the boards the game ships (runs 1-3): each passes the level check, and no two holes' floor cuts can meet (robert Dec 31: holes half covered on run 2)
+  let bad = [], narrow = 0, n = 0; for (const r of [1, 2, 3]) for (const L of SHIPPED[r]) { n++; const c = checkLevel(L); if (c.length) bad.push(`${L.id}: ${c.join('; ')}`); const B = makeBoard(L), w = lipWidths(B), H = B.holes;
+    for (let a = 0; a < H.length; a++) { if (w[a] < LIP) narrow++; for (let b = a + 1; b < H.length; b++) { const gap = Math.hypot(H[a].x - H[b].x, H[a].z - H[b].z) - H[a].r - H[b].r; if (w[a] + w[b] >= gap || gap < 2 * LIP_MIN + 0.1) bad.push(`${L.id}: holes ${a},${b} ${gap.toFixed(2)} mm apart`); } } }
+  for (const b of bad.slice(0, 8)) console.log('   ', b);
+  ok(!bad.length, `all ${n} shipped boards of runs 1-3 pass the level check and keep hole cuts apart (${narrow} hole edges have a narrowed cut and round less)`); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

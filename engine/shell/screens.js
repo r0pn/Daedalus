@@ -51,7 +51,7 @@ export function makeScreens(cb) {
   S.records = (tabs, rn, rows, tally, scope) => { const e = scr.records; e.innerHTML = ''; head(e, 'Records', 'title');
     const tb = h('div', 'tabs'); for (const t of tabs) { const s = btn(t.n === rn ? 'tab on' : 'tab', 'Run ' + t.n, () => t.open && cb.records(t.n, scope)); if (!t.open) s.disabled = true; tb.appendChild(s); } e.appendChild(tb);
     const sc = h('div', 'tabs small'); for (const s of ['Mine', 'City', 'Country', 'World']) sc.appendChild(btn(s === scope ? 'tab on' : 'tab', s, () => cb.records(rn, s))); e.appendChild(sc);
-    if (scope !== 'Mine') { const p = h('div', 'empty'); p.appendChild(h('b', '', `${scope} boards are not online yet`)); p.appendChild(h('span', '', 'Every finished run is kept as a replay, ready to be checked and ranked once the online boards open (with the iPhone app).')); e.appendChild(p); show('records'); return; }
+    if (scope !== 'Mine') { const p = h('div', 'empty'); p.appendChild(h('b', '', `${scope} boards are not online yet`)); p.appendChild(h('span', '', 'Only your own best times are kept, on this phone. Ranking against other players needs the online boards, which come later.')); e.appendChild(p); show('records'); return; }
     const sum = h('div', 'sum'); sum.appendChild(h('b', '', tally.total ? t2(tally.total) + ' s' : `${tally.done} / ${rows.length}`)); sum.appendChild(h('span', '', tally.total ? 'run time, sum of your bests' : 'boards finished'));
     const md = h('div', 'mds'); for (const m of [5, 4, 3, 2]) { const x = h('span'); x.appendChild(medalDot(m)); x.appendChild(document.createTextNode(' ' + tally.medals[m])); md.appendChild(x); } sum.appendChild(md); e.appendChild(sum);
     const tbl = h('div', 'tbl'); rows.forEach((r, i) => { const w = h('div', 'tr' + (r.best ? '' : ' none')); w.appendChild(h('span', 'n', i + 1)); w.appendChild(medalDot(r.medal)); w.appendChild(h('span', 'nm', r.name)); w.appendChild(h('span', 't', t2(r.best))); w.appendChild(h('span', 'p', r.top || ''));
@@ -83,7 +83,7 @@ export function makeScreens(cb) {
   // ---- pause: over the stopped board
   S.pause = (label) => { const e = scr.pause; e.innerHTML = ''; const w = h('div', 'tilt'); const m = h('nav', 'menu'); m.appendChild(h('small', 'lbl', label));
     m.appendChild(btn('mi', 'Resume', () => cb.resume())); m.appendChild(btn('mi', 'Restart', () => cb.restart())); m.appendChild(btn('mi', 'Boards', () => cb.quit('levels')));
-    m.appendChild(btn('mi', 'Settings', () => cb.go('settings', 'pause'))); m.appendChild(btn('mi', 'Main menu', () => cb.quit('title'))); w.appendChild(m); e.appendChild(w); show('pause'); };
+    m.appendChild(btn('mi', 'Settings', () => cb.go('settings', 'pause'))); m.appendChild(btn('mi', 'Main menu', () => cb.quit('title'))); w.appendChild(m); e.appendChild(w); e.onclick = (ev) => { if (ev.target.closest('button')) return; if (ev.clientX > innerWidth / 2) cb.resume(); }; /* a touch anywhere on the right half resumes (robert Dec 31) */ show('pause'); };
 
   // ---- result: the time, the medal, how it compares, and the one-tap retry
   S.result = (a) => { const e = scr.result; e.innerHTML = ''; const c = h('div', 'card');

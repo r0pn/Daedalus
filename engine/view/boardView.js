@@ -15,7 +15,7 @@ import { makePoleView } from './poleView.js';
 import { makeCapView } from './capView.js';
 import { makeBagView } from './bagView.js'; import { makeGuideView } from './guideView.js'; import { makePortalView } from './portalView.js'; import { makeCutView } from './cutView.js'; import { makeIceView } from './iceView.js'; import { makeSprayView } from './sprayView.js'; import { makeStainView } from './stainView.js';
 import { makeBallView } from './ballView.js';
-import { makeAgeView, makeWallAgeView } from './ageView.js'; import { makeLipView, LIP } from './lipView.js';
+import { makeAgeView, makeWallAgeView } from './ageView.js'; import { makeLipView, lipWidths } from './lipView.js';
 import { makeLife } from '../rules/life.js';
 
 const texCache = new Map();
@@ -94,7 +94,7 @@ export async function makeBoardView(scene, board) {
   const wallView = makeWallView(wallMat, await tex('walnutCol', true), await tex('walnutBump'), BOX.wallH), wallRain = !!(WEATHER[board.level.weather] && WEATHER[board.level.weather].rain); wallView.winter(board.floorName === 'ice' ? 1 : 0); wallView.grey(board.floorName === 'ice' ? 0.6 : (WEATHER[board.level.weather] && WEATHER[board.level.weather].greyWood) || 0); /* an iced board's wood has weathered grey (robert's targets) */ if (light && board.level.cover) { const cl = (WEATHER[board.level.weather] && WEATHER[board.level.weather].cloud) || 0; light.U.uBsS.value = 1 + 3 * cl; light.U.uBsA.value = 0.45 - 0.2 * cl; } /* under cloud the ball's shadow has a wider, softer edge and takes less of the sky's light */ /* the walls' own wood, wet when it rains */ /* and where the ball has rubbed it */
   // floor: a sheet with the holes cut out
   const shape = new THREE.Shape(); shape.moveTo(-W / 2 - T, -H / 2 - T); shape.lineTo(W / 2 + T, -H / 2 - T); shape.lineTo(W / 2 + T, H / 2 + T); shape.lineTo(-W / 2 - T, H / 2 + T); shape.closePath();
-  const lipW = ageView ? LIP : 0; /* a board whose hole edges round with wear: the sheet is cut wider and view/lipView.js fills the ring */ for (const h of board.holes) { const p = new THREE.Path(), n = lipW ? 96 : 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + (h.r + lipW) * Math.cos(a), y = -h.z + (h.r + lipW) * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
+  const lipWs = ageView ? lipWidths(board) : null, lipW = lipWs ? 1 : 0; /* a board whose hole edges round with wear: the sheet is cut wider and view/lipView.js fills the ring */ for (const [hi, h] of board.holes.entries()) { const hw = lipWs ? lipWs[hi] : 0, p = new THREE.Path(), n = lipW ? 96 : 64; for (let i = 0; i < n; i++) { const a = -i / n * Math.PI * 2, x = h.x + (h.r + hw) * Math.cos(a), y = -h.z + (h.r + hw) * Math.sin(a); if (i) p.lineTo(x, y); else p.moveTo(x, y); } p.closePath(); shape.holes.push(p); }
   const fg = new THREE.ShapeGeometry(shape, 48); fg.rotateX(-Math.PI / 2);
   { const p = fg.attributes.position, uv = fg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, 0.5 - p.getZ(i) / H); }
   const floor = new THREE.Mesh(fg, floorMat); floor.receiveShadow = !ray; floor.castShadow = true; floor.name = 'floor'; group.add(floor);
@@ -119,7 +119,7 @@ export async function makeBoardView(scene, board) {
       const rt = new THREE.CanvasTexture(cv); rt.colorSpace = THREE.SRGBColorSpace; rt.anisotropy = 4;
       const ring = endRing = new THREE.Mesh(new THREE.PlaneGeometry(2 * half, 2 * half), new THREE.MeshStandardMaterial({ map: rt, metalness: 0, roughness: 0.6, transparent: true, depthWrite: false })) /* the finish: a painted ochre ring round the hole, as in the frozen game */; ring.rotation.x = -Math.PI / 2; ring.position.set(h.x, 0.02, h.z); ring.receiveShadow = true; ring.userData.hole = h; ring.visible = board.floorName === 'ice'; /* on bare wood the ring is now painted by the guide's brush (view/guideView.js), which knows the walls and holes; this ochre ring stays for the ice trial only */ /* on sand, snow and mud the finish is a ring drawn into the layer with a stick (matter/loose.js), not paint (robert Dec 29) */ group.add(ring); }
   }
-  const lipView = lipW ? makeLipView(group, board, floorMat, sleeves, ray) : null;
+  const lipView = lipW ? makeLipView(group, board, floorMat, sleeves, ray, lipWs) : null;
   const under = new THREE.Mesh(new THREE.PlaneGeometry(W + 2 * T, H + 2 * T), dark); under.rotation.x = -Math.PI / 2; under.position.y = -board.depth; group.add(under);
   // walls: inner walls and the four box sides are the same thing
   const wallGs = [];

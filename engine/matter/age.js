@@ -6,7 +6,7 @@
 //   runs   how many runs have crossed each 2 mm cell of the floor. One run counts once per cell however long it dwells,
 //          so a single line never shows: only where the lines of many runs lie on each other does the count rise.
 // The picture is view/ageView.js. The page owns it (it outlives a try and a run).
-export const AS = 32, CELL = 2, AW = 64, AH = 128;
+export const AS = 128, /* sectors round each hole: 2.8 deg each, a touch wears about 15 deg (robert Dec 31: 'yes' to finer wear; was 32, a touch wore 55 deg) */ CELL = 2, AW = 64, AH = 128;
 
 export function makeAge(board) {
   const { W, H } = board, CW = Math.ceil(W / CELL), CH = Math.ceil(H / CELL), NH = Math.min(16, board.holes.length);
@@ -14,7 +14,7 @@ export function makeAge(board) {
   let lx = null, lz = 0;
   const A = { AS, CW, CH, NH, lean: new Float32Array(16 * AS), runs: new Float32Array(CW * CH), seen: new Uint8Array(CW * CH), paint: new Float32Array(AW * AH), paintK: 1, n: 0, rev: 0,
     // the ball leaned on hole number h for one step at this angle round it; k = how many times faster than life (the sandbox's speed)
-    press(h, sector, speed, k = 1) { if (h < 0 || h >= NH) return; const u = (sector / (2 * Math.PI) * AS % AS + AS) % AS, i = Math.floor(u), add = (0.00035 + 0.000004 * speed) * k;
+    press(h, sector, speed, k = 1) { if (h < 0 || h >= NH) return; const u = (sector / (2 * Math.PI) * AS % AS + AS) % AS, i = Math.floor(u), add = (0.0035 + 0.00004 * speed) * k; /* 10 times the sandbox's rate (robert Dec 31: '10 times') */
       for (let d = -2; d <= 2; d++) { const q = h * AS + (i + d + AS) % AS; A.lean[q] += add * [0.2, 0.6, 1, 0.6, 0.2][d + 2] * (1 - A.lean[q]); } A.rev++; },
     // the ball is rolling on the floor here (called once a frame: the cells between this place and the last are marked too)
     roll(x, z) { const n = lx === null ? 1 : Math.max(1, Math.ceil(Math.hypot(x - lx, z - lz) / (CELL * 0.6))), x0 = lx === null ? x : lx, z0 = lx === null ? z : lz;
