@@ -4,7 +4,7 @@
 // (robert: 'from b13 more diversity', 'more speed from b13 to 23', 'b14 looks like Backrooms'). On the drawn shapes the holes come
 // from where balls go: the outside of the bot's bends first, then the busiest free spots of the simulated first tries (visits.mjs).
 //   node levelgen/run2.mjs [--only N] [--rules 1]   -> out/run-2/level-N.json
-import { kit, prove, save, say, rules } from './hand.mjs';
+import { kit, prove, save, say, rules, HOLEGAP } from './hand.mjs';
 import { traces, visitMap, addHot, wideSpots, free } from './visits.mjs';
 import { squeeze } from './flow.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; }, r2 = (x) => +x.toFixed(2);
@@ -51,13 +51,13 @@ const blocks = (K, list) => list.map(([x0, x1, z0, z1]) => [x0 * K.X, x1 * K.X, 
 export const B = [
   ['Straight, padded', (K) => [K.BC, K.fC, [], []]], /* robert Dec 30: run 1's first board again, with an impact bag on each side wall beside the finish */
   ['Not the corner', (K) => [[0, K.cz], [8, over(K, K.row(3))], [K.Rw(far(K), K.row(3))], []]],
-  ['Two wrong corners', (K) => [[0, K.cz], [0, over(K, K.row(3.4))], [K.Rw(far(K), K.row(3.4))], [[K.hx, -K.hzN], [-K.hx, -K.hzN]]]], /* robert Dec 30: the second hole in the top left, where a ball sent up the open side ends */
+  ['Two wrong corners', (K) => [[0, K.cz], [0, over(K, K.row(3.4))], [K.Rw(far(K), K.row(3.4))], [[K.hx, -K.hzN], [K.hx, K.row(3.4) + K.T / 2 + K.G + K.HR + 0.1]]]], /* robert Dec 31: 'a bit non sense. position of hole 2 is mediocre' (it was in the top left). Both wrong corners are now on the shelf's side: the pocket under it, where a ball sent up the right dead-ends, and the corner over it, past the finish */
   ['Zig and zag', (K) => [K.BR, K.fC, [K.Rw(far(K), K.row(6.3)), K.L(far(K), K.row(4.6))], [[K.side, K.row(2.1)]]]], /* straight above the gap: a ball sent up the right side without bending falls in */
   ['Zig, zag and a trap', (K) => [K.BR, K.fC, [K.Rw(far(K), K.row(6.3)), K.L(far(K), K.row(4.6))], [[K.side, K.row(2.1)], [2, K.row(3.6)]]]],
   ['The long U', (K) => [K.TL, K.fTR, [K.V(0, -K.Z, 22)], [[-K.hx, K.hz - 14], [K.hx, K.hz - 14]]]],
   ['Three shelves', (K) => [K.BL, K.fTL, [K.L(K.W - 2.1 * K.BALL, K.row(6)), K.Rw(K.W - 2.1 * K.BALL, K.row(4.3)), K.L(K.W - 2.1 * K.BALL, K.row(2.6))], [[K.hx, K.row(5.15)], [-K.hx, K.row(3.45)]]]],
   ['First spiral', (K) => spiral(K, 1.85 * K.BALL, 3), { wide: 2 }], /* robert: 7 and 8 were twins. The spiral shows the box growing round the ball */
-  ['Pool', (K) => [K.BL, K.fTR, [], [[-K.side + 4, K.row(3)], [0, K.row(4)], [K.side - 4, K.row(5)], [0, K.row(2)], [-K.side + 9, K.row(5.6)], [K.side - 9, K.row(2.6)]]]], /* robert: too easy. Two more holes, on the two banked lines that were left */
+  ['Pool', (K) => [K.BL, K.fTR, [], [[-K.side + 4, K.row(3)], [0, K.row(4)], [K.side - 4, K.row(5.2)], [0, K.row(2)], [-K.side + 9, K.row(5.6)], [K.side - 5, K.row(2.7)], [K.hx, K.row(3.95)]]]], /* robert Dec 31: 'can be solved rolling on the right side. add a hole': the seventh sits on the right wall */ /* robert: too easy. Two more holes, on the two banked lines that were left */
   ['Three lanes', (K) => [K.BL, K.fTR, [K.V(-K.X / 3, -30, K.Z), K.V(K.X / 3, -K.Z, 30)], [[0, -K.hzN], [K.hx, K.hz]]]],
   ['Three lanes back', (K) => [K.BR, K.fTL, [K.V(K.X / 3, -30, K.Z), K.V(-K.X / 3, -K.Z, 30)], [[0, -K.hzN], [-K.hx, K.hz], [-3, -12], [3, 14]]]],
   ['Four rooms', (K) => { const d = 2.6 * K.BALL, T = K.T; return [K.BL, [T / 2 + K.FIN + K.HR + 1, K.fzB], [V(K, 0, -K.Z + d, K.Z), H(K, -K.X, -T / 2 - d, 0), H(K, T / 2, K.X - d, 0)], []]; }, { wide: 3, hot: 0.8 }],
@@ -82,7 +82,7 @@ function fill(level, ok, n) { const hr = level.end[2], Bd = 2 * level.ball.r, sq
 // Sow a board unevenly (the studio, Dec 30: 'clusters and gaps, no rows or columns'): random free spots within three balls of the line,
 // each keeping its own distance from the others (1.2 to 3.2 balls of floor), proven five at a time. The seed is the board's, so it is the same every time.
 function scatter(level, ok, n, seed = level.seed) { const hr = level.end[2], Bd = 2 * level.ball.r, sq = squeeze(), c = []; let a = (seed * 2654435761) >>> 0, put = 0; const rnd = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  for (let i = 0; i < 4000 && c.length < 3 * n; i++) { const x = r2((rnd() * 2 - 1) * 32.5), z = r2((rnd() * 2 - 1) * 70.65), room = 2 * hr + (1.2 + 2 * rnd() * rnd()) * Bd; if (!free(level, x, z, hr) || c.some((q) => Math.hypot(q[0] - x, (q[1] - z) * sq) < Math.min(room, q[2]))) continue;
+  for (let i = 0; i < 4000 && c.length < 3 * n; i++) { const x = r2((rnd() * 2 - 1) * 32.5), z = r2((rnd() * 2 - 1) * 70.65), room = Math.max(2 * hr + (1.2 + 2 * rnd() * rnd()) * Bd, 2 * hr + HOLEGAP + 0.1); if (!free(level, x, z, hr) || c.some((q) => Math.hypot(q[0] - x, (q[1] - z) * sq) < Math.min(room, q[2]))) continue;
     if (level.line.some((q) => Math.hypot(q[0] - x, (q[1] - z) * sq) < 3 * Bd)) c.push([x, z, room]); }
   for (let i = 0; i < c.length && put < n; i += 5) { const lot = c.slice(i, i + 5).filter((q) => free(level, q[0], q[1], hr)); for (const q of lot) level.holes.push([q[0], q[1], hr]); if (ok()) put += lot.length; else for (const q of lot) level.holes.pop(); }
   return put; }
@@ -91,8 +91,9 @@ const sow = (o) => (level, ok) => { const hr = level.end[2]; let wide = 0;
   for (const [x, z] of wideSpots(level, o.wide || 0)) { level.holes.push([x, z, hr]); if (ok()) wide++; else level.holes.pop(); }
   if (o.fill) wide += fill(level, ok, o.fill); if (o.scatter) wide += scatter(level, ok, o.scatter, o.seed);
   let hot = 0; if (o.hot) { const T = traces(level, 30); if (T) hot = addHot(level, visitMap(T, hr * 0.8), o.hot, () => ok(), { batch: 3, max: o.max ?? 10 }); } const sq = squeeze(), B2 = 2 * level.ball.r, n0 = level.holes.length; level.holes = level.holes.filter((h) => level.line.some((q) => Math.hypot(q[0] - h[0], (q[1] - h[1]) * sq) < 2 * B2 + hr)); if (level.holes.length < n0) ok(); /* a hole more than two balls off the line threatens nobody (review.mjs calls it idle) */
-  sown = `${wide} wide, ${hot} busy, ${n0 - level.holes.length} idle dropped`; };
-const BAGS = (K, e) => { const kz = 141.3 / K.H, z0 = r2((e[1] - 12) * kz), z1 = r2((e[1] + 12) * kz); return [[-K.X, -K.X + 6, z0, z1], [K.X - 6, K.X, z0, z1]]; }; /* stored measures, flush on the two side walls beside the finish */
+  const kept = []; for (const h of level.holes) if (kept.every((g) => Math.hypot(g[0] - h[0], (g[1] - h[1]) * sq) >= 2 * hr + HOLEGAP + 0.05)) kept.push(h); const close = level.holes.length - kept.length; if (close) { level.holes = kept; ok(); } /* every sower ends here: no two holes nearer than the game's wear lips allow, the earlier one stays (the board's own holes come first) */
+  sown = `${wide} wide, ${hot} busy, ${n0 - level.holes.length - close} idle and ${close} too close dropped`; };
+const BAGS = (K, e) => { const far = r2(e[0] + K.HR + 2 + 16), near = r2(e[0] + K.HR + 2), top = -70.65; return [[-far, -near, top, r2(top + 8)], [near, far, top, r2(top + 8)]]; }; /* robert Dec 31: 'change position of the bags': on the top wall, one each side of the finish hole (stored measures; they were on the side walls) */
 if ((process.argv[1] || '').endsWith('run2.mjs')) B.forEach(([title, make, holes], i) => { const L = i + 1, only = +arg('only', 0); if (only && only !== L) return; const K = kit(ball2(L)), board = make(K);
   if (arg('rules', 0)) { console.log(L, title, rules(K, ...board).join('; ') || 'ok'); return; } const t0 = Date.now(), big = L >= 12;
   const J = prove(K, L, [title, ...board], { id: 'r2-' + String(L).padStart(2, '0'), tall: true, /* robert Dec 30: the walls keep their height as the ball shrinks */ weather: light2(L), sun: sun2(L), ...(L === 1 ? { bags: BAGS(K, board[1]) } : {}), ...(L >= 10 ? { guide: 'none' } : {}) }, { run: 2, n: big ? 30 : 60, tries: big ? 5 : 10, rework: holes ? sow(holes) : null }); if (!J) { console.log(L, title, ': NO CLEAN BOT RUN'); return; }

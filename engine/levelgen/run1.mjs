@@ -23,7 +23,7 @@ export const B = [
   ['U-turn over a hole', BL, fBR, [post(-4)], [[0, -35]]], /* the same turn, the hole now hangs from the top: the turn goes under it (robert: a bit lower) */
   ['Between two holes', BL, fTR, [], [[5, 18], [-11, -8]]], /* the diagonal of board 2 with a hole on each side of it (at 18 mm one hole cannot shut a side: holes flank a line, walls bend it) */
   ['Bank', BR, fTL, [L(SH, -12)], [[hx - 0.6, -hzN + 0.6]]], /* up the right side and left along the top; the corner straight ahead is a hole (robert: the old one was too easy) */
-  ['Holes to the bank', BR, fTL, [L(SH, -12)], [[8, 28], [-8, 8]]],
+  ['Holes on the bank', BR, fTL, [L(SH, -12)], [[hx, 14], [12, -hzN]]], /* robert Dec 31: 'too easy. holes don't bother.' Now they sit on the bank itself: one on the right side, one on the top wall, so the ball has to leave the wall twice */
   ['Door and hole', BL, fTL, [L((2 * X - DOOR) / 2, 4), Rw((2 * X - DOOR) / 2, 4)], [[9, -12]]], /* straight on through the door is a hole */
   ['Pocket', BR, [side, 10 - K.T / 2 - 5 - HR], [Rw(SH, 10)], [[-hx + 6, -hzN + 12]]], /* the finish rests on a shelf: come in slowly; too fast up the left ends in the corner */
   ['Long way round', TL, fTR, [V(0, -Z, 14)], [[-hx, hz - 1.6], [hx, hz - 1.6]]],
@@ -31,7 +31,7 @@ export const B = [
   ['Door, then shelf', BL, fTR, [L((2 * X - DOOR) / 2, 18), Rw((2 * X - DOOR) / 2, 18), Rw(SH, -10)], [[-hx + 0.6, -hzN + 0.6]]], /* through the door, left round the shelf, right to the finish; straight on is the corner hole */
   ['Two doors and a corner', BR, fTL, [L(6, 18), Rw(2 * X - 6 - DOOR, 18), L(2 * X - 6 - DOOR, -10), Rw(6, -10)], [[hx - 2.1, -hzN + 2.1]]], /* the first door on the left, the second on the right; straight on through the second is a hole */
   ['Exam', BL, fTR, [L(SH, row(5)), Rw(SH, row(3))], [[-hx, -33.5], [hx, hz]]],
-  ['The straight', BC, fC, [], [[-13.4, 33], [17.5, 33], [-17.5, 11], [13.4, 11], [-13.4, -11], [17.5, -11]]], /* board 1 again, between six holes: it looks the easiest (robert: 'seem super easy but the path is hard, maybe no wall') */
+  ['The straight', BC, fC, [], [[-8.6, 24], [hx, 24], [-hx, -4], [8.6, -4]]], /* robert Dec 31: 'stagger a bit more the zigzag ... you can solve it by going straight'. Two gates now, one open 1 to 8 mm right of the middle, the next 1 to 8 mm left: no straight line passes both. Four holes, not six: at 18 mm a third pair cannot keep 7 mm from the others and from the finish ring */ /* board 1 again, between six holes: it looks the easiest (robert: 'seem super easy but the path is hard, maybe no wall') */
 ];
 if (process.argv[1].endsWith('run1.mjs')) { const only = +arg('only', 0), out = arg('out', 'run-1'); if (arg('rules', 0)) { B.forEach(([t, s, e, w, h], i) => { const bad = rules(K, s, e, w, h); if (bad.length) console.log(i + 1, t, ':', bad.join('; ')); }); process.exit(0); }
   B.forEach((b, i) => { const n = i + 1; if (only && only !== n) return; const J = prove(K, n, b, { id: 'r1-' + String(n).padStart(2, '0') }, { run: 1, n: 40 }); if (!J) { console.log(n, b[0], ': NO CLEAN BOT RUN'); return; } save(out, n, J); say(n, J); }); }
