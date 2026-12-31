@@ -2,7 +2,7 @@
 // the speedier you fall the higher you get ejected. perhaps holes are drilled at an angle? and you can jump over walled sections with the right speed').
 // Data only. Millimetres on the 65 x 141.3 design box (z is squeezed by 0.736 on the played board).
 export const BACKROOMS = [
-  { id: 'backrooms-1', name: 'Board 24', floor: 'birch', weather: 'fluoro', guide: 'none',
+  { id: 'backrooms-1', name: 'Board 24', floor: 'birch', weather: 'fluoro', guide: 'none', fall: 'abyss',
     // three rooms, two walls from side to side: the only way down is through the holes
     start: [-22, -62.5],
     walls: [[-32.5, 32.5, -19.02, -12.91], [-32.5, 32.5, 24.46, 30.57]],

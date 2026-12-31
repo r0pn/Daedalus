@@ -31,6 +31,7 @@ export function makeCutView(scene, board, wood) {
     const rim = new THREE.Mesh(new THREE.RingGeometry(R + 1.6, R + 2.4, 40), new THREE.MeshStandardMaterial({ color: 0x8a6440, roughness: 0.7 })); rim.position.copy(d.position).add(new THREE.Vector3(0, 0, 0.02)); grp.add(rim);
     const tz0 = H / 2 + T, tz1 = tz0 + 30, tx = EX.x, y0 = -BD - 4, hw = Math.max(15, R + 6);
     box(tx - hw, tx + hw, y0, y0 + 2, tz0, tz1, matA); box(tx - hw, tx - hw + 2, y0, y0 + 7, tz0, tz1, matB); box(tx + hw - 2, tx + hw, y0, y0 + 7, tz0, tz1, matB); box(tx - hw, tx + hw, y0, y0 + 7, tz1 - 2, tz1, matA); }
+  const lamp = new THREE.PointLight(0xf2ffe6, 0, 400, 1); lamp.visible = false; scene.add(lamp); /* the abyss: the light from the mouth above, the only thing the falling bronze still mirrors */
   let c = null, falls = 0, sd = 97 + Math.round((board.start.x + 50) * 31 + (board.start.z + 80) * 17); const dice = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
   const eye = { k: 1, pos: [0, 0, 0], look: [0, 0, 0], fov: 34 }, from = new THREE.Vector3(), to = new THREE.Vector3(), qx = new THREE.Quaternion(), qb = new THREE.Quaternion(), ax = new THREE.Vector3(1, 0, 0);
   const cam = (px, py, pz, lx, ly, lz) => { eye.pos[0] = px; eye.pos[1] = py; eye.pos[2] = pz; eye.look[0] = lx; eye.look[1] = ly; eye.look[2] = lz; };
@@ -39,13 +40,20 @@ export function makeCutView(scene, board, wood) {
     // hole: the hole it fell down. shot (optional): 0, 1 or 2. Returns how long the scene runs, seconds.
     start(hole, ball, shot) { falls++; const h = hole || board.holes[0];
       c = { t: 0, ph: 'A', h, y: EX.y, z: EX.z - 2, vz: 0, vy: 0, out: false, fy: ball.p.y, /* from where it is: no jump back up to the rim */ fvy: -25, kn: false, dur: 5, ball };
-      c.shot = shot !== undefined ? shot : falls > 1 ? 0 : Math.floor(dice() * 3);
+      c.shot = shot !== undefined ? shot : board.level.fall === 'abyss' ? 3 : falls > 1 ? 0 : Math.floor(dice() * 3);
+      if (c.shot === 3) { lamp.position.set(h.x, -board.floorT, h.z); lamp.visible = true; lamp.intensity = 40; c.ph = 'D'; c.dur = 2.1; c.fvy = -30; /* slow at first, so the ball is seen going */ c.say = ['chute', 0.35]; cam(h.x + 3, 46, h.z + 9, h.x, -14, h.z); grp.visible = false; return c.dur; } /* level field fall: 'abyss' (Backrooms, robert Dec 30: 'let the ball fall in an abyss and get swallowed by darkness') */
       cam(h.x + 3, 46, h.z + 9, h.x, -14, h.z); from.set(eye.pos[0], eye.pos[1], eye.pos[2]);
       if (c.shot === 0) c.dur = falls > 1 && shot === undefined ? 1.0 : 2.3;
       else { c.ph = 'B'; c.tb = 0; c.say = ['chute', 0.5]; if (c.shot === 1) { cam(EX.x + 70, EX.y + 70, EX.z + 260, EX.x - 22, EX.y + 10, EX.z); c.dur = 4; } else { c.ph = 'C'; c.tc = 0; cam(EX.x + 30, EX.y + 22, EX.z + 120, EX.x, EX.y - 1, EX.z + 10); c.dur = 3.4; } from.set(eye.pos[0], eye.pos[1], eye.pos[2]); }
       grp.visible = c.shot !== 0; return c.dur; },
     // One frame of the scene: moves the ball, returns { eye, sounds: [[name, strength], ...] } or null when it is over.
     step(dt) { if (!c) return null; dt = Math.min(dt, 0.05); c.t += dt; const b = c.ball, snd = []; if (c.say) { snd.push(c.say); c.say = null; }
+      if (c.ph === 'D') { const h = c.h, D = 1250; /* shot 3, the abyss: the eye follows the ball down into the hole, looking straight down; the ball falls on and on and the dark takes it */
+        c.fvy -= G * 0.06 * dt; c.fy = Math.max(-D, c.fy + c.fvy * dt); const f = Math.pow(0.01, dt); b.p.x = h.x + (b.p.x - h.x) * f; b.p.y = c.fy; b.p.z = h.z + (b.p.z - h.z) * f; b.v.x = b.v.y = b.v.z = 0;
+        const k = Math.min(1, c.t / 1.3), e = k * k * (3 - 2 * k), ey = 46 - 52 * e; /* from above the board to a little inside the hole's mouth */
+        cam(h.x + 3 * (1 - e), ey, h.z + 9 - 6 * e, h.x, Math.min(ey - 30, c.fy - 20), h.z); /* never quite straight down: the eye keeps its up */
+        lamp.intensity = 40 * Math.max(0, 1 - c.t / c.dur);
+        if (c.t > c.dur) { O.stop(); return null; } return { eye, sounds: snd }; }
       if (c.ph === 'A') { const h = c.h; c.fvy -= G * 0.012 * dt; /* slowed: a long last look */ c.fy = Math.max(-40, c.fy + c.fvy * dt); const f = Math.pow(0.02, dt); b.p.x = h.x + (b.p.x - h.x) * f; b.p.y = c.fy; b.p.z = h.z + (b.p.z - h.z) * f; b.v.x = b.v.y = b.v.z = 0;
         const k = Math.min(1, c.t / 1.1); cam(h.x + 3, 46 - 14 * k * k, h.z + 9 - 3 * k, h.x, -14 - 6 * k, h.z);
         if (c.t > c.dur) { O.stop(); return null; } return { eye, sounds: snd }; }
@@ -61,8 +69,8 @@ export function makeCutView(scene, board, wood) {
       b.p.x = EX.x; b.p.y = c.out ? c.y : -BD - 400; b.p.z = c.z; b.v.x = b.v.y = b.v.z = 0; if (c.out) b.hole = null; /* out of the box it is in daylight again: the picture stops treating it as a ball down a hole */
       if (c.ph === 'B') { to.set(EX.x, EX.y + 8, EX.z + 40); const k = 0.12 * Math.min(1, tb / 1.6); eye.pos[0] = from.x + (to.x - from.x) * k; eye.pos[1] = from.y + (to.y - from.y) * k; eye.pos[2] = from.z + (to.z - from.z) * k; }
       if (c.t > c.dur) { O.stop(); return null; } return { eye, sounds: snd }; },
-    stop() { c = null; grp.visible = false; },
-    clear() { scene.remove(grp); grp.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); },
+    stop() { c = null; grp.visible = false; lamp.visible = false; lamp.intensity = 0; },
+    clear() { scene.remove(lamp); scene.remove(grp); grp.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); },
   };
   return O;
 }
