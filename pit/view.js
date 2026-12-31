@@ -189,7 +189,7 @@ diffuseColor.rgb *= 1.0 + 0.10 * tk * vKind.w;`)
     eye.lastBowl = bowl; eye.wideT = Math.max(0, eye.wideT - dt);
     const sp = Math.hypot(v.x, v.z);
     const la = Math.min(0.09, sp * 0.06) / Math.max(sp, 1e-3); // look a little ahead, never more than 9 cm
-    const close = { x: p.x + v.x * la, z: p.z + v.z * la, h: hFor(0.24 + 0.04 * Math.min(sp, 4)) + p.y }; // ball about 6% of the screen width at rest
+    const close = { x: p.x + v.x * la, z: p.z + v.z * la, h: hFor(0.24 + 0.04 * Math.min(sp, 4)) + Math.max(p.y, YT) }; // never follow the ball down the throat: below it the height went negative and the log gave NaN (Mac, Dec 31) // ball about 6% of the screen width at rest
     const farW = bowl === 1 || run.t < 1.3 ? 2 * R0 + 0.35 : 2 * R1 + 0.3;
     const far = { x: 0, z: 0, h: hFor(farW) + (bowl === 1 || run.t < 1.3 ? 0 : run.p.y * 0.5) };
     let wTarget = eye.mode === 'far' ? 1 : eye.mode === 'close' ? 0 : (eye.wideT > 0 ? 1 : 0);
@@ -198,10 +198,11 @@ diffuseColor.rgb *= 1.0 + 0.10 * tk * vKind.w;`)
     eye.wide += (wTarget - eye.wide) * k;
     const w = eye.wide * eye.wide * (3 - 2 * eye.wide);
     // blend heights in log space so the zoom feels even
-    const h = Math.exp(Math.log(close.h - p.y * 0) * (1 - w) + Math.log(far.h) * w);
+    const h = Math.exp(Math.log(Math.max(0.05, close.h - YT + 0.05)) * (1 - w) + Math.log(Math.max(0.05, far.h - YT + 0.05)) * w) + YT - 0.05; // heights measured from below the throat, so both stay positive
     const tx = close.x * (1 - w) + far.x * w, tz = close.z * (1 - w) + far.z * w;
     const kf = force ? 1 : 1 - Math.exp(-dt * 6);
     eye.x += (tx - eye.x) * kf; eye.z += (tz - eye.z) * kf; eye.h += (h - eye.h) * kf;
+    if (!Number.isFinite(eye.x + eye.z + eye.h)) { eye.x = tx; eye.z = tz; eye.h = h; } // last guard: a bad number must never stick
     camera.position.set(eye.x, eye.h, eye.z); camera.lookAt(eye.x, eye.h - 1, eye.z);
     camera.near = Math.max(0.02, (eye.h - 0.3) * 0.2); camera.far = eye.h + 3; camera.updateProjectionMatrix();
   }
