@@ -11,6 +11,7 @@ export function level(d) {
     start: [d.start[0], sz(d.start[1])], walls: (d.walls || []).map(([a, b, c, e]) => [r2(a), r2(b), sz(c), sz(e)]),
     portals: (d.pairs || []).map((P) => ({ in: [P.a[0], sz(P.a[1]), HR], out: [P.b[0], sz(P.b[1]), HR], lean: P.lean || LEAN, kick: P.kick || KICK, ...(P.turn ? { turn: P.turn } : {}) })),
     holes: (d.holes || []).map(([x, z]) => [x, sz(z), HR]), end: [d.end[0], sz(d.end[1]), HR] };
+  for (const k of ['weather', 'title', 'plainEnd', 'dive', 'rim']) if (d[k] !== undefined) L[k] = d[k];
   if (d.lid) L.lid = d.lid === true ? {} : d.lid; if (d.bags) L.bags = d.bags.map(([a, b, c, e]) => [a, b, sz(c), sz(e)]);
   return L;
 }

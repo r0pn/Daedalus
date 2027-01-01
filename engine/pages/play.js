@@ -17,7 +17,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: [...ROOMS, ...BACKROOMS] }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: ROOMS }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
@@ -40,7 +40,7 @@ async function load(i) {
   stage.lens.mode = Q.has('cam') ? (Q.get('cam') === '0' ? '' : Q.get('cam')) : 'a'; /* robert Dec 29: 'just stick to A': the closer, more leaning eye with the sliding sheen is the camera for small balls (it does nothing at the big ball's size; ?cam=0 turns it off, ?cam=b is the fisheye trial) */ stage.lens.k = Q.has('camk') ? +Q.get('camk') : Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); /* camera trial for small balls (robert Dec 29: 'the tilt is getting harder to see when all get small'): ?cam=a the eye comes closer and leans more as the ball shrinks, ?cam=b the same with a fisheye lens; nothing at the first ball size, all of it at 1.83 mm; ?camk=0..1 forces the amount */
   bot = Q.has('bot') ? makeBot(run.board, { speed: +Q.get('bot') || 70 }) : null;
   if (view) for (let i = 0; i < 2; i++) { view.sync(run); stage.frame(run.up); } /* the ball's mirror picture is made by the first frame and read from the second: drawn twice here, no black ball is ever shown at a level's start */
-  chips(); say(''); endT = 0; if (started) start(run); busy = false;
+  chips(); say(L.title || ''); if (L.title) { const mine = run; setTimeout(() => { if (run === mine && !endT) say(''); }, 1900); } /* level field title: the board announces itself for a moment (the Backrooms' names lie) */ endT = 0; if (started) start(run); busy = false;
 }
 function chips() {
   $('lv').innerHTML = ''; LIST.forEach((L, i) => { const s = document.createElement('span'); s.textContent = i + 1; if (i === at) s.className = 'on'; s.onclick = () => load(i); $('lv').appendChild(s); });
@@ -63,14 +63,15 @@ function frame(now) {
     const [tx, tz] = bot && run.state === 'play' ? bot.tilt(run.ball) : tilt.read();
     let eye = null; const cutV = view.cut;
     $('clock').style.visibility = cutV && cutV.active ? 'hidden' : 'visible'; /* no race clock over the fall scene */
-    if (cutV && cutV.active) { const r = cutV.step(dt); if (r) { eye = r.eye; for (const [n, k] of r.sounds) sound.cut(n, k); } else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } } /* the fall plays in place of the rules; when it ends the board starts again */
+    if (cutV && cutV.active) { const r = cutV.step(dt); if (r) { eye = r.eye; for (const [n, k] of r.sounds) sound.cut(n, k); } else if (run.state === 'won') { endT = 0; load(0); } /* the last board's dive has ended: the set begins again */ else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } } /* the fall plays in place of the rules; when it ends the board starts again */
     else { const ev = advance(run, dt, tx, tz); sound.frame(run, ev, dt);
+      if (run.state === 'won' && LIST[at].dive && cutV && !cutV.active && !endT) { endT = now; say(''); run.ball.won = true; cutV.start(run.ball.hole, run.ball, 3); } /* level field dive: the finish of the last Backrooms board is a fall, and the eye goes down with the ball */
       if (run.state === 'lost' && cutV && !cutV.active && !endT) { endT = now; cutV.start(run.ball.hole, run.ball, Q.has('cut') ? +Q.get('cut') : undefined); } }
     if (run.state === 'play') $('clock').textContent = run.t.toFixed(2);
     if ((run.state === 'won' || run.state === 'lost') && !endT) { endT = now; say(run.state === 'won' ? run.t.toFixed(2) + ' s' : ''); }
     if (endT && !(view.cut && view.cut.active) && run.state !== 'lost' && now - endT > (run.state === 'won' ? 1600 : 900)) { if (run.state === 'won' && at + 1 < LIST.length) load(at + 1); else { again(); if (bot) bot.reset(); start(run); say(''); endT = 0; } }
     if (stage.thunder) { sound.cut('thunder', stage.thunder); stage.thunder = 0; }
-    { const B = run.ball, lead = run.state === 'play' && !(B.tube && B.tube.ph !== 'rise') ? run.acc || 0 : 0, px = B.p.x, py = B.p.y, pz = B.p.z; /* draw the ball where it is NOW, not where the last whole rule step left it. In slow motion (a throw plays at a third, a lip at a fifth) a 60 Hz screen gets 1.3 or 0.8 steps a frame and a 120 Hz phone 0.66 or 0.4: the ball moved one step, two, or none from frame to frame, which the eye reads as stutter although every frame is on time (robert Dec 31: 'backroom game stutters'; the Mac saw no long frame). The rules are untouched: the ball is put back after the picture is taken */
+    { const B = run.ball; stage.hush = !!(B.air || B.tube); const lead = run.state === 'play' && !(B.tube && B.tube.ph !== 'rise') ? run.acc || 0 : 0, px = B.p.x, py = B.p.y, pz = B.p.z; /* draw the ball where it is NOW, not where the last whole rule step left it. In slow motion (a throw plays at a third, a lip at a fifth) a 60 Hz screen gets 1.3 or 0.8 steps a frame and a 120 Hz phone 0.66 or 0.4: the ball moved one step, two, or none from frame to frame, which the eye reads as stutter although every frame is on time (robert Dec 31: 'backroom game stutters'; the Mac saw no long frame). The rules are untouched: the ball is put back after the picture is taken */
       if (lead) { B.p.x += B.v.x * lead; B.p.y += B.v.y * lead; B.p.z += B.v.z * lead; }
       view.sync(run); stage.frame(run.up, eye); B.p.x = px; B.p.y = py; B.p.z = pz; } if (GOV) gov.drawn(now);
   }
