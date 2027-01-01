@@ -94,8 +94,8 @@ function boxH(dx, dz) { let h = 0;
   return h; }
 // the hut on the upper landing (robert Jan 1: 'the upper landing is ugly, there could be a tiny wood house'): birch ply, 8 x 6 balls, a lit
 // window; the origin of every ride, seen from the whole upper mountain. Solid (its walls are in the ground's height, as the boxes are).
-export const HUT = (() => { const a = EXIT.a - 0.62, r = 1.0; return { dx: Math.sin(a) * r, dz: -Math.cos(a) * r, yaw: Math.PI - a + 0.35, w: 0.27, l: 0.2, h: 0.15 }; })();
-function hutH(dx, dz) { const x = dx - HUT.dx, z = dz - HUT.dz; if (x * x + z * z > 0.05) return 0; const c = Math.cos(HUT.yaw), s = Math.sin(HUT.yaw), u = x * c - z * s, v = x * s + z * c, e = 0.006;
+export const HUT = (() => { const a = EXIT.a - 0.42, r = 1.25; return { dx: Math.sin(a) * r, dz: -Math.cos(a) * r, yaw: Math.PI - a + 0.35, w: 0.36, l: 0.27, h: 0.2 }; /* (Mac on 1444: 'hut not seen': a third bigger and nearer the line from the landing to the lip) */ })();
+function hutH(dx, dz) { const x = dx - HUT.dx, z = dz - HUT.dz; if (x * x + z * z > 0.09) return 0; const c = Math.cos(HUT.yaw), s = Math.sin(HUT.yaw), u = x * c - z * s, v = x * s + z * c, e = 0.006;
   return HUT.h * sstep(HUT.w / 2 + e, HUT.w / 2, Math.abs(u)) * sstep(HUT.l / 2 + e, HUT.l / 2, Math.abs(v)); }
 const SH = { x: 0.85 * S, z: -0.55 * S, r: 0.75 * S, h: 0.42 * S };
 
@@ -285,9 +285,10 @@ function detail(dx, dz, mg, sn, o) { o.stone = false; if (noDetail) return 0; co
       if (d < 1) { const sh = Math.min(0.003, sr * 0.3) * Math.sqrt(1 - d * d); if (sh > h) { h = Math.max(h, sh); o.stone = d < 0.85; } } }
   }
   return h * DK; }
+let mainMade = 0; export const madeHere = () => mainMade; /* tiles made where they were asked for (in the page: on the main thread, 100 to 300 ms each; the Mac check counts them) */
 export function getTile(ti, tj) {
   const key = tileKey(ti, tj); let t = tiles.get(key);
-  if (!t) { t = makeTile(ti, tj); tiles.set(key, t); t.use = ++useT; trimTiles(); }
+  if (!t) { t = makeTile(ti, tj); mainMade++; tiles.set(key, t); t.use = ++useT; trimTiles(); }
   t.use = ++useT; return t;
 }
 function trimTiles() { while (tiles.size > MAXT) { let old = null, ou = Infinity; for (const [kk, v] of tiles) if (v.use < ou) { ou = v.use; old = kk; } tiles.delete(old); } }
@@ -307,9 +308,10 @@ export function requestTile(ti, tj) { const key = tileKey(ti, tj); if (tiles.has
 export const tileQueue = () => twq.size;
 // keep the tiles round the ball and where it will be in a second coming (workers only; the nearest first)
 export function prefetchTiles(x, z, vx = 0, vz = 0, rad = 1.2) {
-  if (!TW) return; const pts = [[x, z], [x + vx * 1.2, z + vz * 1.2]], seen = new Set(), list = [], n = Math.ceil(rad / (TS * CELL));
+  if (!TW) return; for (let q = 0; q <= 1.8; q += 0.2) { const [a0, a1] = tileOf(x + vx * q, z + vz * q); requestTile(a0, a1); } /* first the tiles the ball itself will roll on in the next two seconds, whatever is queued: a tile the ball reaches before its worker has made it is made on the main thread, a frame of 100 ms or more */
+  const pts = [[x, z], [x + vx * 1.2, z + vz * 1.2]], seen = new Set(), list = [], n = Math.ceil(rad / (TS * CELL));
   for (const [px, pz] of pts) { const [c0, c1] = tileOf(px, pz); for (let dj = -n; dj <= n; dj++) for (let di = -n; di <= n; di++) { const k = tileKey(c0 + di, c1 + dj); if (seen.has(k)) continue; seen.add(k); list.push([di * di + dj * dj, c0 + di, c1 + dj]); } }
-  list.sort((p, q) => p[0] - q[0]); for (const [, ti, tj] of list) { if (twq.size > 40) break; requestTile(ti, tj); } }
+  list.sort((p, q) => p[0] - q[0]); for (const [, ti, tj] of list) { if (twq.size > 24) break; requestTile(ti, tj); } }
 export const tileOf = (x, z) => [Math.floor((x - X0) / (TS * CELL)), Math.floor((z - Z0) / (TS * CELL))];
 export const tileOrigin = (ti, tj) => [X0 + ti * TS * CELL, Z0 + tj * TS * CELL];
 // make the tiles round a point, for up to ms milliseconds (the fall does this while the ball hides the mountain); true when all are made
@@ -336,6 +338,12 @@ export function mountain(x, z, o) {
   o.sink = Math.min(BALL_R * 0.8, sn * 0.25);
   return o;
 }
+// the ground for the picture's own needs (the eye's clearance, shadows, pebbles): from the tile if it is made, else from the coarse noise,
+// and the tile is asked of the workers. Never makes a tile itself (Mac on 1444: frames of 450 to 750 ms, each a tile made on the main thread
+// for a pebble or the eye). o.soft says it was the coarse answer.
+export function mountainSoft(x, z, o) { const gi = Math.floor((x - X0) / CELL), gj = Math.floor((z - Z0) / CELL), ti = Math.floor(gi / TS), tj = Math.floor(gj / TS);
+  if (!TW || tiles.has(tileKey(ti, tj))) { o.soft = false; return mountain(x, z, o); }
+  requestTile(ti, tj); sampleAt(x - MT.x, z - MT.z, 2, o); o.soft = true; o.cover = o.snow; o.sink = 0; o.rockY = o.y - o.snow; return o; }
 export const fillReady = () => {};
 export const mountainTopY = () => { const o = {}; mountain(MT.x, MT.z, o); return o.y; };
 export const exitPoint = (out = 2.5) => { const r = islandR(EXIT.a) + out; return [MT.x + Math.sin(EXIT.a) * r, MT.z - Math.cos(EXIT.a) * r]; };

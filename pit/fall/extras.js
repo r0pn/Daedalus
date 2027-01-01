@@ -5,7 +5,7 @@
 //   strewn round the ball (picture only: smaller than the ball, they pass under it), the snow the ball throws up, and the light of the
 //   hole it fell through (what its mirror shows shrinking above it).
 import * as THREE from 'three';
-import { MT, BALL_R, HUT, EXIT, RL, COULOIRS, sampleAt, mountain, exitPoint, islandR, ICE, ROCK } from './world.js';
+import { MT, BALL_R, HUT, EXIT, RL, COULOIRS, sampleAt, mountainSoft, exitPoint, islandR, ICE, ROCK } from './world.js';
 
 const R = BALL_R, DEG = Math.PI / 180;
 function hash(i, j) { let h = (i * 374761393 + j * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -26,12 +26,12 @@ export function makeExtras(scene, { birchTex, blobTex }) {
     for (const sd of [-1, 1]) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-ww / 2, wh, sd * ll / 2, ww / 2, wh, sd * ll / 2, 0, wh + rise * ww / (2 * half), sd * ll / 2]), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0.5, 1]), 2)); g.computeVertexNormals();
       const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: birchTex, color: 0xb98a5c, roughness: 0.7, side: THREE.DoubleSide })); m.castShadow = true; hut.add(m); } /* the gables */
     const pane = (sx, sy, x, y, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(sx, sy), glowM); m.position.set(x, y, z); m.rotation.y = ry; hut.add(m); const fr = new THREE.Mesh(new THREE.PlaneGeometry(sx + 0.012, sy + 0.012), dark); fr.position.set(x * 0.999, y, z * 0.999); fr.rotation.y = ry; hut.add(fr); };
-    pane(0.05, 0.045, -0.06, wh * 0.58, ll / 2 + 0.0015, 0); pane(0.05, 0.045, 0.06, wh * 0.58, -ll / 2 - 0.0015, Math.PI); pane(0.05, 0.045, ww / 2 + 0.0015, wh * 0.58, 0.03, Math.PI / 2); pane(0.05, 0.045, -ww / 2 - 0.0015, wh * 0.58, -0.03, -Math.PI / 2);
-    { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.1), dark); d.position.set(0.055, 0.05, ll / 2 + 0.002); hut.add(d); } /* the door */
+    pane(0.075, 0.065, -0.08, wh * 0.58, ll / 2 + 0.0015, 0); pane(0.075, 0.065, 0.08, wh * 0.58, -ll / 2 - 0.0015, Math.PI); pane(0.075, 0.065, ww / 2 + 0.0015, wh * 0.58, 0.04, Math.PI / 2); pane(0.075, 0.065, -ww / 2 - 0.0015, wh * 0.58, -0.04, -Math.PI / 2);
+    { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.065, 0.13), dark); d.position.set(0.075, 0.065, ll / 2 + 0.002); hut.add(d); } /* the door */
     box(dark, 0.03, 0.09, 0.03, -ww * 0.22, wh + rise * 0.75, ll * 0.18); /* the chimney */
     // the window light lying on the snow, on each lit side
     const gm = new THREE.MeshBasicMaterial({ map: blobTex, color: 0xff9a3c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3 });
-    for (const [x, z] of [[-0.06, ll / 2 + 0.16], [0.06, -ll / 2 - 0.16], [ww / 2 + 0.16, 0.03], [-ww / 2 - 0.16, -0.03]]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), gm); g.rotation.x = -Math.PI / 2; g.position.set(x, 0.012, z); hut.add(g); }
+    for (const [x, z] of [[-0.08, ll / 2 + 0.2], [0.08, -ll / 2 - 0.2], [ww / 2 + 0.2, 0.04], [-ww / 2 - 0.2, -0.04]]) { const g = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), gm); g.rotation.x = -Math.PI / 2; g.position.set(x, 0.012, z); hut.add(g); }
     const y = gy(HUT.dx, HUT.dz) - HUT.h; hut.position.set(MT.x + HUT.dx, y, MT.z + HUT.dz); hut.rotation.y = HUT.yaw; fixed.add(hut);
     // smoke: a few soft puffs that rise, drift down the wind and thin out
     const NS = 10, sp = new Float32Array(NS * 3), sa = new Float32Array(NS), sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('aA', new THREE.BufferAttribute(sa, 1));
@@ -67,7 +67,7 @@ export function makeExtras(scene, { birchTex, blobTex }) {
 
   // ---- strewn round the ball: pebbles (12 cm cells) and dry tufts (30 cm cells), placed by the cell's own dice so they are the same
   // every ride. Made a few cells a frame into a spare set, swapped in when it is whole (the ball has moved on by then).
-  const NPEB = 1400, NTUF = 520, RP = 3.2, RT = 6.0;
+  const NPEB = 1400, NTUF = 520, RP = 2.4, RT = 6.0;
   const pebG = new THREE.IcosahedronGeometry(1, 0); pebG.scale(1, 0.55, 0.8);
   const tufG = (() => { const g = new THREE.BufferGeometry(), v = [], nB = 6; for (let b = 0; b < nB; b++) { const a = b / nB * Math.PI * 2 + 0.4 * Math.sin(b * 7.1), lean = 0.25 + 0.3 * ((b * 37) % 10) / 10, w = 0.045, cx = Math.cos(a), sz = Math.sin(a), hgt = 0.7 + 0.3 * ((b * 53) % 10) / 10;
       v.push(cx * 0.05 - sz * w, 0, sz * 0.05 + cx * w, cx * 0.05 + sz * w, 0, sz * 0.05 - cx * w, cx * (0.05 + lean), hgt, sz * (0.05 + lean)); }
@@ -75,20 +75,20 @@ export function makeExtras(scene, { birchTex, blobTex }) {
   const pebM = new THREE.MeshStandardMaterial({ color: 0x4a443f, roughness: 0.9, flatShading: true }), tufM = new THREE.MeshStandardMaterial({ color: 0x8a6a36, roughness: 0.9, side: THREE.DoubleSide });
   const sets = [0, 1].map(() => { const p = new THREE.InstancedMesh(pebG, pebM, NPEB), t = new THREE.InstancedMesh(tufG, tufM, NTUF); p.count = t.count = 0; p.frustumCulled = t.frustumCulled = false; p.receiveShadow = true; p.visible = t.visible = false; scene.add(p, t); return { p, t, cx: 1e9, cz: 1e9 }; });
   let live = 0, job = null; const m0 = {};
-  const ground = (x, z) => { mountain(x, z, m0); return m0; }; /* the ground as the ball rides it (its tile is made if it is not yet: only asked for near the ball) */
+  const ground = (x, z) => { mountainSoft(x, z, m0); return m0; }; /* the ground as the ball rides it, where its tile is made (never made here) */
   function startJob(cx, cz) { const s = sets[1 - live]; s.p.count = 0; s.t.count = 0; job = { s, cx, cz, kind: 0, j: Math.floor((cz - MT.z - RP) / 0.12), np: 0, nt: 0 }; }
   function stepJob(budget = 90) { const J = job, s = J.s; let n = 0;
     while (n < budget) {
       if (J.kind === 0) { const C = 0.12, j1 = Math.floor((J.cz - MT.z + RP) / C); if (J.j > j1) { J.kind = 1; J.j = Math.floor((J.cz - MT.z - RT) / 0.3); continue; }
         const i0 = Math.floor((J.cx - MT.x - RP) / C), i1 = Math.floor((J.cx - MT.x + RP) / C);
         for (let i = i0; i <= i1 && J.np < NPEB; i++) { const hsh = hash(i + 401, J.j - 977); if (hsh > 0.34) continue; const dx = (i + 0.15 + 0.7 * hash(i, J.j + 5)) * C, dz = (J.j + 0.15 + 0.7 * hash(i - 9, J.j)) * C, x = MT.x + dx, z = MT.z + dz;
-          if (Math.hypot(x - J.cx, z - J.cz) > RP) continue; const q = Math.hypot(dx, dz); if (q < 1.4 || q > islandR(Math.atan2(dx, -dz)) - 0.1) continue; const g = ground(x, z); n++; if (g.edge || g.mat === 4 || g.snow > 0.03) continue; if (g.mat !== ROCK && hsh > 0.16) continue; /* thick on bare rock, a few on thin snow */
+          if (Math.hypot(x - J.cx, z - J.cz) > RP) continue; const q = Math.hypot(dx, dz); if (q < 1.4 || q > islandR(Math.atan2(dx, -dz)) - 0.1) continue; const g = ground(x, z); n++; if (g.soft || g.edge || g.mat === 4 || g.snow > 0.03) continue; /* no tile yet: no pebble (the next round has it) */ if (g.mat !== ROCK && hsh > 0.16) continue; /* thick on bare rock, a few on thin snow */
           const r = R * (0.16 + 0.42 * hash(i + 3, J.j + 3) ** 2); P.set(x, g.y + r * 0.12, z); Q.setFromAxisAngle(Y, hash(i, J.j) * 6.28); S1.set(r, r, r); M4.compose(P, Q, S1); s.p.setMatrixAt(J.np++, M4); }
         J.j++; }
       else { const C = 0.3, j1 = Math.floor((J.cz - MT.z + RT) / C); if (J.j > j1) { S1.set(1, 1, 1); s.p.count = J.np; s.t.count = J.nt; s.p.instanceMatrix.needsUpdate = true; s.t.instanceMatrix.needsUpdate = true; s.cx = J.cx; s.cz = J.cz; const old = sets[live]; old.p.visible = old.t.visible = false; s.p.visible = s.t.visible = true; live = 1 - live; job = null; return; }
         const i0 = Math.floor((J.cx - MT.x - RT) / C), i1 = Math.floor((J.cx - MT.x + RT) / C);
         for (let i = i0; i <= i1 && J.nt < NTUF; i++) { if (hash(i - 55, J.j + 83) > 0.3) continue; const dx = (i + 0.2 + 0.6 * hash(i + 7, J.j)) * C, dz = (J.j + 0.2 + 0.6 * hash(i, J.j - 7)) * C, x = MT.x + dx, z = MT.z + dz, far = Math.hypot(x - J.cx, z - J.cz);
-          if (far > RT) continue; const q = Math.hypot(dx, dz); if (q < 1.6 || q > islandR(Math.atan2(dx, -dz)) - 0.15) continue; n++; let gyy, gm, gs; if (far < 1.1) { const g = ground(x, z); if (g.edge) continue; gyy = g.y; gm = g.mat; gs = g.snow; } else { sampleAt(dx, dz, 2, o); if (o.edge) continue; gyy = o.y; gm = o.mat; gs = o.snow; } /* far ones from the coarse ground (no tile is made for a tuft) */
+          if (far > RT) continue; const q = Math.hypot(dx, dz); if (q < 1.6 || q > islandR(Math.atan2(dx, -dz)) - 0.15) continue; n++; let gyy, gm, gs; if (far < 1.1) { const g = ground(x, z); if (g.edge) continue; if (g.soft) g.y -= R * 0.5; gyy = g.y; gm = g.mat; gs = g.snow; } else { sampleAt(dx, dz, 2, o); if (o.edge) continue; gyy = o.y; gm = o.mat; gs = o.snow; } /* far ones from the coarse ground (no tile is made for a tuft) */
           if (gm === ICE || gm === 4 || gs > 0.045) continue; const hgt = R * (2.2 + 3.6 * hash(i + 11, J.j - 3)); P.set(x, gyy - R * 0.25, z); Q.setFromAxisAngle(Y, hash(i, J.j) * 6.28); S1.set(hgt, hgt, hgt); M4.compose(P, Q, S1); s.t.setMatrixAt(J.nt++, M4); }
         J.j++; } }
     S1.set(1, 1, 1); }

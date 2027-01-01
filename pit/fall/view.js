@@ -1,7 +1,7 @@
 // Leg 1's picture under the board: the dark, the floating night mountain in blue moonlight. The board itself is drawn by the engine
 // (view/stage.js, boardView.js, its abyss shot); this scene is drawn with the engine stage's own renderer once the abyss shot has ended.
 import * as THREE from 'three';
-import { MT, EDGE, BALL_R, BOX, BOXES, mountain, sampleAt, getTile, hasTile, warmTiles, requestTile, tileWorkers, TS, CELL, CAP, EXIT, islandR } from './world.js';
+import { MT, EDGE, BALL_R, BOX, BOXES, mountain, sampleAt, getTile, hasTile, mountainSoft, madeHere, warmTiles, requestTile, tileWorkers, TS, CELL, CAP, EXIT, islandR } from './world.js';
 import { makeExtras } from './extras.js';
 import { LOOK } from '@engine/view/look.js';
 import { FN, funnelAt } from './funnel.js';
@@ -35,7 +35,6 @@ export function makeView(el, renderer) { // renderer: the engine stage's
       if (tileWorkers() && !requestTile(ti, tj)) return false; /* not made yet: this level waits for it (the coarser level shows meanwhile) */
       const t = getTile(ti, tj), q = (gj - tj * TS) * (TS + 1) + (gi - ti * TS); D[k] = t.IN[q] ? t.HY[q] + t.SN[q] : MT.top - MT.H - 3; D[k + 1] = t.SN[q]; D[k + 2] = t.MG[q]; D[k + 3] = t.IN[q] ? 0 : 1; return; }
     if (L === 1) { const gi = I * 4 + Math.round(EDGE / CELL), gj = J * 4 + Math.round(EDGE / CELL), ti = Math.floor(gi / TS), tj = Math.floor(gj / TS);
-      if (gi >= 0 && gj >= 0 && gi < 2 * EDGE / CELL && gj < 2 * EDGE / CELL && tileWorkers() && !requestTile(ti, tj)) return false; /* the 24 mm level waits for its tiles as the 6 mm one does (the coarser level shows meanwhile): read from the coarse noise where a tile was not made yet, it stood a centimetre off the tiles beside it, a stepped line across the ground (Mac on 1312, my stills) */
       if (gi >= 0 && gj >= 0 && hasTile(ti, tj)) { const t = getTile(ti, tj), q = (gj - tj * TS) * (TS + 1) + (gi - ti * TS); D[k] = t.IN[q] ? t.HY[q] + t.SN[q] : MT.top - MT.H - 3; D[k + 1] = t.SN[q]; D[k + 2] = t.MG[q]; D[k + 3] = t.IN[q] ? 0 : 1; return; } }
     sampleAt(x - MT.x, z - MT.z, L === 1 ? 2 : L === 2 ? 2 : L === 3 ? 1 : 0, smp);
     if (smp.edge) { const dx = x - MT.x, dz = z - MT.z, rr = Math.hypot(dx, dz) || 1, Ri = islandR(Math.atan2(dx, -dz)) - 0.05; sampleAt(dx / rr * Ri, dz / rr * Ri, L === 3 ? 1 : 0, smp); D[k] = smp.y; D[k + 1] = smp.snow; D[k + 2] = smp.mat; D[k + 3] = 1; return; } // off the island: the rim's own height (dropping 3 m drew the outline as a row of teeth on the coarse levels, studio Jan 1)
@@ -55,7 +54,7 @@ vec3 objectNormal = normalize(vec3(-(hxa - hxb) / (2.0 * uS), 1.0, -(hza - hzb) 
       Object.assign(sh.uniforms, U, lev.U);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD + '\nvarying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying float vDeep; varying float vPack; varying vec3 vW;')
         .replace('#include <beginnormal_vertex>', VS_NORMAL)
-        .replace('#include <begin_vertex>', VS_BEGIN + '\nvSnow = smoothstep(0.003, 0.014, h0.g) * (1.0 - h0.a); if (h0.b > 0.5 && h0.b < 1.5) vSnow *= ' + (lev.L < 2 ? '0.18' : '0.6') + '; /* studio Jan 1: rock read exactly as snow (fully only on the fine levels: on 38 cm cells a per-node switch drew checkerboards) (it is slow: it must show) */ vDeep = smoothstep(0.02, 0.055, h0.g); vPack = h0.b > 2.5 && h0.b < 3.5 ? 1.0 : 0.0; vIce = h0.b > 1.5 && h0.b < 2.5 ? 1.0 : 0.0; vRock = h0.r - h0.g; vOut = h0.a;')
+        .replace('#include <begin_vertex>', VS_BEGIN + '\nvSnow = smoothstep(0.003, 0.014, h0.g) * (1.0 - h0.a); if (h0.b > 0.5 && h0.b < 1.5) vSnow *= ' + (lev.L < 2 ? '0.18' : '0.6') + '; /* studio Jan 1: rock read exactly as snow (fully only on the fine levels: on 38 cm cells a per-node switch drew checkerboards) (it is slow: it must show) */ vDeep = smoothstep(0.02, 0.055, h0.g); vPack = h0.b > 2.5 && h0.b < 3.5 ? ' + (lev.L >= 2 ? '0.3' : '1.0') + ' : 0.0; /* on the 96 mm levels and coarser the packed drifts are barely tinted: a per-node switch drew them as stepped patches in the last second of the fall (Mac, 1312 and 1444) */ vIce = h0.b > 1.5 && h0.b < 2.5 ? 1.0 : 0.0; vRock = h0.r - h0.g; vOut = h0.a;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
 uniform vec3 uMoon; uniform float uSpark; uniform vec4 uHole; uniform float uDrop; varying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying float vDeep; varying float vPack; varying vec3 vW;
@@ -214,7 +213,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y;
   vec3 g = normalize(vec3(0.42, 0.38, 0.82)); float b = 1.0 - abs(dot(d, g));
   float cloud = n3(d * 3.1 + 2.0) * 0.6 + n3(d * 7.3) * 0.28 + n3(d * 17.0) * 0.12; float lane = smoothstep(0.42, 0.62, n3(d * 5.0 + 11.0) * 0.7 + n3(d * 13.0) * 0.3);
   float band = pow(b, 7.0) * (0.35 + 1.3 * cloud) * (1.0 - 0.7 * lane * pow(b, 16.0));
-  vec3 night = vec3(0.0035, 0.006, 0.014) + vec3(0.085, 0.105, 0.17) * band + vec3(0.13, 0.07, 0.10) * pow(b, 20.0) * cloud * cloud + vec3(0.03, 0.05, 0.10) * pow(n3(d * 2.0 + 40.0), 3.0) * 0.5;
+  vec3 night = vec3(0.0035, 0.006, 0.014) + vec3(0.13, 0.16, 0.26) * band + vec3(0.13, 0.07, 0.10) * pow(b, 20.0) * cloud * cloud + vec3(0.03, 0.05, 0.10) * pow(n3(d * 2.0 + 40.0), 3.0) * 0.5;
   night += vec3(0.012, 0.024, 0.055) * exp(-abs(y) * 5.0);
   { float md = dot(d, normalize(uMoon)); night += vec3(0.75, 0.86, 1.0) * (smoothstep(0.99955, 0.9997, md) * 2.2 + pow(max(md, 0.0), 900.0) * 0.5 + pow(max(md, 0.0), 40.0) * 0.06); }
   vec3 day = mix(vec3(0.93, 0.95, 0.98), vec3(0.55, 0.72, 0.92), smoothstep(-0.3, 0.8, y));
@@ -223,7 +222,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y;
   const mkStars = (n, seed, bandK, size, op) => { const p = new Float32Array(n * 3); let s = seed; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647; const gx = 0.42, gy = 0.38, gz = 0.82, gl = Math.hypot(gx, gy, gz);
     for (let i = 0; i < n;) { const u = rn() * 2 - 1, a = rn() * Math.PI * 2, r = Math.sqrt(1 - u * u), x = Math.cos(a) * r, y = u, z = Math.sin(a) * r; if (bandK > 0 && rn() > Math.pow(1 - Math.abs((x * gx + y * gy + z * gz) / gl), bandK)) continue; p[i * 3] = x * 350; p[i * 3 + 1] = y * 350; p[i * 3 + 2] = z * 350; i++; }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(p, 3)); const m = new THREE.Points(gg, new THREE.PointsMaterial({ color: 0xcfe0ff, size, sizeAttenuation: false, fog: false, transparent: true, opacity: op, depthWrite: false })); m.frustumCulled = false; m.userData.op = op; m.userData.size = size; scene.add(m); return m; };
-  const starSets = [mkStars(1500, 7, 0, 1.3, 0.75), mkStars(2600, 19, 9, 1.0, 0.6), mkStars(140, 31, 0, 2.3, 0.95)], stars = starSets[0];
+  const starSets = [mkStars(2600, 7, 0, 1.4, 0.85), mkStars(5200, 19, 8, 1.15, 0.7), mkStars(260, 31, 0, 2.5, 1.0)], stars = starSets[0];
   // falling specks in the dark: what tells you that you are still falling
   const SP = 300, spP = new Float32Array(SP * 3); const specks = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xbfc8d8, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, fog: false }));
   specks.geometry.setAttribute('position', new THREE.BufferAttribute(spP, 3)); specks.frustumCulled = false; scene.add(specks);
@@ -381,7 +380,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y;
     const back = BALL_R * (inF ? 28 + 6 * eye.pull : 21 + 6 * eye.pull) * far, up = BALL_R * (inF ? 12 + 14 * sstep(2.5, 0.7, Math.hypot(p.x - FN.x, p.z - FN.z)) : 7.5 + 1.5 * eye.pull) * far;
     tp.copy(p).addScaledVector(fsv, -back).addScaledVector(nsv, up);
     if (!eye.cpOk || falling || force) { eye.cp.copy(tp); eye.cpOk = true; } else eye.cp.lerp(tp, 1 - Math.exp(-dt * 14));
-    if (inF) { const rx = eye.cp.x - FN.x, rz = eye.cp.z - FN.z, rr = Math.hypot(rx, rz), rm = FN.R - 0.6; if (rr > rm) { eye.cp.x = FN.x + rx / rr * rm; eye.cp.z = FN.z + rz / rr * rm; } funnelAt(eye.cp.x, eye.cp.z, gq, false); } else if (riding) mountain(eye.cp.x, eye.cp.z, gq); else gq.edge = true;
+    if (inF) { const rx = eye.cp.x - FN.x, rz = eye.cp.z - FN.z, rr = Math.hypot(rx, rz), rm = FN.R - 0.6; if (rr > rm) { eye.cp.x = FN.x + rx / rr * rm; eye.cp.z = FN.z + rz / rr * rm; } funnelAt(eye.cp.x, eye.cp.z, gq, false); } else if (riding) mountainSoft(eye.cp.x, eye.cp.z, gq); else gq.edge = true;
     if (!gq.edge && eye.cp.y < gq.y + BALL_R * 2.5) eye.cp.y = gq.y + BALL_R * 2.5; /* never into the snow (or the wood) */
     la.copy(p).addScaledVector(fsv, BALL_R * (inF ? 16 : 13)).addScaledVector(nsv, BALL_R * 1.5);
     eye.pos.lerpVectors(topP, eye.cp, k); la.lerpVectors(p, la, k);
@@ -403,7 +402,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y;
     for (const lev of LEV) lev.mesh.visible = !inF && lev.ready;
     // the levels follow the ball; while falling they are made round the summit (hidden behind the ball), as fast as the frame allows
     const cx = st === 'fall' ? MT.x : p.x, cz = st === 'fall' ? MT.z : p.z;
-    if (st === 'fall' && d > 6) warmTiles(MT.x, MT.z, 2.7, 3); /* the tiles under the 24 mm level too: where it had to fall back on the coarse noise, its edge against the tiles showed as a stepped line at touchdown (Mac, 1312) */
+    if (st === 'fall' && d > 6) warmTiles(MT.x, MT.z, 1.9, 3); /* the tiles under the 24 mm level too: where it had to fall back on the coarse noise, its edge against the tiles showed as a stepped line at touchdown (Mac, 1312) */
     if (!inF) { for (const lev of LEV) want(lev, cx, cz); work(st === 'fall' ? 9 : 5); holes(); }
     // fog and sky: black fall, night haze round the mountain; off the edge the haze brightens toward day
     specks.material.opacity = 0; /* robert Jan 1: 'the stars are flickering or reappearing 3 or 4 times' in the fall. They were these specks: a 3 m box of dots that jumped back under the ball each time it fell through it. The real stars stand still round the fall now, so the specks are gone */
@@ -425,7 +424,7 @@ void main(){ vec3 d = normalize(vD); float y = d.y;
       // on the slope itself; in the air the contact shadow is the plumb dot under the ball
       const e = (lightStage === 'day' ? 32 : Math.max(MOON.el, 4)) * DEG, a = (lightStage === 'day' ? 315 : MOON.az) * DEG, len = Math.min(1.5, 1 / Math.tan(e)), lx = -Math.sin(a), lz = Math.cos(a);
       const s = BALL_R * (2.5 + h * 5); plumb.visible = true; lay(plumb, p.x, gg.y, p.z, nn, lx, lz, s, s); plumb.material.opacity = 0.62 / (1 + h * 4);
-      const off = (BALL_R * 0.9 + h) * len, cx = p.x + lx * off, cz = p.z + lz * off; let cy = gg.y; if (st === 'mountain') { mountain(cx, cz, gg); if (!gg.edge) cy = gg.y; } else { funnelAt(cx, cz, gg, false); if (!gg.edge) cy = gg.y; } moonBlob.visible = true;
+      const off = (BALL_R * 0.9 + h) * len, cx = p.x + lx * off, cz = p.z + lz * off; let cy = gg.y; if (st === 'mountain') { mountainSoft(cx, cz, gg); if (!gg.edge) cy = gg.y; } else { funnelAt(cx, cz, gg, false); if (!gg.edge) cy = gg.y; } moonBlob.visible = true;
       lay(moonBlob, cx, cy, cz, nn, lx, lz, BALL_R * 2.5, BALL_R * (2.5 + 1.9 * len)); moonBlob.material.opacity = 0.5 / (1 + h * 7);
       if (st === 'mountain') mountain(p.x, p.z, gg); else funnelAt(p.x, p.z, gg);
       if (run.onGround && st === 'mountain') trailAdd(p, BALL_R * (run.dig ? 1.0 : 0.8) * (1 + 0.8 * Math.min(1, run.snow / 0.05)), gg.y); else if (trail) trail.last = null;
@@ -445,10 +444,13 @@ void main(){ vec3 d = normalize(vD); float y = d.y;
     renderer.toneMappingExposure = expo * adapt; renderer.render(scene, camera);
   }
   // the engine stage keeps the canvas full screen; under the board we draw at no more than 2 pixels a point
-  function enter(hole, short) { HOLE = hole; trail = null; eye.land = 0; eye.pull = 0; eye.fl = -1; eye.d0 = 0; eye.short = !!short; eye.cpOk = false; eye.n.set(0, 1, 0); { const g = {}; mountain(MT.x, MT.z, g); eye.topY = g.y; } ex.enter(hole); wasLanded = false; buildFunnel(); eye.head = headToLip(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); setLight('night'); eye.pos.set(hole.x, -0.2, hole.z); eye.f.set(0, 0, -1); }
+  function enter(hole, short) { HOLE = hole; trail = null; eye.land = 0; eye.pull = 0; eye.fl = -1; eye.d0 = 0; eye.short = !!short; eye.cpOk = false; eye.n.set(0, 1, 0); { const g = {}; sampleAt(0, 0, 2, g); eye.topY = g.y; } ex.enter(hole); wasLanded = false; buildFunnel(); eye.head = headToLip(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); setLight('night'); eye.pos.set(hole.x, -0.2, hole.z); eye.f.set(0, 0, -1); }
   const headToLip = () => EXIT.a; // facing the lip when the ride starts (the walls are in the way: the slalom is yours)
   addEventListener('resize', () => { camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); camera.updateProjectionMatrix(); });
-  function warm(run) { const ex = renderer.toneMappingExposure; buildFunnel(); const was = [fmesh.visible, gBall.visible, shaft.visible]; fmesh.visible = gBall.visible = shaft.visible = true; renderer.compile(scene, camera); [fmesh.visible, gBall.visible, shaft.visible] = was; renderer.toneMappingExposure = ex; } // the funnel's and the ghost's shaders made before they are needed (Mac 0215: a 167 ms hitch at the lip)
+  function warm(run) { const ex0 = renderer.toneMappingExposure; buildFunnel(); const was = [fmesh.visible, gBall.visible, shaft.visible]; fmesh.visible = gBall.visible = shaft.visible = true;
+    /* every shader made before it is needed (Mac 0215: a 167 ms hitch at the lip; Mac 1444: 250 ms at the start of the fall, 200 ms at the lip): the scene is compiled and the ball's mirror drawn once, by night and by day, with everything showing */
+    for (const lt of ['day', 'night']) { setLight(lt); renderer.compile(scene, camera); cubeCam.position.set(MT.x, MT.top + 1, MT.z); cubeCam.update(renderer, scene); renderer.shadowMap.needsUpdate = true; }
+    [fmesh.visible, gBall.visible, shaft.visible] = was; renderer.toneMappingExposure = ex0; }
   const tris = () => LEV.reduce((s, l) => s + (l.mesh.visible ? (l.n - 1) * (l.n - 1) * 2 : 0), 0);
-  return { ex, mirror, setGhost, renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { trail = null; }, warm, enter, tris, levelsReady, LEV, work };
+  return { madeHere, ex, mirror, setGhost, renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { trail = null; }, warm, enter, tris, levelsReady, LEV, work };
 }

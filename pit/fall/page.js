@@ -10,7 +10,7 @@ import { makeBoardView } from '@engine/view/boardView.js';
 import { makeTilt } from '@engine/input/tilt.js';
 import { makeRun, resetRun, advance, tick, makeTracks, enterFall, STEP, PIT_TILT } from './roll.js';
 import { placeFunnel, FN } from './funnel.js';
-import { BALL_R, GROUND, MT, placeMountain, roadAhead, buildWorld, startTileWorkers, prefetchTiles, exitPoint, EXIT, sampleAt } from './world.js';
+import { BALL_R, GROUND, MT, placeMountain, roadAhead, buildWorld, startTileWorkers, prefetchTiles, warmTiles, exitPoint, EXIT, sampleAt } from './world.js';
 startTileWorkers(typeof window !== 'undefined' && window.TILEW, Math.max(2, Math.min(4, ((typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4) - 2)));
 import { ROUTES } from './route.js';
 import { follow, escapeDir } from './routes.js';
@@ -28,7 +28,7 @@ const er = engineRun(L, stage.resize(false)); er.life = makeLife();
 await stage.setWeather(L.weather, L.sun);
 const bview = await makeBoardView(stage.scene, er.board);
 const hole = er.board.holes.find((h) => h.end), holeM = { x: hole.x / 1000, z: hole.z / 1000 };
-placeMountain(holeM.x, holeM.z); placeFunnel(); // the funnel hangs under the mountain's lip
+placeMountain(holeM.x, holeM.z); placeFunnel(); warmTiles(MT.x, MT.z, 1.2); /* the summit's tiles are asked of the workers while the board is played: the fall's first step reads the ground under the ball, and made two tiles there on the main thread (Mac on 1444: 333 ms) */ // the funnel hangs under the mountain's lip
 for (let i = 0; i < 2; i++) { bview.sync(er); stage.frame(er.up); } // as the engine's page: the ball's mirror is made by the first frame, read from the second
 
 // ---- under the board
@@ -108,7 +108,7 @@ function update(dt) {
       const f = view.eye.f; lean = [t[0] * -f.z + t[1] * -f.x, t[0] * f.x + t[1] * -f.z]; }
     run.want = lean; run.dig = dig;
     if (atLip && run.stage === 'mountain' && run.landed) { atLip = false; const [x, z] = exitPoint(0.2); run.p.x = x; run.p.z = z; run.p.y = MT.top - MT.H - 0.7; run.v.x = Math.sin(EXIT.a) * 1.2; run.v.y = 0; run.v.z = -Math.cos(EXIT.a) * 1.2; run.stage = 'sky'; run.exitOK = true; run.edgeT = run.t; run.onGround = false; } // ?at=lip: straight off the lip into the funnel (to judge the funnel alone)
-    if (run.stage === 'mountain') prefetchTiles(run.p.x, run.p.z, run.v.x, run.v.z, 2.6);
+    if (run.stage === 'mountain') prefetchTiles(run.p.x, run.p.z, run.v.x, run.v.z); /* (a wider ring was tried for the 24 mm level: it queued far tiles ahead of the near ones, and the ball's own tiles were then made on the main thread, 450 to 750 ms each: Mac on 1444) */
     const evs = advance(run, dt, each);
     if (run.stage === 'fall' || (run.stage === 'mountain' && !run.landed)) { land0 = null; rec = null; }
     else if (land0 == null && run.landed) { land0 = run.t; rec = []; recT = 0; }
