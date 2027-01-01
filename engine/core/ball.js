@@ -57,12 +57,13 @@ export function stepBall(b, board, g, dt, out) {
     // TRIAL (Dec 30, level field cover.sink, mud only): a slow ball settles into the mud. Below the mark it sinks over t seconds; sunk, it needs
     // deg of tilt to start and drags more while it crawls; above the mark it comes free in a third of a second. Off unless the level asks.
     const SK = board.sink && F.sinks ? board.sink : null; let sk = 0;
-    if (SK) { if (sp >= SK.v) b.sunkOnce = 1; /* the start spot is exempt: nothing settles until the ball has first got up to speed */ sk = b.sink = Math.max(0, Math.min(1, (b.sink || 0) + (sp < SK.v ? (b.sunkOnce ? dt / SK.t : 0) : -dt / 0.3))); } else if (b.sink) b.sink = Math.max(0, b.sink - dt / 0.3);
+    if (SK) { if (sp >= SK.v) b.sunkOnce = 1; /* the start spot is exempt: nothing settles until the ball has first got up to speed */ sk = b.sink = Math.max(0, Math.min(1, (b.sink || 0) + (b.slip > 0 ? 0 : sp < SK.v ? (b.sunkOnce ? dt / SK.t : 0) : -dt / 0.3))); } else if (b.sink) b.sink = Math.max(0, b.sink - dt / 0.3);
     const sz = R / 5.6 /* the run pulls a small ball more gently by this much, so the hold is scaled the same and deg means the hand's tilt at every size */, rr = (F.roll + (SK ? sk * SK.roll * sz : 0)) * G * dt, rest = SK ? Math.max(F.rest, F.rest + sk * (Math.sin(SK.deg * Math.PI / 180) * sz - F.rest)) : F.rest;
-    if (sp <= rr || (SK && sk > 0.5 && sp < 4)) { if (Math.hypot(g.x, g.z) < rest * G) { v.x = 0; v.z = 0; } else if (sp <= rr) { /* free to start */ } else { const f = 1 - rr / sp; v.x *= f; v.z *= f; } }
+    if (sp <= rr || (SK && sk > 0.5 && sp < 4)) { if (Math.hypot(g.x, g.z) < rest * G) { v.x = 0; v.z = 0; } else { if (SK && sk > 0.5 && SK.lurch && !(b.slip > 0)) { b.slip = SK.lurch; out.push({ kind: 'lurch', x: p.x, z: p.z }); } /* THE LURCH (run 5 Mud, generator thread Dec 31: 'a sunk ball that breaks free jumps forward'): the suction lets go all at once and the mud that held the ball is stirred thin under it, so for a moment it hardly drags */ if (sp <= rr) { /* free to start */ } else { const f = 1 - rr / sp; v.x *= f; v.z *= f; } } }
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
-    if (F.drag) { const f = Math.exp(-F.drag * dt); v.x *= f; v.z *= f; }
-    if (F.dragQ) { const f = 1 / (1 + F.dragQ * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } // ploughing: grows with the square of speed
+    const thin = b.slip > 0 ? (F.sinks ? 0.1 : 1) : 1; if (b.slip > 0) { b.slip -= dt; b.sink = Math.max(0, (b.sink || 0) - dt / 0.08); /* it is out: nothing of the hold is left within a tenth of a second */ }
+    if (F.drag) { const f = Math.exp(-F.drag * thin * dt); v.x *= f; v.z *= f; }
+    if (F.dragQ) { const f = 1 / (1 + F.dragQ * thin * Math.hypot(v.x, v.z) * dt); v.x *= f; v.z *= f; } // ploughing: grows with the square of speed
     // Ground that is not level pushes the ball downhill: old ruts steer it, piles slow it. The slope is read just past the
     // ball's own bank, on ground this pass has not touched yet, so the ball never fights the dimple it is pressing.
     // Loose ground gives way, so it can only push so hard (push across the travel, brake along it).
@@ -70,6 +71,7 @@ export function stepBall(b, board, g, dt, out) {
       if (s2 > 3) { const ux = v.x / s2, uz = v.z / s2, cx = p.x + ux * d, cz = p.z + uz * d, hl = H(cx - uz * e, cz + ux * e), hr = H(cx + uz * e, cz - ux * e);
         const al = Math.max(-F.brake, Math.min(F.brake, -((hl + hr) / 2 - (p.y - R)) / d)), cr = Math.max(-F.push, Math.min(F.push, -(hl - hr) / (2 * e))); ax = al * ux - cr * uz; az = al * uz + cr * ux; }
       else { ax = -(H(p.x + d, p.z) - H(p.x - d, p.z)) / (2 * d); az = -(H(p.x, p.z + d) - H(p.x, p.z - d)) / (2 * d); const m = Math.hypot(ax, az); if (m < F.rest) ax = az = 0; else if (m > F.push) { ax *= F.push / m; az *= F.push / m; } if (sk) { ax *= 1 - sk; az *= 1 - sk; } }
+      if (b.slip > 0 && ax * v.x + az * v.z < 0) { ax *= thin; az *= thin; } /* stirred thin, the bank it sat in hardly holds it back either */
       v.x += ax * G * 5 / 7 * dt; v.z += az * G * 5 / 7 * dt; }
   }
 
