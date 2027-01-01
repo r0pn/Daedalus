@@ -198,14 +198,15 @@ function makeGrid(W, H, R, seed) {
     O.dirty = [0, NZ - 1]; };
   // how much sand there is, mm3: on the board and down the holes. It never changes while the sand moves.
   O.amount = () => { let s = 0; for (let q = 0; q < NN; q++) if (!X[q]) s += S[q]; s *= h * h; for (const d of O.drained) s += d; return s; };
-  function flowStep(dt) { const m2 = LOOSE_MATS[2], film = m2.film, sinkR = m2.sink * R, beta = 0.4, c = O.flowK * 125 * dt / h; /* at 5 degrees the sheet slides about 9 mm a second */ let any = false, j0 = NZ, j1 = 0;
+  let par = 0; function flowStep(dt) { par ^= 1; const m2 = LOOSE_MATS[2], film = m2.film, sinkR = m2.sink * R, beta = 0.4, c = O.flowK * 125 * dt / h; /* at 5 degrees the sheet slides about 9 mm a second */ let any = false, j0 = NZ, j1 = 0;
     if (Math.hypot(O.gx, O.gz) >= 0.017) for (let ax = 0; ax < 2; ax++) { const g = ax ? O.gz : O.gx, a = Math.abs(g); if (a < 0.004) continue; const sg = g > 0 ? 1 : -1, off = ax ? sg * NX : sg, f = Math.min(0.5, c * Math.max(0, a - 0.012)), lim = a * h / beta; if (f <= 0) continue; /* under a degree of tilt nothing creeps: a level board is calm */
       for (let jj = 0; jj < NZ; jj++) { const j = ax === 1 && sg > 0 ? NZ - 1 - jj : jj, nj = ax ? j + sg : j; if (nj < 0 || nj >= NZ) continue; let row = false;
         for (let ii = 0; ii < NX; ii++) { const i = ax === 0 && sg > 0 ? NX - 1 - ii : ii, ni = ax ? i : i + sg; if (ni < 0 || ni >= NX) continue; const q = j * NX + i; if (X[q] || M[q] !== 2) continue; const free = S[q] - (BS[q] > film ? BS[q] : film); if (free <= 0.01) continue; /* downstream cells first: a grain moves one cell a step */
           const p = q + off; let amt;
           if (X[p]) { const n = HI[p]; if (n < 0 || O.holesL[n].end) continue; /* a wall, or the finish: the sand banks up against it */ amt = free * f; S[q] -= amt; O.drained[n] += amt * h * h; }
           else { amt = Math.min(free * f, lim - (S[p] - S[q]), O.capH - S[p] /* a bank never stands higher than the wall it leans on: the sand backs up behind it instead */); /* the cell ahead has already passed its own sand on, so a level sheet slides as one; it stops where the sand ahead stands higher than this tilt can push it (a berm against a wall holds about twice that slope at most) */ if (amt < 1e-5) continue; S[q] -= amt; S[p] += amt; if (K[p] < S[p] - sinkR) K[p] = S[p] - sinkR; P[p] *= 0.97; }
-          if (K[q] > S[q]) K[q] = S[q]; P[q] *= 0.97; row = true; }
+          if (K[q] > S[q]) K[q] = S[q]; P[q] *= 0.97; row = true;
+          { const r = q + (ax ? (par ? 1 : -1) : (par ? NX : -NX)); if (r >= 0 && r < NN && !X[r] && M[r] === 2 && (ax ? (par ? i < NX - 1 : i > 0) : true)) { let d = (S[q] - S[r]) * 0.12; if (d > 0) d = Math.min(d, S[q] - (BS[q] > film ? BS[q] : film)); else d = -Math.min(-d, S[r] - (BS[r] > film ? BS[r] : film)); if (d > 1e-5 || d < -1e-5) { S[q] -= d; S[r] += d; if (K[q] > S[q]) K[q] = S[q]; if (K[r] > S[r]) K[r] = S[r]; } } } /* sliding sand loses its wind ripples: grains spill sideways into the troughs as they go (Mac on 0029: sand that slid kept hard straight stripes). Sand at rest keeps its ripples */ }
         if (row) { any = true; if (j < j0) j0 = j; if (j > j1) j1 = j; } } }
     if (any) mark(Math.max(0, j0 - 1), Math.min(NZ - 1, j1 + 1));
     for (let n = 0; n < O.holesL.length; n++) { const o = O.holesL[n];
