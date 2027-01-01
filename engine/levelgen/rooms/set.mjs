@@ -29,7 +29,7 @@ export const SET = [
     start: [-22, -44], end: [-20, 44], walls: [h(2, -9.5, 9.5), v(-8, 0.5, 19.5), v(8, 0.5, 19.5), box(-9.5, 9.5, 16.5, 22.5), h(30)], pairs: [{ a: [20, -4], b: [0, -20] }, { a: [0, 10], b: [-20, 12] }],
     sol: [['to', 20, -31], ['run', 20, -4, 1, 'coast'], ['in', -20, 44]] },
   { id: 'br-10', title: 'Board 9', name: 'Up, then down', idea: 'One pair, one shelf. A run throws you up onto the shelf. The hole you came out of is not spent: fall into it from above and it throws with all your height, and the curl, taken backwards, now points at the goal.',
-    start: [26, -44], end: [-23.5, 30], walls: [box(-2, 32.5, -4, 52), box(-2, 8, -16, -4), box(-2, 12, -28, -16), h(-29.5, 12, 32.5), box(29.3, 32.5, -28, -4), h(-20, -32.5, -11.5), v(-13, -20, 52)], pairs: [{ a: [-23.5, -44], b: [23, -22], turn: -90 }],
+    start: [26, -44], end: [-23.5, 30], walls: [box(-2, 32.5, -4, 52), box(-2, 8, -16, -4), box(-2, 12, -28, -16), h(-29.7, 12, 32.5), box(29.3, 32.5, -28.2, -4), h(-20, -32.5, -11.5), v(-13, -20, 52)], pairs: [{ a: [-23.5, -44], b: [23, -22], turn: -90 }],
     sol: [['run', -23.5, -44, 1], ['to', 3, -10], ['to', 5, -22], ['push', 23, -22, 0.3, 2], ['in', -23.5, 30]] },
   { id: 'br-11', title: 'Board 5', name: 'While it sleeps', idea: 'A pair that has just thrown is shut for a moment, and a shut hole is floor. Go in gently, land close, and walk back over it before it wakes.',
     start: [-24, 20], end: [-25, -45.5], walls: [h(-37.5), h(-8, 0, 19), h(8, 0, 19), v(17.5, -8, 8)], holes: [[25.5, -45.5]], pairs: [{ a: [9.5, 0], b: [-10, -45.5] }],
