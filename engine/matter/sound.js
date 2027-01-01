@@ -6,7 +6,7 @@ const GROUND = { ice: [1.7, 2600, 1.4, 0.05] /* a thin high hiss, like a skate *
 
 import { WEATHER } from './weather.js';
 export function makeSound() {
-  const S = { on: false, vol: 1 /* the settings screen's volume, 0..1, on top of the calm 0.5 */ }; let c, master, noise, rollG, rollF, rumbleG, bedG, bedF, rainG, rainF, starts = 0, budget = 0, onRim = 0; const last = {};
+  const S = { on: false, vol: 1 /* the settings screen's volume, 0..1, on top of the calm 0.5 */ }; let c, master, noise, rollG, rollF, rumbleG, bedG, bedF, rainG, rainF, sandG, sandF, starts = 0, budget = 0, onRim = 0; const last = {};
   // must be called from a tap
   S.unlock = () => {
     if (c) { if (c.state !== 'running') c.resume(); return; }
@@ -27,7 +27,8 @@ export function makeSound() {
     [rollF, rollG] = band(500, 0.8);          // the ball on the board: a soft hollow hiss that rises with speed
     [, rumbleG] = band(230, 2.2);             // the board answering the weight
     [bedF, bedG] = band(900, 0.8);            // the colour of the ground under the ball
-    [rainF, rainG] = band(5200, 0.5);         // rain on the board: a light hiss, only while it rains
+    [rainF, rainG] = band(5200, 0.5);
+    [sandF, sandG] = band(3600, 0.6);         // sand sliding over the board: a dry hiss, lower and fuller while it pours into a hole         // rain on the board: a light hiss, only while it rains
     src.start(); S.on = true;
   };
   // the fall's own sounds (view/cutView.js names them): the ball rumbling down the chute inside the box, landing in the tray, one knock from inside
@@ -51,8 +52,12 @@ export function makeSound() {
     rumbleG.gain.setTargetAtTime(0.26 * Math.pow(k, 1.2), t, 0.06);
     bedF.frequency.setTargetAtTime(G[1] * (0.8 + 0.4 * k), t, 0.08); bedF.Q.setTargetAtTime(G[2], t, 0.08); bedG.gain.setTargetAtTime(G[3] * Math.pow(k, 0.9), t, 0.06);
     { const wx = WEATHER[run.board.level.weather], A = run.board.water, wet = wx && wx.rain ? (A && A.rainK !== undefined ? Math.min(1, A.rainK * 10) : 1) : 0; /* the hiss comes in with the first drops, a few seconds into the board */ rainG.gain.setTargetAtTime(wet * 0.1 * (1 - 0.5 * k) * (0.8 + 0.2 * Math.sin(t * 0.7) * Math.sin(t * 1.9)), t, 0.3); /* Mac on 0013: at .3 the hiss buried the roll and the soft knocks. 10 dB down, and it steps back further while the ball rolls */ } /* it comes and goes a little, like rain does */
+    { const L = run.board.loose, fv = L && L.flowK ? Math.min(1, L.flowV / 300000) : 0, pv = L && L.flowK ? Math.min(1, L.pourV / 200) : 0; sandG.gain.setTargetAtTime(0.085 * Math.pow(fv, 0.7) + 0.09 * Math.pow(pv, 0.6), t, 0.08); sandF.frequency.setTargetAtTime(3600 - 1500 * pv, t, 0.1); } /* studio Jan 1: every rule answers back. Moving sand is heard as long as it moves */
     let rim = false;
     for (const e of events) {
+      if (e.kind === 'holeFull') { if (ok('plug', 0.2)) { tone(74, 0.34, 0.28); click(620, 0.8, 0.32, 0.16); click(2600, 0.7, 0.12, 0.3, 0.05); } continue; } // the hole is full: a soft packed thump and the last grains settling
+      if (e.kind === 'holeOpen') { if (ok('plug', 0.2)) { click(420, 0.8, 0.26, 0.22); tone(92, 0.16, 0.3, 0.03); click(3000, 0.6, 0.14, 0.4, 0.06); } continue; } // dug out: the sand left on it drops away into the hollow
+      if (e.kind === 'lurch') { if (ok('lurch', 0.15)) { click(280, 1.6, 0.55, 0.07); tone(150, 0.3, 0.09); tone(96, 0.22, 0.16, 0.03); click(1500, 0.8, 0.2, 0.14, 0.04); } continue; } // the mud lets go: a wet pop, then the slap of what it threw
       if (e.kind === 'hit' && e.soft) { if (ok('bag', 0.1)) { const k = Math.min(1, e.speed / 260); tone(95, 0.4 * k, 0.2); tone(142, 0.18 * k, 0.12); click(320, 0.7, 0.3 * k, 0.09); } } // leather on stuffing: a soft low thud, no ring
       else if (e.kind === 'hit' && e.speed > 25) knock(e.speed / 500);
       else if (e.kind === 'land') knock(Math.min(1, e.speed / 600) * 0.6);

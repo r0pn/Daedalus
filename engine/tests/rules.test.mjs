@@ -262,6 +262,22 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(good > 40 && bad === 0, `lip slow motion on a worn board with a dented ball: ${good} slowed balls got out, ${bad} dropped`);
 }
 
+{ // the bog (mud board 23): firm ground never sinks the ball; elsewhere it goes down, and held past its tilt it climbs out first, then rolls, with no lurch
+  const k = Math.PI / 180, mk = (cover) => { const R = makeRun({ id: 'bg', name: 'bg', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [0, -40], end: [25, 45, 6.3], holes: [], walls: [], cover }); start(R); R.state = 'play'; return R; };
+  const T = (R, s, tz) => { let ev = 0; for (let i = 0; i < 240 * s; i++) { tick(R, 0, tz); ev += R.events.filter((e) => e.kind === 'lurch').length; } return ev; };
+  const F = mk({ mat: 'mud', sink: true, firm: [[-32, 32, -70, 70]] }); T(F, 0.3, 5 * k); T(F, 2.5, 0); const firmSink = F.ball.sink || 0;
+  const B = mk({ mat: 'mud', depth: 5, sink: true, deep: 0.6 }); T(B, 0.3, 5 * k); const yUp = B.ball.p.y; T(B, 2.5, 0); const down = yUp - B.ball.p.y, sunk = B.ball.sink, z0 = B.ball.p.z;
+  T(B, 1, 1.5 * k); const hd = Math.abs(B.ball.p.z - z0), held = hd < 1; let ev = T(B, 0.3, 4 * k); const early = B.ball.p.z - z0; ev += T(B, 1.2, 4 * k); const late = B.ball.p.z - z0;
+  ok(firmSink === 0 && sunk === 1 && down > 1 && held && early < 3 && late > 8 && ev === 0, `mud bog: firm ground holds the ball up (sink ${firmSink}); in the bog it goes down ${down.toFixed(1)} mm, stays put under a light tilt, takes its time to climb out (${early.toFixed(2)} mm after 0.3 s, ${late.toFixed(1)} mm after 1.5 s), no lurch`);
+  ok(checkLevel({ id: 'bg', name: 'bg', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [0, -40], end: [25, 45, 6.3], holes: [], walls: [], cover: { mat: 'sand', firm: [[0, 10, 0, 10]] } }).length > 0, 'level check: firm ground is for mud only');
+}
+{ // ruts that stay: with cover.keep the next try starts on the ground the last one left; without it, and after run.fresh, on the first pour
+  const k = Math.PI / 180, mk = (keep) => makeRun({ id: 'rk', name: 'rk', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [0, -40], end: [25, 45, 6.3], holes: [], walls: [], cover: { mat: 'mud', keep } });
+  const go = (R) => { start(R); R.state = 'play'; for (let i = 0; i < 240 * 0.8; i++) tick(R, 0, 5 * k); }, at = (R) => R.board.loose.depthAt(0, -40 * ZS + 12);
+  const A = mk(true), f0 = at(A); go(A); const cut = at(A); reset(A); const kept = at(A); A.fresh = true; reset(A); const fresh = at(A);
+  const B = mk(false); go(B); reset(B); const plain = at(B);
+  ok(cut < f0 - 0.3 && Math.abs(kept - cut) < 0.05 && Math.abs(fresh - f0) < 1e-6 && Math.abs(plain - f0) < 1e-6, `ruts that stay: a rut ${(f0 - cut).toFixed(2)} mm deep is still ${(f0 - kept).toFixed(2)} mm deep on the next try; run.fresh and boards without keep start on the first pour`);
+}
 { // the lurch (run 5 Mud): a ball sunk in mud that breaks free jumps forward at least one ball when the hand holds its tilt 0.3 s; without it, far less
   const k = Math.PI / 180, go = (lurch) => { const R = makeRun({ id: 'm', name: 'm', floor: 'birch', weather: 'noon', ball: { r: 7, mat: 'bronze' }, start: [0, -40], end: [25, 45, 7.4], holes: [], walls: [], cover: { mat: 'mud', sink: { lurch } } });
     start(R); R.state = 'play'; const b = R.ball, T = (s, tz) => { for (let i = 0; i < 240 * s; i++) tick(R, 0, tz); }; T(0.3, 5 * k); T(2.5, 0); const sunk = b.sink; let deg = 0, ev = 0;
@@ -269,6 +285,30 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     const z0 = b.p.z; T(0.3, deg * k); T(2, 0); return { sunk, deg, d: b.p.z - z0, ev, again: b.sink }; };
   const a = go(0.3), o = go(0);
   ok(a.sunk === 1 && a.deg > 2 && a.deg < 3.2 && a.d > 14 && a.d > 1.8 * o.d && a.ev === 1 && o.ev === 0 && a.again === 1, `mud lurch: sunk, it frees at ${a.deg.toFixed(2)} degrees and jumps ${a.d.toFixed(1)} mm (${(a.d / 14).toFixed(1)} balls), ${o.d.toFixed(1)} mm without the lurch; it sinks again where it stops`);
+}
+
+{ // SAND THAT MOVES (run 6; cover.flow): the tilt slides the sand, none is lost, walls bank it, gaps pass it, holes fill, a buried finish is dug out
+  const k = Math.PI / 180, base = { id: 'sand', name: 's', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [-20, -60], end: [0, 60, 6.3], holes: [], walls: [] };
+  const mk = (over, cover) => { const R = makeRun({ ...base, ...over, cover: { mat: 'sand', flow: true, ...cover } }); start(R); return R; };
+  const flow = (L, s, gx, gz, on) => { L.gx = gx; L.gz = gz; for (let n = 0; n < 60 * s; n++) { L.flowStep(1 / 60); const e = L.holeNews(); if (e && on) on(e, n / 60); } };
+  const zMean = (L) => { let a = 0, b = 0; for (let q = 0; q < L.NN; q++) if (!L.X[q]) { a += L.S[q] * (((q - q % L.NX) / L.NX + 0.5) * L.h - L.H / 2); b += L.S[q]; } return a / b; };
+  { const R = mk({ walls: [[-32.5, 10, -2, 2]] }, { fill: 5 }), L = R.board.loose, a0 = L.amount(), z0 = zMean(L), s0 = L.S.slice(); flow(L, 2, 0, 0); const calm = L.S.every((v, q) => v === s0[q]); flow(L, 2, 0.008, 0.008); const calm2 = L.S.every((v, q) => v === s0[q]);
+    flow(L, 6, 0, Math.sin(5 * k)); let top = 0; for (let q = 0; q < L.NN; q++) if (!L.X[q] && L.S[q] > top) top = L.S[q]; const z1 = zMean(L), upWall = L.top(-10, -3.5), open = L.top(25, -3);
+    ok(calm && calm2 && Math.abs(L.amount() - a0) < 1e-5 * a0 && z1 > z0 + 8 && upWall > 5 && upWall > open + 2 && top <= R.board.walls[0].h - 1.5 + 1e-6, `moving sand: a level board is calm; at 5 degrees the sand slides (its middle ${(z1 - z0).toFixed(0)} mm down the board in 6 s), banks ${upWall.toFixed(1)} mm against a wall (beside the wall ${open.toFixed(1)}), never over ${top.toFixed(1)} mm, and not a grain is lost`);
+    const R2 = mk({ walls: [[-32.5, 10, -2, 2]] }, { fill: 5 }); flow(R2.board.loose, 2, 0, 0); flow(R2.board.loose, 2, 0.008, 0.008); flow(R2.board.loose, 6, 0, Math.sin(5 * k)); ok(R2.board.loose.S.every((v, q) => v === L.S[q]), 'moving sand: the same tilts give the same sand, grain for grain'); }
+  { const R = mk({ holes: [[0, 0, 6.3]], end: [24, 60, 6.3] }, { fill: 5 }), L = R.board.loose, a0 = L.amount(); let full = -1; flow(L, 8, 0, Math.sin(5 * k), (e, t) => { if (e[0][1] === 'full') full = t; }); const hole = R.board.holes[0];
+    R.state = 'play'; const b = R.ball; b.p.x = 0; b.p.z = -12; b.p.y = R.board.heightAt(0, -12, b) + b.r; b.v.z = 60; let fell = false; for (let i = 0; i < 240 * 3; i++) { R.events.length = 0; tick(R, 0, 4 * k); if (R.events.some((e) => e.kind === 'fell')) fell = true; }
+    ok(full > 0.5 && full < 8 && hole.shut && R.board.holeAt(0, 0) === null && !fell && R.state === 'play' && b.p.z > 8 && L.top(0, 0) >= 1 && Math.abs(L.amount() - a0) < 1e-5 * a0, `moving sand: a hole takes its fill (full after ${full.toFixed(1)} s), then it is floor: the ball rolls across it (to z ${b.p.z.toFixed(0)}); the sand in it is the sand that went in`);
+    const R3 = mk({ holes: [[0, 0, 6.3]] }, { fill: 0 }); let f3 = false; flow(R3.board.loose, 8, 0, Math.sin(5 * k), () => { f3 = true; }); ok(!f3 && !R3.board.holes[0].shut && R3.board.loose.drained[0] > 300, 'moving sand: with fill 0 a hole is bottomless'); }
+  { const R = mk({ end: [0, 30, 6.3] }, { bury: 0.6 }), L = R.board.loose, end = R.board.holes.find((h) => h.end), a0 = L.amount(), shut0 = end.shut, lying = L.top(end.x, end.z);
+    R.state = 'play'; const b = R.ball, put = (z, v) => { b.p.x = end.x; b.p.z = z; b.p.y = R.board.heightAt(end.x, z, b) + b.r; b.v.x = 0; b.v.z = v; b.hole = null; }; put(end.z - 14, 50); for (let i = 0; i < 240 * 1.5; i++) tick(R, 0, 0); const over = R.state === 'play';
+    let opened = -1; put(-40, 0); for (let i = 0; i < 240 * 12 && opened < 0; i++) { b.p.x = -25; b.p.z = -40; b.v.x = b.v.z = 0; R.events.length = 0; tick(R, 0, -5 * k); if (R.events.some((e) => e.kind === 'holeOpen')) opened = i / 240; }
+    const openNow = !end.shut && R.board.holeAt(end.x, end.z) === end; R.events.length = 0; put(end.z - 10, 40); for (let i = 0; i < 240 * 3 && R.state === 'play'; i++) tick(R, 0, 0);
+    ok(shut0 && lying > 1.2 && over && opened > 0 && openNow && R.state === 'won' && Math.abs(L.amount() - a0) < 1e-5 * a0, `moving sand: the finish starts under ${lying.toFixed(1)} mm of sand and is floor (the ball rolls over it); tilted away for ${opened.toFixed(1)} s the sand leaves it, it opens, and the ball finishes`); }
+  { const R = mk({}, { heaps: [[0, -20, 10, 5]] }), L = R.board.loose, R0 = mk({}, {}), heap = L.top(0, -20) - R0.board.loose.top(0, -20), edge = L.top(0, -9) - R0.board.loose.top(0, -9);
+    const G = mk({ walls: [[-32.5, -1.5, -2, 2], [1.5, 32.5, -2, 2]] }, {}), LG = G.board.loose, below = (Lq) => { let t = 0; for (let q = 0; q < Lq.NN; q++) { const j = (q - q % Lq.NX) / Lq.NX; if (!Lq.X[q] && (j + 0.5) * Lq.h - Lq.H / 2 > 2) t += Lq.S[q]; } return t * Lq.h * Lq.h; }, b0 = below(LG); flow(LG, 10, 0, Math.sin(5 * k)); const rate = (below(LG) - b0) / 10;
+    ok(Math.abs(heap - 5) < 0.05 && Math.abs(edge) < 0.01 && rate > 5 && rate < 400, `moving sand: a level's heap stands ${heap.toFixed(1)} mm over the pour; through a 3 mm gap ${rate.toFixed(0)} mm3 of sand a second trickles to the lower half`);
+    ok(checkLevel({ ...BOARDS[0], cover: { mat: 'sand', flow: true, heaps: [[0, 0, 8, 4]], fill: 5, bury: 0.6 } }).every((t) => !/cover|heaps|fill|bury|sand/.test(t)) && checkLevel({ ...BOARDS[0], cover: { mat: 'mud', flow: true } }).some((t) => /only sand/.test(t)), 'moving sand: the level check knows flow, heaps, fill and bury, on sand only'); }
 }
 
 { // slow motion at a lip: only for a ball that gets out, never for one that drops, and at .4 not .2 (robert Dec 31)

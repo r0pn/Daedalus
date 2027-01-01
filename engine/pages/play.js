@@ -1,5 +1,6 @@
 // The play page: a thin entry file. It picks a board and a weather, and wires rules, picture and input together.
 // Address: ?level=N (1-based), ?weather=dawn|noon|dusk|rain|snow|sand, ?cover=bare|sand|snow|mud|water (any ground on any board), ?manual (no loop: tests step it by hand).
+import { SANDLAB } from '../levels/sandlab.js';
 import { BOARDS } from '../levels/boards.js';
 import { GEN as SET_A } from '../levelgen/out/set-a.js';
 import { TRIAL } from '../levels/trial.js'; import { GEN as RUN2 } from '../levels/run2.js'; /* the game's run 2 as the release thread ships it (copied Dec 31), for reproducing robert's notes on small-ball boards: ?set=r2&level=16 */
@@ -17,7 +18,7 @@ import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
-const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: BACKROOMS, r2: RUN2 }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
+const SETS = { a: SET_A, b: SET_B, t: TRIAL, br: BACKROOMS, r2: RUN2, sd: SANDLAB }, SET = Q.get('set') || globalThis.DSET, LIST = SETS[SET] || BOARDS, setKey = SETS[SET] ? 'daedalus-level-set-' + SET : 'daedalus-level'; /* ?set=a plays the generator's boards; any weather and any ground go on them like on the built-in ones */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound();
 let at = Math.max(0, Math.min(LIST.length - 1, (+Q.get('level') || +localStorage.getItem(setKey) || 1) - 1));
 const life = makeLife(); const wood = new Map(); let woodKey = '';
