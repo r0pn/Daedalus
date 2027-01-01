@@ -5,7 +5,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { makeRun, tick, makeTracks, enterFall } from './roll.js';
-import { placeMountain, buildWorld } from './world.js';
+import { placeMountain, buildWorld, MT, EXIT } from './world.js';
 import { ride, randomRoute, mutate, straightRoute, apart } from './routes.js';
 import { HANDOFF } from './handoff.js';
 
@@ -53,6 +53,9 @@ if (!isMainThread) {
     rides: all.length, finished: fin().length, secs: (Date.now() - t0) / 1000 };
   const pass = { straight: !sBest || sBest.t >= best.t * 1.3, turns: best.turns >= 4, routes: near.length >= 3 };
   console.log(JSON.stringify(gates), JSON.stringify(pass));
+  // the line each fast route took: its bearing off the lip's where it crosses r 5..20 m (wall 0 is near 8.5-12.5, wall 1 near 13.5-17.5)
+  const daAt = (path, R) => { for (const [x, z] of path) { const r = Math.hypot(x - MT.x, z - MT.z); if (r >= R) { let d = Math.atan2(x - MT.x, -(z - MT.z)) - EXIT.a; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return +d.toFixed(2); } } return null; };
+  for (const r of distinct(fin(), 16, 2)) console.log('line', r.t.toFixed(1), 'turns', r.turns, [5, 8, 11, 14, 17, 20].map((R) => daAt(r.path, R)).join(' '));
   writeFileSync(new URL('./route.js', import.meta.url), '// written by explore.mjs: the fastest distinct routes it found (rides ' + all.length + ')\nexport const ROUTES = ' + JSON.stringify(top.map((r) => ({ t: +r.t.toFixed(3), turns: r.turns, ...r.route }))) + ';\n');
 }
 function distinct(list, n, minApart) { const out = []; for (const r of list) { if (out.every((o) => apart(o.path, r.path) > minApart)) out.push(r); if (out.length >= n) break; } return out; }

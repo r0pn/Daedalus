@@ -16,7 +16,11 @@ export const MT_OFF = { x: 0.04, z: 0.035 };  // the summit's place from the hol
 export const EDGE = 1.536 * 37;                 // half size of the square the world lives in, centred on the summit (a whole number of the coarsest view cell, so every grid lines up)
 export const CELL = 0.006;                    // near the ball the world is a grid of 6 mm (the ball is 11 mm across)
 export const TS = 128;                        // a tile: 128 cells (77 cm), made when first needed
-export const EXIT = { a: 1.5, half: 0.075 }; // the lip at the base (bearing from north, clockwise) and its half width in radians
+export const EXIT = { a: 1.5, half: 0.075 };
+// Jan 1 (studio on 0105: the ride was 74 s of the same slope): the lip is at the head of a bay cut into the massif, RL from the summit, so
+// the ride down is ~35 s through three choices; the rest of the mountain keeps its 40 m (and any other way off is MISSED THE LIP)
+export const RL = 21;
+const nearEdge = (r, dx, dz) => r > MT.R * 0.85 || (r > RL - 1.5 && Math.abs(angd(Math.atan2(dx, -dz), EXIT.a)) < 0.9); // the lip at the base (bearing from north, clockwise) and its half width in radians
 export const SNK = 0.35;                      // how much of the snow's depth shows as height (snow smooths the ground it lies on: its bowls and lanes made mounds and cups)
 export const CAP = 1.2;                       // the summit's near-flat cap: it catches the fall and holds the ball until you tilt
 let X0 = 0, Z0 = 0;
@@ -45,8 +49,9 @@ export const GROUND = [
 
 // the jagged outline (periodic in the bearing: noise read on a circle), with the exit lip pushed out as a tongue of snow
 const islandR0 = (a) => { const c = Math.cos(a), s = Math.sin(a);
-  return MT.R * (1 + 0.1 * fbm(c * 1.6 + 4, s * 1.6) + 0.05 * fbm(c * 5 + 9, s * 5) + 0.015 * fbm(c * 40, s * 40 + 7)) + 0.6 * Math.abs(fbm(c * 16, s * 16 + 2)) * 3 - 0.5
-    + 3.5 * sstep(EXIT.half * 3.5, EXIT.half * 1.2, Math.abs(angd(a, EXIT.a))); };
+  const Rn = MT.R * (1 + 0.1 * fbm(c * 1.6 + 4, s * 1.6) + 0.05 * fbm(c * 5 + 9, s * 5) + 0.015 * fbm(c * 40, s * 40 + 7)) + 0.6 * Math.abs(fbm(c * 16, s * 16 + 2)) * 3 - 0.5
+    , da = Math.abs(angd(a, EXIT.a)), bay = sstep(0.85, 0.3, da); // the bay: its sides run out from the lip, the massif's edge pulled in to RL + 1.5 at its head
+  return Rn * (1 - bay) + (RL + 1.5 + 14 * sstep(EXIT.half * 1.5, 0.6, da) ** 1.5 + 0.3 * fbm(c * 30, s * 30)) * bay; };
 const IRN = 16384, IRT = new Float32Array(IRN + 1); for (let i = 0; i <= IRN; i++) IRT[i] = islandR0(-Math.PI + (i / IRN) * 2 * Math.PI);
 export const islandR = (a) => { let f = ((a + Math.PI) / (2 * Math.PI)) * IRN; f = ((f % IRN) + IRN) % IRN; const i = Math.floor(f), t = f - i; return IRT[i] * (1 - t) + IRT[i + 1] * t; };
 
@@ -54,12 +59,39 @@ export const islandR = (a) => { let f = ((a + Math.PI) / (2 * Math.PI)) * IRN; f
 // from the summit to the lip, each with a gap off to one side (right, then left): the slalom. The rest are scattered round the massif.
 // a0..a1: bearing range from the lip's bearing, r: radius at the middle, slant: radius per radian, h: height, th: half thickness, gap: bearing
 const WALLS = [
-  { a0: -1.0, a1: 0.9, r: 17.5, slant: 11, h: 1.3, th: 0.8, gap: 0.42, gw: 1.4 },
-  { a0: -0.75, a1: 0.8, r: 28.5, slant: -10, h: 1.2, th: 0.8, gap: -0.3, gw: 1.6 }, // Jan 1: a gap the other side (with none, the only way round was a traverse along the rim: nobody made it)
+  // (Jan 1: the two slalom walls across the lip's line are gone: on the 10x faces a ball can't be steered 1 m across a ridge, so gaps it had
+  // to aim for were luck, not choices. The choice is now which couloir you drop into: see COULOIRS.)
 ];
 { let seed = 91; const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
   for (let k = 0; k < 16; k++) { const mid = 1.2 + rnd() * (2 * Math.PI - 2.4), len = 0.25 + rnd() * 0.6, r = 9 + rnd() * 26;
-    WALLS.push({ a0: mid - len / 2, a1: mid + len / 2, r, slant: (rnd() < 0.5 ? -1 : 1) * (6 + rnd() * 8), h: 0.35 + rnd() * 0.8, th: 0.35 + rnd() * 0.4, gap: rnd() < 0.5 ? mid + (rnd() - 0.5) * len * 0.6 : 0 }); } }
+    WALLS.push({ a0: mid - len / 2, a1: mid + len / 2, r, slant: (rnd() < 0.5 ? -1 : 1) * (6 + rnd() * 8), h: 0.35 + rnd() * 0.8, th: 0.35 + rnd() * 0.4, gaps: rnd() < 0.5 ? [[mid + (rnd() - 0.5) * len * 0.6, 0.45]] : [] }); } }
+const gapF = (W, da, r0) => { let f = 1; for (const [g, gw] of W.gaps) f *= 1 - sstep(0.3, 0.0, Math.abs(da - g) * r0 - gw); return f; };
+// the three couloirs (Kojima/studio, Jan 1: ~35 s, three real line choices). From the summit's cap three troughs run down to the lip: which
+// one you drop into (tilting in the fall, or off the cap) is the choice. Left: the needle, glare ice (fastest, no grip to carve) pinched by a
+// crag with a gap 90 cm wide (miss it and you stop dead against rock), and it swings in to the lip late. Centre: the straight one, in deep powder (shortest, but you plough). Right: the long way round,
+// a packed chute that swings wide (furthest, fastest snow). Each is a trough 45 cm deep, so a ball stays in it unless it jumps out.
+const swing = (r, m) => Math.sin(Math.PI * Math.min(1, Math.max(0, (r - 2.5) / (RL - 2.5))));
+export const COULOIRS = [
+  { name: 'needle', da: (r) => -0.52 * (1 - sstep(13, RL + 0.5, r)), mat: 'ice' }, // (it follows the left face's own drainage, then cuts in late, on ice)
+  { name: 'straight', da: (r) => 0.035 * Math.sin(r * 0.8) * sstep(3, 6, r) * sstep(RL - 1, RL - 4, r), mat: 'rock' },
+  { name: 'long', da: (r) => 0.42 * (1 - sstep(3, RL - 1, r)) + 0.3 * swing(r), mat: 'packed' },
+];
+const NEEDLE = { r: 12.5, gap: 0.45 }; // the needle couloir's crag: across it at r 12.5, a gap 70 cm wide on the trough's line
+function couloir(a, r0, o) { o.k = -1; o.f = 0; if (r0 < 2.2 || r0 > RL + 2.5) return o; const da = angd(a, EXIT.a); if (Math.abs(da) > 1.2) return o;
+  for (let k = 0; k < 3; k++) { const d = Math.abs(da - COULOIRS[k].da(r0)) * r0, f = sstep(1.1, 0.35, d) * sstep(2.2, 3.5, r0) * sstep(RL + 2.5, RL + 0.5, r0); if (f > o.f) { o.f = f; o.k = k; o.d = d; } }
+  return o; }
+const CO = {};
+// lost boxes (Kojima's review: a scale reference you can read): level 1's own box, 65 x 141 mm, the size of the phone it was played on,
+// lying in the snow at the summit and by each couloir's head, and standing in two rows along the lip like gate posts. They are solid.
+export const BOX = { w: 0.065, l: 0.1413, floor: 0.006, wall: 0.012, wt: 0.0064 };
+export const BOXES = [[0.9, 2.0, 0.6, 0], [-0.21, 4.0, 2.1, 0], [0.21, 4.0, -0.7, 0], [-0.62, 11.6, 1.2, 0], [0.55, 16.0, 0.2, 0]]
+  .map(([da, r, yaw, up]) => ({ dx: Math.sin(EXIT.a + da) * r, dz: -Math.cos(EXIT.a + da) * r, yaw, up }));
+for (let r = RL - 6; r <= RL + 1.01; r += 1.2) for (const sd of [-1, 1]) { const a = EXIT.a + sd * 1.7 / r; BOXES.push({ dx: Math.sin(a) * r, dz: -Math.cos(a) * r, yaw: Math.PI - a, up: 1 }); } // standing, their floor facing up the slope
+function boxH(dx, dz) { let h = 0;
+  for (const B of BOXES) { const x = dx - B.dx, z = dz - B.dz; if (x * x + z * z > 0.02) continue; const c = Math.cos(B.yaw), s = Math.sin(B.yaw), u = x * c - z * s, v = x * s + z * c;
+    const hx = BOX.w / 2, hz = B.up ? (BOX.floor + BOX.wall) / 2 : BOX.l / 2, e = 0.004; if (Math.abs(u) > hx + e || Math.abs(v) > hz + e) continue;
+    h = Math.max(h, (B.up ? BOX.l : BOX.floor + BOX.wall) * sstep(hx + e, hx, Math.abs(u)) * sstep(hz + e, hz, Math.abs(v))); }
+  return h; }
 const SH = { x: 0.85 * S, z: -0.55 * S, r: 0.75 * S, h: 0.42 * S };
 
 // rock height (before snow) from the summit's own frame, with detail by level: 0 the big shapes only (far away), 1 + gullies and crags,
@@ -73,10 +105,10 @@ export function rockAt(dx, dz, L, info) {
   let h = MT.H * Math.pow(q, 2.1);
   const sd = Math.hypot(dx - SH.x, dz - SH.z); h += SH.h * Math.exp(-((sd / SH.r) ** 2)) * sstep(2, 7, r0); // the shoulder
   const capF = sstep(CAP * 0.8, CAP * 2.5, r0); // nothing on the cap
-  const exitW = sstep(0.55, 0.18, Math.abs(angd(a, EXIT.a))) * sstep(MT.R * 0.55, MT.R * 0.85, r0);
+  const exitW = sstep(0.55, 0.18, Math.abs(angd(a, EXIT.a))) * sstep(RL - 9, RL - 3, r0);
   // the lip's valley: its lower faces fold in toward the lip, so the lip drains its own sector (Jan 1: the ground there leaned away to a
   // gully 0.4 rad off, and no ride, bot or hand, could hold the line to the lip with 8 degrees of tilt)
-  h -= 1.8 * Math.exp(-((angd(a, EXIT.a) / 0.2) ** 2)) * sstep(MT.R * 0.5, MT.R * 0.8, r0);
+  h -= 1.8 * Math.exp(-((angd(a, EXIT.a) / 0.2) ** 2)) * sstep(RL - 10, RL - 4, r0);
   // aretes and gullies down the faces: noise read round a circle that drifts with the radius, so they run down the fall line and branch
   const aw = a + 0.55 * fbm(u * 0.45 + 17, w * 0.45 - 6) + 0.25 * fbm(u * 1.3, w * 1.3 + 30), ca = Math.cos(aw), sa = Math.sin(aw), kk = 0.55 + 0.075 * r;
   const rd = ridged(ca * kk + 5, sa * kk, 2) - 0.5, rd2 = ridged(ca * kk * 2.6 + 3, sa * kk * 2.6 + 9, 2) - 0.5;
@@ -85,6 +117,10 @@ export function rockAt(dx, dz, L, info) {
   // broken terraces of crag: stepped where a noise mask says so, never flat (they keep 55% of the slope, so a shelf still drains)
   const tm = sstep(0.15, 0.4, fbm(wx * 1.3 + 21, wz * 1.3)) * sstep(3, 6, r0) * (1 - sstep(24, 30, r0));
   if (tm > 0) { const s = 0.9 + 0.5 * fbm(wx * 0.7, wz * 0.7 + 40), f = (h + 3 * fbm(wx * 2, wz * 2)) / s, fl = Math.floor(f), t = fl + sstep(0.4, 1.0, f - fl); h += (t - f) * s * tm * 0.45; }
+  couloir(a, r0, CO); let ch = 0, cmat = -1;
+  if (CO.k >= 0) { h -= 0.45 * CO.f * sstep(RL + 1.5, RL - 2, r0); ch = CO.f; cmat = CO.k;
+    if (CO.k === 0 && Math.abs(r0 - NEEDLE.r) < 0.5) { const t = 1 - ((r0 - NEEDLE.r) / 0.5) ** 2; h += 0.5 * t * t * sstep(NEEDLE.gap, NEEDLE.gap + 0.12, CO.d) * CO.f; } // the needle's crag
+    if (CO.k === 1) { const f = (r0 - 4) / 1.7; h += 0.0 * f * sstep(4, 5, r0) * sstep(RL - 1, RL - 3, r0); } } // (rock humps were filled level by the drifts: the straight one is deep powder instead)
   let rdF = rg, wall = 0;
   if (L >= 1) {
     // small gullies and spurs, stretched 4:1 down the fall line (so they drain instead of making cups)
@@ -95,7 +131,7 @@ export function rockAt(dx, dz, L, info) {
       const da = angd(a, EXIT.a); if (da < W.a0 - 0.05 || da > W.a1 + 0.05) continue;
       const rw = W.r + W.slant * (da - (W.a0 + W.a1) / 2) + 0.6 * vn(a * 7 + W.r, 3), th = W.th * (1 + 0.25 * vn(a * 13, W.r * 0.5)), d = Math.abs(r0 - rw) / th;
       if (d >= 1) { const up = (rw - r0) / 3; if (up > 0 && up < 1 && da > W.a0 && da < W.a1) wall = Math.max(wall, -0.35 * (1 - up) * (1 - up)); continue; } // the drift banked on its uphill side
-      const ends = sstep(W.a0, W.a0 + 0.06, da) * sstep(W.a1, W.a1 - 0.06, da) * (W.gap ? 1 - sstep(0.3, 0.0, Math.abs(da - W.gap) * r0 - (W.gw || 0.45)) : 1);
+      const ends = sstep(W.a0, W.a0 + 0.06, da) * sstep(W.a1, W.a1 - 0.06, da) * gapF(W, da, r0);
       const hh = ends * W.h * (0.8 + 0.3 * vn(a * 21, W.r)) * (1 - d * d) * (1 - d * d) * (1 + 0.15 * vn(dx * 6, dz * 6));
       if (hh > 0.0005) { h += hh; wall = Math.max(wall, hh); }
     }
@@ -107,13 +143,14 @@ export function rockAt(dx, dz, L, info) {
     for (let bj = cj - 1; bj <= cj + 1; bj++) for (let bi = ci - 1; bi <= ci + 1; bi++) {
       const field = 0.15 + 0.45 * sstep(0.0, 0.4, fbm(bi * C * 0.06 - 9, bj * C * 0.06 + 4)); if (hash(bi + 911, bj - 377) > field) continue;
       const bx = (bi + 0.2 + 0.6 * hash(bi, bj + 51)) * C, bz = (bj + 0.2 + 0.6 * hash(bi - 17, bj)) * C, br = 0.08 + 0.4 * hash(bi + 3, bj + 3) ** 2;
-      const rb = Math.hypot(bx, bz); if (rb < 3.5 || (Math.abs(angd(Math.atan2(bx, -bz), EXIT.a)) < 0.3 && rb > MT.R * 0.7)) continue;
+      const rb = Math.hypot(bx, bz); if (rb < 3.5 || (Math.abs(angd(Math.atan2(bx, -bz), EXIT.a)) < 0.3 && rb > RL - 6)) continue;
       const d = Math.hypot(dx - bx, dz - bz) / br; if (d >= 1) continue;
       const bh = br * 0.75 * Math.sqrt(1 - d * d) * (0.85 + 0.3 * vn(dx * 9, dz * 9)); h += bh; boulder = Math.max(boulder, sstep(1, 0.8, d));
     }
   }
+  let boxY = 0; if (L >= 2) { boxY = boxH(dx, dz); h += boxY; }
   if (L >= 3) h += (0.004 * vn(dx * 11, dz * 11) + 0.002 * vn(dx * 27 + 3, dz * 27)) * capF; // grain
-  if (info) { info.rid = rdF; info.exitW = exitW; info.terr = tm; info.wall = wall; info.boulder = boulder; info.r = r0; info.a = a; }
+  if (info) { info.rid = rdF; info.exitW = exitW; info.terr = tm; info.wall = wall; info.boulder = boulder; info.r = r0; info.a = a; info.chute = ch; info.cmat = cmat; info.box = boxY; }
   return MT.top - MT.H + h;
 }
 
@@ -128,8 +165,10 @@ function snowAt(dx, dz, sl, I, o) {
   if (I.wall > 0.02) s *= 0.15; else if (I.wall < 0) s = Math.max(s, -I.wall * 0.1); // bare crag, a drift against its uphill side
   s *= 1 - 0.85 * I.boulder;
   if (r < CAP * 1.6) s = Math.max(s, 0.05 * sstep(CAP * 1.6, CAP * 0.6, r) * (0.7 + 0.3 * vn(dx * 3, dz * 3))); // the summit's powder catches the fall
-  const exitW = r > MT.R * 0.65 ? sstep(0.4, 0.12, Math.abs(angd(I.a, EXIT.a))) * sstep(MT.R * 0.7, MT.R * 0.9, r) : 0; if (exitW > 0) s = s * (1 - exitW) + 0.006 * exitW;
+  const exitW = r > RL - 6 ? sstep(0.4, 0.12, Math.abs(angd(I.a, EXIT.a))) * sstep(RL - 5, RL - 2, r) : 0; if (exitW > 0) s = s * (1 - exitW) + 0.006 * exitW;
   const ice = fbm(u * 0.8 + 50, w * 0.8 - 40) > 0.38 && r > 14 && sl < 0.7 && exitW < 0.1 && I.wall <= 0.02;
+  if (I.box > 0.002) { o.snow = 0; o.mat = 4; return o; } // a box: bare birch
+  if (I.chute > 0.5) { if (I.cmat === 1) { o.snow = 0.016; o.mat = SNOW; } else if (I.cmat === 0) { const ic = fbm(dx * 0.9 + 7, dz * 0.9) > 0.42; o.snow = ic ? 0 : 0.008; o.mat = ic ? ICE : PACKED; } else { o.snow = 0.008; o.mat = PACKED; } return o; } // the couloirs' floors
   o.snow = ice ? 0 : s; o.mat = ice ? ICE : lane > 0.6 && s < 0.02 && s > 0.002 ? PACKED : s > 0.004 ? SNOW : ROCK;
   return o;
 }
@@ -147,7 +186,7 @@ export function fillAt(dx, dz) { const q = fillQ(); if (!q) return -1e9; const n
 const P0 = {}, PI_ = {};
 export function sampleAt(dx, dz, L, o) {
   const r = Math.hypot(dx, dz);
-  if (r > MT.R * 0.85) { const Ri = islandR(Math.atan2(dx, -dz)); if (r > Ri) { o.y = MT.top - MT.H - 3; o.snow = 0; o.mat = ROCK; o.edge = true; return o; } o.edge = false; o.rimF = sstep(Ri - 1.2, Ri, r); } else { o.edge = false; o.rimF = 0; }
+  if (nearEdge(r, dx, dz)) { const Ri = islandR(Math.atan2(dx, -dz)); if (r > Ri) { o.y = MT.top - MT.H - 3; o.snow = 0; o.mat = ROCK; o.edge = true; return o; } o.edge = false; o.rimF = sstep(Ri - 1.2, Ri, r); } else { o.edge = false; o.rimF = 0; }
   const e = L >= 2 ? 0.15 : L === 1 ? 0.4 : 1.5, Lg = Math.min(L, 1);
   const y = rockAt(dx, dz, L, PI_), gx = (rockAt(dx + e, dz, Lg) - rockAt(dx - e, dz, Lg)) / (2 * e), gz = (rockAt(dx, dz + e, Lg) - rockAt(dx, dz - e, Lg)) / (2 * e);
   snowAt(dx, dz, Math.hypot(gx, gz), PI_, o); o.rock = y - 2.5 * o.rimF * (1 - PI_.exitW); o.y = o.rock + SNK * o.snow;
@@ -179,7 +218,7 @@ function rawTile(ti, tj) {
     SL[sj * NS + si] = Math.hypot((rockAt(dx + e, dz, 1) - rockAt(dx - e, dz, 1)) / (2 * e), (rockAt(dx, dz + e, 1) - rockAt(dx, dz - e, 1)) / (2 * e)); }
   for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
     const k = j * TS + i, dx = bx + i * CELL, dz = bz + j * CELL, r = Math.hypot(dx, dz);
-    let rim = 0; if (r > MT.R * 0.85) { const Ri = islandR(Math.atan2(dx, -dz)); if (r > Ri + 2 * CELL) { RY[k] = MT.top - MT.H - 3; IN[k] = 0; MG[k] = ROCK; continue; } rim = sstep(Ri - 1.2, Ri, r); IN[k] = r <= Ri ? 1 : 0; } else IN[k] = 1;
+    let rim = 0; if (nearEdge(r, dx, dz)) { const Ri = islandR(Math.atan2(dx, -dz)); if (r > Ri + 2 * CELL) { RY[k] = MT.top - MT.H - 3; IN[k] = 0; MG[k] = ROCK; continue; } rim = sstep(Ri - 1.2, Ri, r); IN[k] = r <= Ri ? 1 : 0; } else IN[k] = 1;
     const y = rockAt(dx, dz, 3, PI_), fi = i / SG, fj = j / SG, i0 = Math.floor(fi), j0 = Math.floor(fj), uu = fi - i0, vv = fj - j0, q = j0 * NS + i0;
     const sl = (SL[q] * (1 - uu) + SL[q + 1] * uu) * (1 - vv) + (SL[q + NS] * (1 - uu) + SL[q + NS + 1] * uu) * vv;
     snowAt(dx, dz, sl, PI_, SI); RY[k] = y - 2.5 * rim * (1 - PI_.exitW); SN[k] = SI.snow; MG[k] = SI.mat;
@@ -260,7 +299,7 @@ export const buildWorld = () => {}; // (the old whole-grid build; tiles are made
 export function mountain(x, z, o) {
   const dx = x - MT.x, dz = z - MT.z, r = Math.hypot(dx, dz);
   o.hole = false; o.fill = 0; o.ledge = -1;
-  if (r > MT.R * 0.85) { const Ri = islandR(Math.atan2(dx, -dz)); if (r > Ri) { o.y = -200; o.snow = 0; o.sink = 0; o.edge = true; o.mat = ROCK; o.cover = 0; o.rockY = o.y; return o; } }
+  if (nearEdge(r, dx, dz)) { const Ri = islandR(Math.atan2(dx, -dz)); if (r > Ri) { o.y = -200; o.snow = 0; o.sink = 0; o.edge = true; o.mat = ROCK; o.cover = 0; o.rockY = o.y; return o; } }
   o.edge = false;
   const fx = (x - X0) / CELL, fz = (z - Z0) / CELL, gi = Math.floor(fx), gj = Math.floor(fz), ti = Math.floor(gi / TS), tj = Math.floor(gj / TS);
   const t = getTile(ti, tj), i = gi - ti * TS, j = gj - tj * TS, u = fx - gi, v = fz - gj, k = j * N1 + i;

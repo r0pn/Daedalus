@@ -129,6 +129,7 @@ export function tick(run) {
   }
   if (run.onGround) { run.spin.x = v.z / BALL_R; run.spin.z = -v.x / BALL_R; }
   run.speed = Math.hypot(v.x, v.y, v.z); if (run.dig) run.digT += dt; run.t += dt;
+  if (run.stage === 'funnel' && !run.onGround) { run.fAir = (run.fAir || 0) + dt; if (run.fAir > 0.3) v.y -= 22 * dt; } else run.fAir = 0; // studio Jan 1: no long flights in the bowl (air kept under ~0.8 s: after 0.3 s up in the air the wood pulls you back)
   if (run.stage === 'mountain') run.mtT += dt; else if (run.stage === 'funnel') run.fnT += dt;
 }
 

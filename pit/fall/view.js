@@ -1,7 +1,7 @@
 // Leg 1's picture under the board: the dark, the floating night mountain in blue moonlight. The board itself is drawn by the engine
 // (view/stage.js, boardView.js, its abyss shot); this scene is drawn with the engine stage's own renderer once the abyss shot has ended.
 import * as THREE from 'three';
-import { MT, EDGE, BALL_R, mountain, sampleAt, getTile, hasTile, warmTiles, requestTile, tileWorkers, TS, CELL, CAP, EXIT, islandR } from './world.js';
+import { MT, EDGE, BALL_R, BOX, BOXES, mountain, sampleAt, getTile, hasTile, warmTiles, requestTile, tileWorkers, TS, CELL, CAP, EXIT, islandR } from './world.js';
 import { LOOK } from '@engine/view/look.js';
 import { FN, funnelAt } from './funnel.js';
 import { PIC } from '@engine/view/assets.js';
@@ -16,7 +16,7 @@ export function makeView(el, renderer) { // renderer: the engine stage's
   const camera = new THREE.PerspectiveCamera(36, el.clientWidth / el.clientHeight, 0.01, 400);
   const tl = new THREE.TextureLoader();
   let HOLE = { x: 0, z: 0 }; // the hole the ball came down (metres), set by enter()
-  let ballRef = null; // the ball's material, once made (its sky in the mirror changes with the light)
+  let ballRef = null, boxMeshes = []; // the ball's material, once made (its sky in the mirror changes with the light)
   const U = { uMoon: { value: new THREE.Vector3(0, 1, 0) }, uSpark: { value: 1 }, uDrop: { value: 0 } };
 
   // ---- the massif (robert: "you will solve with LOD"): five nested square levels round the ball, 6 mm, 24 mm, 96 mm, 38 cm cells (193
@@ -36,6 +36,7 @@ export function makeView(el, renderer) { // renderer: the engine stage's
     if (L === 1) { const gi = I * 4 + Math.round(EDGE / CELL), gj = J * 4 + Math.round(EDGE / CELL), ti = Math.floor(gi / TS), tj = Math.floor(gj / TS);
       if (gi >= 0 && gj >= 0 && hasTile(ti, tj)) { const t = getTile(ti, tj), q = (gj - tj * TS) * (TS + 1) + (gi - ti * TS); D[k] = t.IN[q] ? t.HY[q] + t.SN[q] : MT.top - MT.H - 3; D[k + 1] = t.SN[q]; D[k + 2] = t.MG[q]; D[k + 3] = t.IN[q] ? 0 : 1; return; } }
     sampleAt(x - MT.x, z - MT.z, L === 1 ? 2 : L === 2 ? 2 : L === 3 ? 1 : 0, smp);
+    if (smp.edge) { const dx = x - MT.x, dz = z - MT.z, rr = Math.hypot(dx, dz) || 1, Ri = islandR(Math.atan2(dx, -dz)) - 0.05; sampleAt(dx / rr * Ri, dz / rr * Ri, L === 3 ? 1 : 0, smp); D[k] = smp.y; D[k + 1] = smp.snow; D[k + 2] = smp.mat; D[k + 3] = 1; return; } // off the island: the rim's own height (dropping 3 m drew the outline as a row of teeth on the coarse levels, studio Jan 1)
     D[k] = smp.y; D[k + 1] = smp.snow; D[k + 2] = smp.mat; D[k + 3] = smp.edge ? 1 : 0;
   }
   const VS_HEAD = `uniform sampler2D uH; uniform ivec2 uO; uniform float uS; uniform vec2 uC; uniform int uN; uniform float uDrop;
@@ -50,15 +51,15 @@ vec3 objectNormal = normalize(vec3(-(hxa - hxb) / (2.0 * uS), 1.0, -(hza - hzb) 
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, color: 0xffffff });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, U, lev.U);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD + '\nvarying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying vec3 vW;')
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD + '\nvarying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying float vDeep; varying float vPack; varying vec3 vW;')
         .replace('#include <beginnormal_vertex>', VS_NORMAL)
-        .replace('#include <begin_vertex>', VS_BEGIN + '\nvSnow = smoothstep(0.003, 0.014, h0.g) * (1.0 - h0.a); vIce = h0.b > 1.5 && h0.b < 2.5 ? 1.0 : 0.0; vRock = h0.r - h0.g; vOut = h0.a;')
+        .replace('#include <begin_vertex>', VS_BEGIN + '\nvSnow = smoothstep(0.003, 0.014, h0.g) * (1.0 - h0.a); if (h0.b > 0.5 && h0.b < 1.5) vSnow *= ' + (lev.L < 2 ? '0.18' : '0.6') + '; /* studio Jan 1: rock read exactly as snow (fully only on the fine levels: on 38 cm cells a per-node switch drew checkerboards) (it is slow: it must show) */ vDeep = smoothstep(0.02, 0.055, h0.g); vPack = h0.b > 2.5 && h0.b < 3.5 ? 1.0 : 0.0; vIce = h0.b > 1.5 && h0.b < 2.5 ? 1.0 : 0.0; vRock = h0.r - h0.g; vOut = h0.a;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform vec3 uMoon; uniform float uSpark; uniform vec4 uHole; uniform float uDrop; varying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying vec3 vW;
+uniform vec3 uMoon; uniform float uSpark; uniform vec4 uHole; uniform float uDrop; varying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying float vDeep; varying float vPack; varying vec3 vW;
 float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
-float relief(vec2 p){ float snow = vn(p * 3.0) * 1.2 + vn(p * 9.0) * 0.9 + vn(p * 40.0) * 0.35 + vn(p * 130.0) * 0.15 + sin(dot(p, vec2(0.8, 0.6)) * 90.0 + vn(p * 6.0) * 5.0) * 0.08; float rock = vn(p * 60.0) * 0.5 + vn(p * 200.0) * 0.3 - abs(vn(p * 18.0) * 2.0 - 1.0) * 0.6; return mix(rock, snow, vSnow); }`)
+float relief(vec2 p){ float snow = vn(p * 3.0) * 1.2 + vn(p * 9.0) * 0.9 + vn(p * 40.0) * 0.35 + vn(p * 130.0) * 0.15 + sin(dot(p, vec2(0.8, 0.6)) * 90.0 + vn(p * 6.0) * 5.0) * 0.08; float rock = vn(p * 60.0) * 0.9 + vn(p * 200.0) * 0.5 - abs(vn(p * 18.0) * 2.0 - 1.0) * 1.2; snow *= 1.0 + 0.8 * vDeep - 0.6 * vPack; return mix(rock, snow, vSnow); }`)
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
 if (vW.x > uHole.x && vW.x < uHole.z && vW.z > uHole.y && vW.z < uHole.w) discard; // the finer level is drawn here
 if (vOut > 0.5) discard; // off the island`)
@@ -69,8 +70,12 @@ roughnessFactor = mix(roughnessFactor, 0.22, vIce); // wind ice: glassy`)
   float yy = vRock - uDrop; vec2 p = vW.xz;
   float st1 = 0.5 + 0.5 * sin(yy * 4.5 + sin(p.x * 0.31 + p.y * 0.23) * 2.0 + sin(p.x * 1.13 - p.y * 0.91) * 1.5) * 0.7 + 0.15 * sin(yy * 45.0 + sin(p.x * 3.1 + p.y * 2.3) * 2.0);
   float li = max(0.0, sin(p.x * 2.31 + p.y * 1.77) * sin(p.x * 0.53 - p.y * 0.79));
-  vec3 rock = vec3(0.36 + 0.10 * st1 + 0.05 * li, 0.355 + 0.09 * st1 + 0.03 * li, 0.37 + 0.08 * st1 - 0.02 * li);
-  vec3 snow = vec3(0.93, 0.95, 0.99);
+  vec3 rock = vec3(0.25 + 0.10 * st1 + 0.05 * li, 0.225 + 0.08 * st1 + 0.03 * li, 0.215 + 0.06 * st1 - 0.02 * li); // warm dark stone, banded
+  float fr = vn(p * 7.0) * 0.6 + vn(p * 31.0) * 0.4; rock = mix(rock, vec3(0.70, 0.74, 0.80), smoothstep(0.55, 0.85, fr) * 0.35); // frost caught in its cracks
+  // snow: wind-packed lanes grey-blue with streaks down the wind; powder bright, deep powder brighter still and softly dimpled
+  float streak = vn(vec2(dot(p, vec2(0.8, 0.6)) * 3.0, dot(p, vec2(-0.6, 0.8)) * 40.0));
+  vec3 snow = mix(vec3(0.86, 0.90, 0.96), vec3(0.97, 0.98, 1.0), vDeep);
+  snow = mix(snow, vec3(0.70, 0.76, 0.86) + 0.05 * streak, vPack);
   vec3 c = mix(rock, snow, vSnow); c = mix(c, vec3(0.62, 0.74, 0.82), vIce); c = mix(c, vec3(0.16, 0.17, 0.22), vOut);
   diffuseColor.rgb = pow(c, vec3(2.2)); }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -157,7 +162,7 @@ roughnessFactor = mix(roughnessFactor, 0.22, vIce); // wind ice: glassy`)
     const ix = new Uint32Array(NRr * NS * 6); let q = 0;
     for (let i = 0; i < NRr; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, d = b + NS; ix[q++] = a; ix[q++] = b; ix[q++] = c; ix[q++] = b; ix[q++] = d; ix[q++] = c; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('aRh', new THREE.BufferAttribute(RH, 1)); g.setIndex(new THREE.BufferAttribute(ix, 1));
-    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0, side: THREE.DoubleSide }); // oiled, so the grooves shine
     m.onBeforeCompile = (sh) => { sh.uniforms.uF = { value: new THREE.Vector2(FN.x, FN.z) };
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; attribute float aRh; varying float vRh;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz; vRh = aRh;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -167,16 +172,22 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
         .replace('#include <color_fragment>', `#include <color_fragment>
 { // birch: pale, warm, its growth rings round the hole (wobbling), fine fibres along them, a few darker knots
   vec2 d = vW.xz - uF; float r = length(d), a = atan(d.x, -d.y);
-  float ring = (0.5 + 0.5 * sin(r * 9.0 + vn(vec2(a * 6.0, r * 0.7)) * 5.0 + vn(vW.xz * 1.7) * 2.0)) * (1.0 - smoothstep(2.0, 12.0, length(cameraPosition - vW)));
-  float fade = 1.0 - smoothstep(2.0, 12.0, length(cameraPosition - vW)); float fib = (vn(vec2(a * r * 60.0, r * 3.0)) * 0.6 + vn(vec2(a * r * 190.0, r * 9.0)) * 0.4) * fade;
-  float knot = smoothstep(0.78, 0.95, vn(vW.xz * 0.55 + 7.0));
-  vec3 c = vec3(0.86, 0.75, 0.58) * (0.9 + 0.08 * ring + 0.06 * fib) - vec3(0.16, 0.14, 0.10) * knot;
+  // studio Jan 1: it read as sand dunes. Turned birch: the growth rings cut by the bowl's curve show as warped bands round the hole, and
+  // the lathe's tool left fine concentric grooves (5 mm, faded out where a pixel covers them) that catch the sun
+  float fw = fwidth(r), wob = vn(vec2(a * 7.0, r * 1.3)) * 5.0 + vn(vW.xz * 0.9) * 2.0;
+  float band = smoothstep(0.55, 0.95, 0.5 + 0.5 * sin(r * 48.0 + wob)) * (1.0 - smoothstep(0.02, 0.06, fw));
+  float band2 = (0.5 + 0.5 * sin(r * 260.0 + wob * 1.7)) * (1.0 - smoothstep(0.004, 0.012, fw));
+  float lathe = (0.5 + 0.5 * cos(r * 1256.6)) * (1.0 - smoothstep(0.0015, 0.004, fw));
+  float fib = vn(vec2(a * r * 160.0, r * 6.0)) * (1.0 - smoothstep(0.002, 0.006, fw));
+  float knot = smoothstep(0.8, 0.95, vn(vW.xz * 0.55 + 7.0));
+  vec3 c = vec3(0.90, 0.79, 0.62) * (0.93 + 0.05 * band2 + 0.05 * lathe + 0.04 * fib) - vec3(0.17, 0.16, 0.13) * band - vec3(0.16, 0.14, 0.10) * knot;
   c = mix(c, vec3(0.62, 0.50, 0.36), smoothstep(0.02, 0.2, vRh) * 0.55); // the ridges: darker heartwood, so the spiral reads from far
   c = mix(c, vec3(0.70, 0.58, 0.42), smoothstep(1.2, 0.35, r)); // the throat darker, worn by every ball that went down
   diffuseColor.rgb = pow(c, vec3(2.2)); }`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ vec2 p = vW.xz; float e = 0.002, f0 = vn(p * 90.0) * 0.5 + vn(p * 23.0), fx = vn((p + vec2(e, 0.0)) * 90.0) * 0.5 + vn((p + vec2(e, 0.0)) * 23.0), fz = vn((p + vec2(0.0, e)) * 90.0) * 0.5 + vn((p + vec2(0.0, e)) * 23.0);
-  float fade = 1.0 - smoothstep(1.0, 6.0, length(cameraPosition - vW)); vec2 gr = vec2(fx - f0, fz - f0) / e * 0.0015 * fade; normal = normalize(normal + (viewMatrix * vec4(-gr.x, 0.0, -gr.y, 0.0)).xyz); }`); };
+{ vec2 p = vW.xz, d = p - uF; float r = length(d), fw = fwidth(r); vec2 rd = d / max(r, 1e-4);
+  float gs = -sin(r * 1256.6) * 0.22 * (1.0 - smoothstep(0.0015, 0.004, fw)) - cos(r * 260.0) * 0.05 * (1.0 - smoothstep(0.004, 0.012, fw)); // the grooves' slope, across them
+  vec2 gr = rd * gs; normal = normalize(normal + (viewMatrix * vec4(-gr.x, 0.0, -gr.y, 0.0)).xyz); }`); };
     fmesh = new THREE.Mesh(g, m); fmesh.userData.at = FN.x + ',' + FN.z; fmesh.castShadow = true; fmesh.receiveShadow = true; fmesh.frustumCulled = false; fmesh.visible = false; scene.add(fmesh);
   }
 
@@ -256,6 +267,24 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
     t.n++; t.last = { x: p.x, z: p.z }; t.g.setDrawRange(0, Math.max(0, (t.n - 1) * 6)); t.g.attributes.position.needsUpdate = true; }
   function clearTracks() { for (const t of trails) { scene.remove(t.m); t.g.dispose(); } trails.length = 0; trail = null; }
 
+  // ---- the ghost: the same bronze, see-through on the mountain, solid in the funnel
+  const gMat = ballMat.clone(); gMat.transparent = true; gMat.depthWrite = false; const gBall = new THREE.Mesh(ball.geometry, gMat); gBall.visible = false; scene.add(gBall);
+  function setGhost(g) { if (!g) { gBall.visible = false; return; } gBall.visible = true; gBall.position.set(g.x, g.y, g.z); const solid = g.st >= 2; gMat.opacity = solid ? 1 : 0.32; gMat.depthWrite = solid; gMat.envMap = ballMat.envMap; }
+  // ---- the lost boxes (world.js BOXES): level 1's box in the engine's birch, its finish hole a dark disc; lying ones follow the slope
+  { const parts = [], geo = (w, h, l, x, y, z) => { const g = new THREE.BoxGeometry(w, h, l).toNonIndexed(); g.translate(x, y, z); parts.push(g); };
+    const { w, l, floor: ft, wall: wh, wt } = BOX; geo(w, ft, l, 0, ft / 2, 0); geo(wt, wh, l, -w / 2 + wt / 2, ft + wh / 2, 0); geo(wt, wh, l, w / 2 - wt / 2, ft + wh / 2, 0);
+    geo(w - 2 * wt, wh, wt, 0, ft + wh / 2, -l / 2 + wt / 2); geo(w - 2 * wt, wh, wt, 0, ft + wh / 2, l / 2 - wt / 2);
+    const merge = (list) => { const g = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'uv']) { const arrs = list.map((q) => q.attributes[a].array), n = arrs.reduce((t, x) => t + x.length, 0), out = new Float32Array(n); let o = 0; for (const x of arrs) { out.set(x, o); o += x.length; } g.setAttribute(a, new THREE.BufferAttribute(out, a === 'uv' ? 2 : 3)); } return g; };
+    const wood = merge(parts), bc = tl.load(PIC.birchCol); bc.wrapS = bc.wrapT = THREE.RepeatWrapping; bc.colorSpace = THREE.SRGBColorSpace;
+    const hole = new THREE.CircleGeometry(0.0063, 24); hole.rotateX(-Math.PI / 2); hole.translate(0.020, ft + 0.0003, 0.057);
+    const N = BOXES.length, wm = new THREE.InstancedMesh(wood, new THREE.MeshStandardMaterial({ map: bc, color: 0xf3e3c8, roughness: 0.6 }), N), hm = new THREE.InstancedMesh(hole, new THREE.MeshBasicMaterial({ color: 0x050403 }), N);
+    const M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), qx = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), nv = new THREE.Vector3(), o = {}, Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+    BOXES.forEach((B, i) => { const gy = (x, z) => sampleAt(x, z, 1, o).y, y = gy(B.dx, B.dz), e = 0.15;
+      qy.setFromAxisAngle(Y, B.yaw);
+      if (B.up) { qx.setFromAxisAngle(X, -Math.PI / 2); q.copy(qy).multiply(qx); pos.set(MT.x + B.dx, y - 0.01, MT.z + B.dz); M4.compose(pos, q, one).multiply(new THREE.Matrix4().makeTranslation(0, -0.009, l / 2)); } // standing on its end, sunk 1 cm
+      else { nv.set(-(gy(B.dx + e, B.dz) - gy(B.dx - e, B.dz)) / (2 * e), 1, -(gy(B.dx, B.dz + e) - gy(B.dx, B.dz - e)) / (2 * e)).normalize(); q.setFromUnitVectors(up, nv).multiply(qy); pos.set(MT.x + B.dx, y - 0.004, MT.z + B.dz); M4.compose(pos, q, one); }
+      wm.setMatrixAt(i, M4); hm.setMatrixAt(i, M4); });
+    wm.castShadow = wm.receiveShadow = true; wm.frustumCulled = hm.frustumCulled = false; scene.add(wm, hm); boxMeshes = [wm, hm]; }
   // ---- the eye. Falling (robert, Jan 1): the ball stays in the middle of the screen, a sixth of its width, and the eye falls with it; the
   // mountain is hidden behind it, tiny, and grows and grows until the ball is on its top. (The dark has no depth to read, so the mountain is
   // drawn farther off than it is, by a factor that is 1 on landing: it comes up out of the dark as if from very far.) On the mountain the
@@ -278,11 +307,11 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
       if (run.landed && eye.land === 0) eye.land = run.t;
       const k = sstep(0, 1.5, run.t - eye.land), spd = st === 'mountain' || inF ? Math.min(3, run.speed) : 0;
       eye.pull += (spd * 0.5 - eye.pull) * (1 - Math.exp(-dt * 1.2));
-      const far = eye.mode === 'far' ? 2.2 : 1, dist = (inF ? 0.42 + 0.1 * eye.pull : 0.16 + 0.14 * eye.pull) * far, pitch = (inF ? 26 : 52 - 10 * Math.min(1, eye.pull)) * DEG; // in the funnel: lower, so its far wall stands up across the screen
+      const far = eye.mode === 'far' ? 2.2 : 1, dist = (inF ? 0.42 + 0.1 * eye.pull : 0.16 + 0.14 * eye.pull) * far, pitch = (inF ? 26 + 50 * sstep(2.5, 0.7, Math.hypot(p.x - FN.x, p.z - FN.z)) : 52 - 10 * Math.min(1, eye.pull)) * DEG; /* near the throat the walls stand up round the ball: the eye climbs over it (it went through the wood, studio Jan 1) */ // in the funnel: lower, so its far wall stands up across the screen
       tp.set(p.x - fx * dist * Math.cos(pitch), p.y + dist * Math.sin(pitch), p.z - fz * dist * Math.cos(pitch));
       const top = la.set(p.x, p.y + fd, p.z); tp.lerpVectors(top, tp, k);
       const kk = force ? 1 : 1 - Math.exp(-dt * 6); eye.pos.lerp(tp, kk);
-      const g = {}; if (inF) funnelAt(eye.pos.x, eye.pos.z, g, false); else mountain(eye.pos.x, eye.pos.z, g); if (!g.edge && eye.pos.y < g.y + 0.03) eye.pos.y = g.y + 0.03; // never into the snow (or the wood)
+      const g = {}; if (inF) { const rx = eye.pos.x - FN.x, rz = eye.pos.z - FN.z, rr = Math.hypot(rx, rz), rm = FN.R - 0.6; if (rr > rm) { eye.pos.x = FN.x + rx / rr * rm; eye.pos.z = FN.z + rz / rr * rm; } funnelAt(eye.pos.x, eye.pos.z, g, false); } else mountain(eye.pos.x, eye.pos.z, g); if (!g.edge && eye.pos.y < g.y + 0.03) eye.pos.y = g.y + 0.03; // (and inside the bowl's rim) // never into the snow (or the wood)
       camera.position.copy(eye.pos); camera.up.set(fx * (1 - k), k, fz * (1 - k)).normalize();
       const ahead = inF ? 0.25 : 0.04; camera.lookAt(p.x + fx * ahead * k, p.y, p.z + fz * ahead * k);
     }
@@ -334,5 +363,5 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
   addEventListener('resize', () => { camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); camera.updateProjectionMatrix(); });
   function warm(run) { const ex = renderer.toneMappingExposure; renderer.compile(scene, camera); renderer.toneMappingExposure = ex; }
   const tris = () => LEV.reduce((s, l) => s + (l.mesh.visible ? (l.n - 1) * (l.n - 1) * 2 : 0), 0);
-  return { renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { trail = null; }, warm, enter, tris, levelsReady, LEV, work };
+  return { setGhost, renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { trail = null; }, warm, enter, tris, levelsReady, LEV, work };
 }
