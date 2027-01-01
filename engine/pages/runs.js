@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { GEN as R1 } from '../levelgen/out/run-1.js';
 import { GEN as R2 } from '../levelgen/out/run-2.js';
 import { GEN as R3 } from '../levelgen/out/run-3.js';
+import { GEN as R5 } from '../levelgen/out/run-5.js';
 import { INFO } from '../levelgen/out/runs-info.js';
 import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
@@ -15,7 +16,7 @@ import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
 import { makeGovernor } from '../view/governor.js';
 
-const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3 }, SHOWN = Object.keys(INFO).map(Number); /* the runs this build shows: the join step decides (runs.mjs join --runs 1) */
+const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), RUNS = { 1: R1, 2: R2, 3: R3, 5: R5 }, SHOWN = Object.keys(INFO).map(Number); /* the runs this build shows: the join step decides (runs.mjs join --runs 1) */
 const stage = makeStage($('view')), tilt = makeTilt((s) => { $('status').textContent = s; }), sound = makeSound(), life = makeLife();
 let rn = [+Q.get('run'), +localStorage.getItem('daedalus-runs-run')].find((r) => SHOWN.includes(r)) || SHOWN[0], at = 0, run = null, view = null, started = false, endT = 0, busy = false, shown = false, ghostOn = Q.has('ghost') || localStorage.getItem('daedalus-runs-ghost') === '1', top = 0;
 const LIST = () => RUNS[rn], info = () => (INFO[rn] && INFO[rn].levels[at]) || {}, keyOf = (L) => 'daedalus-runs-best-' + L.id + '-' + L.name, /* the name is in the key: a redrawn board must not show the old board's best */ key = () => keyOf(LIST()[at]), best = () => +localStorage.getItem(key()) || 0;
