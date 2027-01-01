@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Daedalus pit (test)</title>
+<style>
+html,body{margin:0;height:100%;background:#15100c;overflow:hidden;font:500 14px/1.25 -apple-system,"SF Pro Text","Helvetica Neue",Arial,sans-serif;color:#F1EAD9;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#build{position:fixed;top:calc(env(safe-area-inset-top,0px) + 6px);right:8px;font:500 11px ui-monospace,Menlo,monospace;color:#F1EAD9;background:#0008;padding:2px 6px;border-radius:4px;z-index:9}
+#time{position:fixed;top:calc(env(safe-area-inset-top,0px) + 30px);left:50%;transform:translateX(-50%);font:300 30px/1 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000a;z-index:5}
+#ground{position:fixed;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%);font:600 10px -apple-system,system-ui,sans-serif;letter-spacing:.16em;color:#E3C79A;text-transform:uppercase;text-shadow:0 1px 3px #000a;z-index:5}
+.btn{position:fixed;height:44px;min-width:44px;border:0;border-radius:22px;background:#1A120Acc;color:#F1EAD9;font:600 13px -apple-system,system-ui,sans-serif;padding:0 14px;z-index:8}
+#retry{left:10px;top:calc(env(safe-area-inset-top,0px) + 28px);font-size:22px;padding:0}
+#eyeb{right:10px;top:calc(env(safe-area-inset-top,0px) + 28px)}
+#sunb{right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);font-size:20px;padding:0}
+#tilt{left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+#dig{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);font:600 11px -apple-system,system-ui,sans-serif;letter-spacing:.14em;color:#F1EAD9a0;z-index:5;pointer-events:none;text-shadow:0 1px 3px #000a}
+#dig.on{color:#E3C79A}
+#sunp{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);background:#1A120Ae8;border-radius:16px;padding:14px 16px 12px;z-index:8;display:none}
+#sunp.show{display:block}
+#sunp label{display:flex;justify-content:space-between;font:600 11px -apple-system,system-ui,sans-serif;letter-spacing:.12em;color:#C8924A;text-transform:uppercase;margin:2px 0 4px}
+#sunp input[type=range]{width:100%;height:34px;margin:0 0 6px;accent-color:#C8924A}
+#presets{display:flex;gap:8px;margin-top:4px}#presets button{flex:1;height:36px;border:1px solid #B3A794;background:transparent;color:#F1EAD9;border-radius:18px;font:500 13px -apple-system,system-ui,sans-serif}
+#start,#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:7;text-align:center;padding:24px;background:rgba(18,12,7,.72)}
+#card{opacity:0;pointer-events:none;transition:opacity .2s}#card.show{opacity:1;pointer-events:auto}
+h1{font:300 34px -apple-system,system-ui,sans-serif;letter-spacing:.06em;margin:0}p{margin:0;max-width:310px;color:#E8DDC8}
+.cta{height:48px;min-width:150px;border:0;background:#C8924A;color:#1A120A;font:600 17px -apple-system,system-ui,sans-serif;border-radius:24px;margin-top:8px}
+#clabel{font-size:11px;font-weight:600;letter-spacing:.18em;color:#C8924A}#ctime{font-size:60px;font-weight:300;line-height:1;font-variant-numeric:tabular-nums}#cinfo{font-size:13px;color:#B3A794}
+#status{font:500 11px ui-monospace,Menlo,monospace;color:#B3A794;min-height:14px;max-width:310px}
+</style></head><body>
+<div id="view"></div><div id="build">/*BUILD*/</div>
+<div id="time">0.00</div><div id="ground"></div><div id="dig">HOLD TO DIG</div>
+<button class="btn" id="retry" aria-label="again">&#8635;</button><button class="btn" id="eyeb">EYE: AUTO</button>
+<button class="btn" id="sunb" aria-label="sun">&#9728;</button><button class="btn" id="tilt">TILT</button>
+<div id="sunp"><label><span>Sun height</span><span id="elv"></span></label><input id="el" type="range" min="4" max="80" step="1">
+<label><span>Sun from</span><span id="azv"></span></label><input id="az" type="range" min="0" max="359" step="1">
+<div id="presets"><button data-el="5">Raking</button><button data-el="18">Low</button><button data-el="40">Mid</button><button data-el="68">High</button></div>
+<div id="presets2" style="display:flex;gap:8px;margin-top:8px"><button id="cleart" style="flex:1;height:36px;border:1px solid #B3A794;background:transparent;color:#F1EAD9;border-radius:18px;font:500 13px -apple-system,system-ui,sans-serif">Clear my tracks</button></div></div>
+<div id="start"><h1>THE PIT</h1><p>Two bowls, one inside the other. Tilt the phone to steer: the whole pit tilts, like the maze. Hold a finger down to dig in and brake: snow, sand and mud grab, bare rock does not. Your tracks stay for the next try.</p><p style="font-size:12px;color:#B3A794">Grey-box feel test. Mac: arrow keys + space.</p><button class="cta" id="go">DROP IN</button><div id="status"></div></div>
+<div id="card"><div id="clabel">DOWN</div><div id="ctime"></div><div id="cinfo"></div><button class="cta" id="again">Again</button></div>
+<script>/*BUNDLE*/</script></body></html>
