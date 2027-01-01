@@ -168,6 +168,7 @@ function snowAt(dx, dz, sl, I, o) {
   const exitW = r > RL - 6 ? sstep(0.4, 0.12, Math.abs(angd(I.a, EXIT.a))) * sstep(RL - 5, RL - 2, r) : 0; if (exitW > 0) s = s * (1 - exitW) + 0.006 * exitW;
   const ice = fbm(u * 0.8 + 50, w * 0.8 - 40) > 0.38 && r > 14 && sl < 0.7 && exitW < 0.1 && I.wall <= 0.02;
   if (I.box > 0.002) { o.snow = 0; o.mat = 4; return o; } // a box: bare birch
+  if (I.chute > 0.1 && I.chute <= 0.5 && I.r < RL - 0.5) { o.snow = 0.002; o.mat = ROCK; return o; } // the couloirs' sides: bare dark rock, so the line you are in always shows (robert Jan 1)
   if (I.chute > 0.5) { if (I.cmat === 1) { o.snow = 0.016; o.mat = SNOW; } else if (I.cmat === 0) { const ic = fbm(dx * 0.9 + 7, dz * 0.9) > 0.42; o.snow = ic ? 0 : 0.008; o.mat = ic ? ICE : PACKED; } else { o.snow = 0.008; o.mat = PACKED; } return o; } // the couloirs' floors
   o.snow = ice ? 0 : s; o.mat = ice ? ICE : lane > 0.6 && s < 0.02 && s > 0.002 ? PACKED : s > 0.004 ? SNOW : ROCK;
   return o;
@@ -255,9 +256,28 @@ function makeTile(ti, tj) {
   for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) { const k = (j + M) * NM + (i + M), o = j * N1 + i;
     let sn = SNm[k]; const fill = tmp[k] - Sf[k]; let mg = MGm[k];
     if (fill > 0 && INm[k] && mg !== ICE) { sn += fill; if (fill > 0.0015) mg = PACKED; else if (mg === ROCK && sn > 0.004) mg = SNOW; }
-    out.SN[o] = sn; out.HY[o] = Math.max(Sf[k], tmp[k]) - sn; out.MG[o] = mg; out.IN[o] = INm[k]; } // HY: the surface less the snow's depth
+    let surf = Math.max(Sf[k], tmp[k]); if (INm[k]) { surf += detail(bx + (i - M) * CELL, bz + (j - M) * CELL, mg, sn, DT); if (DT.stone) { mg = ROCK; sn = Math.min(sn, 0.002); } }
+    out.SN[o] = sn; out.HY[o] = surf - sn; out.MG[o] = mg; out.IN[o] = INm[k]; } // HY: the surface less the snow's depth
   return out;
 }
+// the grain under the ball (robert Jan 1 on 0220: "it feels like riding on nothing"): added after the closing, which packs every hollow
+// under 19 cm level and so had smoothed all of it away. Only shapes that can't hold a ball: ribs and runnels down the fall line (open at
+// their lower end, so they drain), wind-carved crests on packed snow, knobs on rock, and stones poking through the snow lower than the
+// ball's radius (it rides over them with a knock). Millimetres, read by the ball and drawn by the 6 mm mesh.
+const DK = typeof process !== 'undefined' && process.env && process.env.DK ? +process.env.DK : 0.5, DT = { stone: false }, noDetail = typeof process !== "undefined" && process.env && process.env.NODETAIL;
+function detail(dx, dz, mg, sn, o) { o.stone = false; if (noDetail) return 0; const r = Math.hypot(dx, dz); if (r < CAP * 1.3) return 0; const a = Math.atan2(dx, -dz), arc = a * r;
+  let h = 0;
+  if (mg === ROCK) h += 0.004 * Math.max(0, vn(dx * 45, dz * 45)) + 0.002 * vn(dx * 110 + 5, dz * 110); // knobbly stone
+  else if (mg !== ICE) {
+    const rib = ridged(arc / 0.07 + 3, r / 0.9, 1), rib2 = ridged(arc / 0.025 + 11, r / 0.35, 1); h += ((mg === PACKED ? 0.0035 : 0.0025) * rib + 0.0012 * rib2) / 0.55; // runnels down the fall line
+    if (mg === PACKED) h += 0.003 * ridged(arc / 0.2 + 40, r / 2.2, 1) / 0.55; // wind-scoured crests, also down the fall line (crosswise ones held slow balls)
+    // stones through the snow: one chance in each 14 cm cell where the cover is thin
+    const C = 0.14, ci = Math.floor(dx / C), cj = Math.floor(dz / C);
+    if (sn < 0.03 && !(typeof process !== "undefined" && process.env && process.env.NOSTONE)) for (let bj = cj - 1; bj <= cj + 1; bj++) for (let bi = ci - 1; bi <= ci + 1; bi++) { if (hash(bi + 71, bj - 13) > 0.22 - sn * 5) continue;
+      const sx = (bi + 0.5 + 0.35 * vn(bi * 1.7, bj)) * C, sz = (bj + 0.5 + 0.35 * vn(bi, bj * 1.7 + 3)) * C, sr = 0.008 + 0.016 * hash(bi - 5, bj + 9), d = Math.hypot(dx - sx, dz - sz) / sr;
+      if (d < 1) { const sh = Math.min(0.003, sr * 0.3) * Math.sqrt(1 - d * d); if (sh > h) { h = Math.max(h, sh); o.stone = d < 0.85; } } }
+  }
+  return h * DK; }
 export function getTile(ti, tj) {
   const key = tileKey(ti, tj); let t = tiles.get(key);
   if (!t) { t = makeTile(ti, tj); tiles.set(key, t); t.use = ++useT; trimTiles(); }

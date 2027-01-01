@@ -35,7 +35,7 @@ for (let i = 0; i < 2; i++) { bview.sync(er); stage.frame(er.up); } // as the en
 const YAW = 1.5, LEAN = 0.35; // full tilt turns 1.5 rad a second; the lean that goes with a turn, as a share of the tilt
 const T = makeTracks(), run = makeRun(T), view = makeView($('view'), stage.renderer);
 let phase = 'board', expoBoard = stage.renderer.toneMappingExposure; // board | abyss | lost | pit
-let fingers = 0; const keys = {};
+let fingers = 0, abyssT = 0, atLip = Q.get('at') === 'lip'; const keys = {}; const ABYSS_CUT = 0.75;
 const onUI = (e) => e.target.closest && e.target.closest('button,input,#sunp');
 addEventListener('pointerdown', (e) => { if (!onUI(e)) fingers++; }); const up = (e) => { if (!onUI(e)) fingers = Math.max(0, fingers - 1); };
 addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -87,11 +87,12 @@ function update(dt) {
   if (phase === 'board') {
     const [tx, tz] = bot ? ebot.tilt(er.ball) : tilt.read();
     engineAdvance(er, dt, tx, tz);
-    if (er.state === 'won') { phase = 'abyss'; bview.cut.start(hole, er.ball, 3); } // the finish hole: down into the dark with the engine's abyss shot
+    if (er.state === 'won') { phase = 'abyss'; abyssT = 0; bview.cut.start(hole, er.ball, 3); } // the finish hole: down into the dark with the engine's abyss shot
     else if (er.state === 'lost') { phase = 'lost'; bview.cut.start(er.ball.hole, er.ball); } // any other hole: the engine's fall, then the board again
     eye = null;
   } else if (phase === 'abyss' || phase === 'lost') {
-    const r = bview.cut.step(dt); eye = r ? r.eye : null;
+    let r = bview.cut.step(dt); eye = r ? r.eye : null; abyssT += dt;
+    if (phase === 'abyss' && abyssT > ABYSS_CUT) r = null; // robert Jan 1: the shot let the dark take the ball before the pit picked it up; cut while it is still lit (the pit's fall starts where the shot would have left it: in the dark nothing shows the metre between)
     if (!r) { if (phase === 'lost') { boardAgain(); phase = 'board'; } else { // the shot is over: the pit takes the ball where it leaves it
       phase = 'pit'; view.enter(holeM); enterFall(run, { x: holeM.x, y: HANDOFF.y, z: holeM.z }, { x: 0, y: HANDOFF.vy, z: 0 }, er.t); } }
   } else if (phase === 'pit') {
@@ -105,6 +106,7 @@ function update(dt) {
         lean = [fx * fwd - fz * side, fz * fwd + fx * side]; }
       else { const f = view.eye.f; lean = [t[0] * -f.z + t[1] * -f.x, t[0] * f.x + t[1] * -f.z]; } } // falling: screen tilt to world, as over the maze // screen tilt to world: right = (-f.z, f.x), toward you = -f
     run.want = lean; run.dig = dig;
+    if (atLip && run.stage === 'mountain' && run.landed) { atLip = false; const [x, z] = exitPoint(0.2); run.p.x = x; run.p.z = z; run.p.y = MT.top - MT.H - 0.7; run.v.x = Math.sin(EXIT.a) * 1.2; run.v.y = 0; run.v.z = -Math.cos(EXIT.a) * 1.2; run.stage = 'sky'; run.exitOK = true; run.edgeT = run.t; run.onGround = false; } // ?at=lip: straight off the lip into the funnel (to judge the funnel alone)
     if (run.stage === 'mountain') prefetchTiles(run.p.x, run.p.z, run.v.x, run.v.z);
     const evs = advance(run, dt, each);
     if (run.stage === 'fall' || (run.stage === 'mountain' && !run.landed)) { land0 = null; rec = null; }

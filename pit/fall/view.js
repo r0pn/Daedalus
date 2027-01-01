@@ -303,7 +303,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
     if (st === 'hole') { camera.lookAt(p.x, p.y, p.z); camera.near = 0.005; camera.far = 400; camera.updateProjectionMatrix(); return; } // the eye stays at the rim and watches it go
     const inF = st === 'funnel' || st === 'out';
     if (inF && eye.fl !== run.fLandT) { eye.fl = run.fLandT; eye.land = run.fLandT; eye.head = Math.atan2(FN.x - p.x, -(FN.z - p.z)); } // landing in the funnel: facing its hole
-    if (st === 'fall' || (st === 'mountain' && !run.landed) || (st === 'sky' && run.exitOK)) { tp.set(p.x, p.y + fd, p.z); eye.pos.copy(tp);
+    if (st === 'fall' || (st === 'mountain' && !run.landed) || (st === 'sky' && run.exitOK)) { const zin = st === 'fall' ? 1 + 1.6 * (1 - sstep(0, 0.9, run.t - run.fallT)) : 1; tp.set(p.x, p.y + fd * zin, p.z); /* the fall starts as small as the board shot left the ball, and closes in */ eye.pos.copy(tp);
       camera.position.copy(eye.pos); camera.up.set(fx, 0, fz); camera.lookAt(p.x, p.y - 1, p.z); }
     else {
       // from straight down to behind the ball, over a second and a half after the landing
