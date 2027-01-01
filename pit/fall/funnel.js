@@ -20,7 +20,7 @@ export function placeFunnel() {
 placeFunnel();
 
 const C = FN.H / (1 / FN.rh - 1 / FN.R); // the coin funnel's 1/r fall, scaled so the hole is H down
-const S0 = 0.11; // and a steady 6 degrees on top, so the wide outer rings still roll
+const S0 = 0.15; // and a steady 11 degrees on top (Jan 1 Mac: at 6 the ball stopped dead on the outer wall), so the wide outer rings still roll
 // o: y (the surface), edge (past the rim or in the hole), hole, mat, snow 0, r, a, ridge (0..1 on a ridge)
 export function funnelAt(x, z, o, fine = true) {
   const dx = x - FN.x, dz = z - FN.z, r = Math.hypot(dx, dz), a = Math.atan2(dx, -dz);
@@ -31,10 +31,10 @@ export function funnelAt(x, z, o, fine = true) {
   // spiral ridges: three arms winding in, a breaking noise along each so some turns have a gap to cut through
   const ph = 3 * a + 14 * Math.log(rr), c = Math.cos(ph), env = sstep(1.2, 2.6, r) * sstep(FN.R - 0.8, FN.R - 3.0, r); // a ridge every x1.57 out, each arm ~2 turns
   const brk = sstep(0.2, 0.5, vn(Math.log(rr) * 9, Math.round(ph / (2 * Math.PI)) * 7.3 + 0.5));
-  const rh = Math.pow(Math.max(0, c), 8) * env * (1 - brk) * (0.10 + 0.012 * rr); o.ridge = rh > 0.02 ? 1 : 0; o.rh = rh;
+  const rh = Math.pow(Math.max(0, c), 8) * env * (1 - brk) * (0.07 + 0.008 * rr); // low enough to ride over with speed, high enough to steer along o.ridge = rh > 0.02 ? 1 : 0; o.rh = rh;
   y += rh;
   // rough: the wood's slow swells, and its grain where the ball can feel it
-  y += (0.025 * vn(dx * 0.9 + 3, dz * 0.9) + 0.012 * vn(dx * 3.1, dz * 3.1 - 5)) * sstep(0.8, 2.5, r);
+  y += (0.008 * vn(dx * 0.9 + 3, dz * 0.9) + 0.004 * vn(dx * 3.1, dz * 3.1 - 5)) * sstep(0.8, 2.5, r); // gentle: 25 mm swells held the ball in cups
   if (fine) y += 0.0015 * vn(dx * 40, dz * 40);
   o.y = y; o.rock = y; o.rockY = y; return o;
 }
