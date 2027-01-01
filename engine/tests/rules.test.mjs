@@ -257,6 +257,22 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(good > 40 && bad === 0, `lip slow motion on a worn board with a dented ball: ${good} slowed balls got out, ${bad} dropped`);
 }
 
+{ // the bog (mud board 23): firm ground never sinks the ball; elsewhere it goes down, and held past its tilt it climbs out first, then rolls, with no lurch
+  const k = Math.PI / 180, mk = (cover) => { const R = makeRun({ id: 'bg', name: 'bg', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [0, -40], end: [25, 45, 6.3], holes: [], walls: [], cover }); start(R); R.state = 'play'; return R; };
+  const T = (R, s, tz) => { let ev = 0; for (let i = 0; i < 240 * s; i++) { tick(R, 0, tz); ev += R.events.filter((e) => e.kind === 'lurch').length; } return ev; };
+  const F = mk({ mat: 'mud', sink: true, firm: [[-32, 32, -70, 70]] }); T(F, 0.3, 5 * k); T(F, 2.5, 0); const firmSink = F.ball.sink || 0;
+  const B = mk({ mat: 'mud', depth: 5, sink: true, deep: 0.6 }); T(B, 0.3, 5 * k); const yUp = B.ball.p.y; T(B, 2.5, 0); const down = yUp - B.ball.p.y, sunk = B.ball.sink, z0 = B.ball.p.z;
+  T(B, 1, 1.5 * k); const hd = Math.abs(B.ball.p.z - z0), held = hd < 1; let ev = T(B, 0.3, 4 * k); const early = B.ball.p.z - z0; ev += T(B, 1.2, 4 * k); const late = B.ball.p.z - z0;
+  ok(firmSink === 0 && sunk === 1 && down > 1 && held && early < 3 && late > 8 && ev === 0, `mud bog: firm ground holds the ball up (sink ${firmSink}); in the bog it goes down ${down.toFixed(1)} mm, stays put under a light tilt, takes its time to climb out (${early.toFixed(2)} mm after 0.3 s, ${late.toFixed(1)} mm after 1.5 s), no lurch`);
+  ok(checkLevel({ id: 'bg', name: 'bg', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [0, -40], end: [25, 45, 6.3], holes: [], walls: [], cover: { mat: 'sand', firm: [[0, 10, 0, 10]] } }).length > 0, 'level check: firm ground is for mud only');
+}
+{ // ruts that stay: with cover.keep the next try starts on the ground the last one left; without it, and after run.fresh, on the first pour
+  const k = Math.PI / 180, mk = (keep) => makeRun({ id: 'rk', name: 'rk', floor: 'birch', weather: 'noon', ball: { r: 5.6, mat: 'bronze' }, start: [0, -40], end: [25, 45, 6.3], holes: [], walls: [], cover: { mat: 'mud', keep } });
+  const go = (R) => { start(R); R.state = 'play'; for (let i = 0; i < 240 * 0.8; i++) tick(R, 0, 5 * k); }, at = (R) => R.board.loose.depthAt(0, -40 * ZS + 12);
+  const A = mk(true), f0 = at(A); go(A); const cut = at(A); reset(A); const kept = at(A); A.fresh = true; reset(A); const fresh = at(A);
+  const B = mk(false); go(B); reset(B); const plain = at(B);
+  ok(cut < f0 - 0.3 && Math.abs(kept - cut) < 0.05 && Math.abs(fresh - f0) < 1e-6 && Math.abs(plain - f0) < 1e-6, `ruts that stay: a rut ${(f0 - cut).toFixed(2)} mm deep is still ${(f0 - kept).toFixed(2)} mm deep on the next try; run.fresh and boards without keep start on the first pour`);
+}
 { // the lurch (run 5 Mud): a ball sunk in mud that breaks free jumps forward at least one ball when the hand holds its tilt 0.3 s; without it, far less
   const k = Math.PI / 180, go = (lurch) => { const R = makeRun({ id: 'm', name: 'm', floor: 'birch', weather: 'noon', ball: { r: 7, mat: 'bronze' }, start: [0, -40], end: [25, 45, 7.4], holes: [], walls: [], cover: { mat: 'mud', sink: { lurch } } });
     start(R); R.state = 'play'; const b = R.ball, T = (s, tz) => { for (let i = 0; i < 240 * s; i++) tick(R, 0, tz); }; T(0.3, 5 * k); T(2.5, 0); const sunk = b.sink; let deg = 0, ev = 0;
