@@ -152,6 +152,8 @@ roughnessFactor = mix(roughnessFactor, 0.22, vIce); // wind ice: glassy`)
   // ---- the funnel (funnel.js), in daylight below the lip: one polar mesh, its rings closer toward the hole; the swells and ridges are in
   // the mesh (the same formula the ball rolls on), the wood's grain and growth rings are drawn
   let fmesh = null;
+  const shaft = new THREE.Group(); { const tube = new THREE.Mesh(new THREE.CylinderGeometry(FN.rh * 1.02, FN.rh * 0.9, 4, 48, 1, true), new THREE.MeshBasicMaterial({ color: 0x0b0806, side: THREE.DoubleSide, fog: false }));
+    tube.position.y = -2; const cap = new THREE.Mesh(new THREE.CircleGeometry(FN.rh, 48), new THREE.MeshBasicMaterial({ color: 0x000000, fog: false })); cap.rotation.x = -Math.PI / 2; cap.position.y = -4; shaft.add(tube, cap); shaft.visible = false; scene.add(shaft); }
   function buildFunnel() {
     if (fmesh && fmesh.userData.at === FN.x + ',' + FN.z) return; if (fmesh) { scene.remove(fmesh); fmesh.geometry.dispose(); fmesh = null; } const NRr = 220, NS = 512, nv = (NRr + 1) * NS, RH = new Float32Array(nv), P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), o = {}, e = 0.03;
     for (let i = 0; i <= NRr; i++) { const t = i / NRr, r = FN.rh + (FN.R + 1.45 - FN.rh) * t * t;
@@ -174,13 +176,13 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
   vec2 d = vW.xz - uF; float r = length(d), a = atan(d.x, -d.y);
   // studio Jan 1: it read as sand dunes. Turned birch: the growth rings cut by the bowl's curve show as warped bands round the hole, and
   // the lathe's tool left fine concentric grooves (5 mm, faded out where a pixel covers them) that catch the sun
-  float fw = fwidth(r), wob = vn(vec2(a * 7.0, r * 1.3)) * 5.0 + vn(vW.xz * 0.9) * 2.0;
-  float band = smoothstep(0.55, 0.95, 0.5 + 0.5 * sin(r * 48.0 + wob)) * (1.0 - smoothstep(0.02, 0.06, fw));
-  float band2 = (0.5 + 0.5 * sin(r * 260.0 + wob * 1.7)) * (1.0 - smoothstep(0.004, 0.012, fw));
-  float lathe = (0.5 + 0.5 * cos(r * 1256.6)) * (1.0 - smoothstep(0.0015, 0.004, fw));
+  float fw = fwidth(r), wob = vn(vec2(a * 1.6, r * 0.25)) * 3.0 + vn(vW.xz * 0.15) * 1.5; // slow, broad wander (fine wobble drew wind ripples)
+  float band = smoothstep(0.7, 0.98, 0.5 + 0.5 * sin(r * 31.0 + wob * 2.2 + vn(vec2(a * 2.0, r * 0.35)) * 9.0)) * (0.4 + 0.6 * vn(vec2(a * 3.0, r * 0.8))) * (1.0 - smoothstep(0.02, 0.06, fw)); // growth rings: uneven spacing and strength (Mac 0215: regular stripes)
+  float band2 = (0.5 + 0.5 * sin(r * 260.0 + wob * 6.0)) * (1.0 - smoothstep(0.004, 0.012, fw));
+  float lathe = (0.5 + 0.5 * cos(r * 1256.6)) * (1.0 - smoothstep(0.0012, 0.003, fw)) * 0.6;
   float fib = vn(vec2(a * r * 160.0, r * 6.0)) * (1.0 - smoothstep(0.002, 0.006, fw));
   float knot = smoothstep(0.8, 0.95, vn(vW.xz * 0.55 + 7.0));
-  vec3 c = vec3(0.90, 0.79, 0.62) * (0.93 + 0.05 * band2 + 0.05 * lathe + 0.04 * fib) - vec3(0.17, 0.16, 0.13) * band - vec3(0.16, 0.14, 0.10) * knot;
+  vec3 c = vec3(0.90, 0.79, 0.62) * (0.93 + 0.025 * band2 * (0.3 + vn(vec2(a * 5.0, r * 2.0))) + 0.04 * lathe + 0.05 * fib) - vec3(0.10, 0.10, 0.08) * band - vec3(0.16, 0.14, 0.10) * knot;
   c = mix(c, vec3(0.62, 0.50, 0.36), smoothstep(0.02, 0.2, vRh) * 0.55); // the ridges: darker heartwood, so the spiral reads from far
   c = mix(c, vec3(0.70, 0.58, 0.42), smoothstep(1.2, 0.35, r)); // the throat darker, worn by every ball that went down
   diffuseColor.rgb = pow(c, vec3(2.2)); }`)
@@ -188,6 +190,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
 { vec2 p = vW.xz, d = p - uF; float r = length(d), fw = fwidth(r); vec2 rd = d / max(r, 1e-4);
   float gs = -sin(r * 1256.6) * 0.22 * (1.0 - smoothstep(0.0015, 0.004, fw)) - cos(r * 260.0) * 0.05 * (1.0 - smoothstep(0.004, 0.012, fw)); // the grooves' slope, across them
   vec2 gr = rd * gs; normal = normalize(normal + (viewMatrix * vec4(-gr.x, 0.0, -gr.y, 0.0)).xyz); }`); };
+    { const q = {}; funnelAt(FN.x + FN.rh * 1.05, FN.z, q, false); shaft.position.set(FN.x, q.y - 0.01, FN.z); } // the hole's throat goes on down, dark (Mac 0215: looking down the hole showed the bright sky as a white disc)
     fmesh = new THREE.Mesh(g, m); fmesh.userData.at = FN.x + ',' + FN.z; fmesh.castShadow = true; fmesh.receiveShadow = true; fmesh.frustumCulled = false; fmesh.visible = false; scene.add(fmesh);
   }
 
@@ -326,7 +329,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
     const top = MT.top + 0.05, d = Math.max(0, p.y - top);
     const inF = st === 'funnel' || st === 'hole' || st === 'out' || (st === 'sky' && run.exitOK); // through the lip: the funnel's daylight
     const drop = st === 'fall' ? -(d * (Math.exp(d / 6) - 1)) : 0; U.uDrop.value = drop;
-    if (inF) buildFunnel(); if (fmesh) fmesh.visible = inF;
+    if (inF) buildFunnel(); if (fmesh) fmesh.visible = inF; shaft.visible = inF;
     for (const lev of LEV) lev.mesh.visible = !inF && lev.ready;
     // the levels follow the ball; while falling they are made round the summit (hidden behind the ball), as fast as the frame allows
     const cx = st === 'fall' ? MT.x : p.x, cz = st === 'fall' ? MT.z : p.z;
@@ -361,7 +364,7 @@ float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 *
   function enter(hole) { HOLE = hole; trail = null; eye.land = 0; eye.pull = 0; eye.fl = -1; buildFunnel(); eye.head = headToLip(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); setLight('night'); eye.pos.set(hole.x, -0.2, hole.z); eye.f.set(0, 0, -1); }
   const headToLip = () => EXIT.a; // facing the lip when the ride starts (the walls are in the way: the slalom is yours)
   addEventListener('resize', () => { camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); camera.updateProjectionMatrix(); });
-  function warm(run) { const ex = renderer.toneMappingExposure; renderer.compile(scene, camera); renderer.toneMappingExposure = ex; }
+  function warm(run) { const ex = renderer.toneMappingExposure; buildFunnel(); const was = [fmesh.visible, gBall.visible, shaft.visible]; fmesh.visible = gBall.visible = shaft.visible = true; renderer.compile(scene, camera); [fmesh.visible, gBall.visible, shaft.visible] = was; renderer.toneMappingExposure = ex; } // the funnel's and the ghost's shaders made before they are needed (Mac 0215: a 167 ms hitch at the lip)
   const tris = () => LEV.reduce((s, l) => s + (l.mesh.visible ? (l.n - 1) * (l.n - 1) * 2 : 0), 0);
   return { setGhost, renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { trail = null; }, warm, enter, tris, levelsReady, LEV, work };
 }
