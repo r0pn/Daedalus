@@ -11,9 +11,9 @@ import { HANDOFF } from './handoff.js';
 
 import { makeRun as engineRun, start, tick as engineTick } from '@engine/rules/run.js';
 import { makeBot } from '@engine/rules/bot.js';
-import { BOARDS } from '@engine/levels/boards.js';
+import { PIT_LEVEL } from './level.js';
 // the engine's level 1 finish hole and clock, exactly as check.mjs gets them (the routes must replay there to the last digit)
-const er = engineRun(BOARDS[0], 1.6), bot = makeBot(er.board); start(er);
+const er = engineRun(PIT_LEVEL, 1.6), bot = makeBot(er.board); start(er);
 while (er.state === 'play' && er.t < 30) { const [tx, tz] = bot.tilt(er.ball); engineTick(er, tx, tz); }
 const H = er.board.holes.find((h) => h.end), HOLE = { x: H.x / 1000, z: H.z / 1000, t: er.t };
 function landed() { // the start of the fall

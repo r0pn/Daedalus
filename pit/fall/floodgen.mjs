@@ -4,7 +4,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { MT, EDGE, sampleAt } from './world.js';
-const GRAIN = 0.01, FS = +(process.env.FS || 0.048), N = Math.round(2 * EDGE / FS) + 1, BASE = MT.top - MT.H - 3;
+const GRAIN = 0.01, FS = +(process.env.FS || 0.048), N = Math.round(2 * EDGE / FS) + 1, BASE = MT.top - MT.H - 9;
 if (!isMainThread) {
   const { j0, j1 } = workerData, out = new Float32Array((j1 - j0) * N), o = {};
   for (let j = j0; j < j1; j++) for (let i = 0; i < N; i++) { sampleAt(-EDGE + i * FS, -EDGE + j * FS, 2, o); out[(j - j0) * N + i] = o.edge ? -1e9 : o.y; }

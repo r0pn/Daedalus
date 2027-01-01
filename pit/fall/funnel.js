@@ -29,7 +29,7 @@ export function funnelAt(x, z, o, fine = true) {
   let y = FN.top - C * (1 / rr - 1 / FN.R) - S0 * (FN.R - Math.min(rr, FN.R));
   y += FN.lip * sstep(FN.R - 1.6, FN.R, r) - 0.6 * sstep(FN.R + 0.3, FN.R + 1.5, r); // a rounded rim that throws you back in, then its outer fall
   // spiral ridges: three arms winding in, a breaking noise along each so some turns have a gap to cut through
-  const ph = 3 * a + 14 * Math.log(rr), c = Math.cos(ph), env = sstep(1.2, 2.6, r) * sstep(FN.R - 0.8, FN.R - 3.0, r); // a ridge every x1.57 out, each arm ~2 turns
+  const ph = 3 * a + 14 * Math.log(rr), c = Math.cos(ph), env = sstep(1.2, 2.6, r) * sstep(FN.R - 2.0, FN.R - 10.0, r); /* Jan 1: the ridges grow from nothing over the outer 10 m (the ball three times bigger landed by the rim, slow, in the crook behind a full-height ridge and rocked there for good) */ // a ridge every x1.57 out, each arm ~2 turns
   const brk = sstep(0.2, 0.5, vn(Math.log(rr) * 9, Math.round(ph / (2 * Math.PI)) * 7.3 + 0.5));
   const rh = Math.pow(Math.max(0, c), 8) * env * (1 - brk) * (0.07 + 0.008 * rr); // low enough to ride over with speed, high enough to steer along o.ridge = rh > 0.02 ? 1 : 0; o.rh = rh;
   y += rh;

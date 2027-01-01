@@ -33,7 +33,7 @@ function feel(run, x, z, o) {
   if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.012) * Math.min(1, t * 1.4); o.snow -= pk; } // packed: shallower, so faster on the next try. Not lower: with the engine's 5 degrees a groove of even 1.5 mm across the road held the ball
   return o;
 }
-const E = 0.0056;
+const E = BALL_R;
 function surface(run, x, z) {
   feel(run, x, z, g0); feel(run, x + E, z, ga); feel(run, x - E, z, gb); feel(run, x, z + E, gc); feel(run, x, z - E, gd);
   // the ground's slope across the ball's own footprint (central differences one ball radius each way): the ball is 11 mm across and does not

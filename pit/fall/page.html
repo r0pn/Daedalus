@@ -12,6 +12,8 @@ html,body{margin:0;height:100%;background:#15100c;overflow:hidden;font:500 14px/
 #tilt{left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
 #dig{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);font:600 11px -apple-system,system-ui,sans-serif;letter-spacing:.14em;color:#F1EAD9a0;z-index:5;pointer-events:none;text-shadow:0 1px 3px #000a}
 #dig.on{color:#E3C79A}
+#map{position:fixed;right:10px;top:calc(env(safe-area-inset-top,0px) + 82px);width:104px;height:104px;z-index:6;opacity:0;transition:opacity .4s;pointer-events:none}
+#lipd{position:fixed;right:10px;width:104px;text-align:center;top:calc(env(safe-area-inset-top,0px) + 190px);font:600 10px -apple-system,system-ui,sans-serif;letter-spacing:.14em;color:#FFC777;text-shadow:0 1px 3px #000a;z-index:6;opacity:0;transition:opacity .4s;pointer-events:none}
 #sunp{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);background:#1A120Ae8;border-radius:16px;padding:14px 16px 12px;z-index:8;display:none}
 #sunp.show{display:block}
 #sunp label{display:flex;justify-content:space-between;font:600 11px -apple-system,system-ui,sans-serif;letter-spacing:.12em;color:#C8924A;text-transform:uppercase;margin:2px 0 4px}
@@ -25,13 +27,13 @@ h1{font:300 34px -apple-system,system-ui,sans-serif;letter-spacing:.06em;margin:
 #status{font:500 11px ui-monospace,Menlo,monospace;color:#B3A794;min-height:14px;max-width:310px}
 </style></head><body>
 <div id="view"></div><div id="build">/*BUILD*/</div>
-<div id="time">0.00</div><div id="ground"></div><div id="dig">HOLD TO DIG</div>
+<div id="time">0.00</div><div id="ground"></div><div id="dig"></div><canvas id="map" width="208" height="208"></canvas><div id="lipd"></div>
 <button class="btn" id="retry" aria-label="again">&#8635;</button><button class="btn" id="eyeb">EYE: CLOSE</button>
 <button class="btn" id="sunb" aria-label="moon">&#9790;</button><button class="btn" id="tilt">TILT</button>
 <div id="sunp"><label><span>Moon height</span><span id="elv"></span></label><input id="el" type="range" min="4" max="80" step="1">
 <label><span>Moon from</span><span id="azv"></span></label><input id="az" type="range" min="0" max="359" step="1">
 <div id="presets"><button data-el="5">Raking</button><button data-el="15">Low</button><button data-el="28">Mid</button><button data-el="60">High</button></div>
 <div id="presets2" style="display:flex;gap:8px;margin-top:8px"><button id="cleart" style="flex:1;height:36px;border:1px solid #B3A794;background:transparent;color:#F1EAD9;border-radius:18px;font:500 13px -apple-system,system-ui,sans-serif">Clear my tracks</button></div></div>
-<div id="start"><h1>THE FALL</h1><p>Leg 1. The game's first board: roll the ball into the finish hole. It does not stop there: it falls through the dark under the board. Tilt to pick which side of the mountain you land on. Then ski the night snow down to the mountain's edge. Hold a finger down to dig in and brake. Your tracks stay for the next try.</p><p style="font-size:12px;color:#B3A794">Mac: arrow keys + space, r = again.</p><button class="cta" id="go">DROP IN</button><div id="status"></div></div>
+<div id="start"><h1>THE FALL</h1><p>Leg 1. The game's first board: roll the ball into the finish hole. It does not stop there: it falls through the dark under the board. Then ride the night mountain down to the light at its lip: tilt to lean the ball left and right, tilt away from you to go, hold a finger down to brake. The stakes mark three ways down. Your tracks stay for the next try.</p><p style="font-size:12px;color:#B3A794">Mac: arrow keys + space, r = again.</p><button class="cta" id="go">DROP IN</button><div id="status"></div></div>
 <div id="card"><div id="clabel">LEG 1 DONE</div><div id="ctime"></div><div id="cinfo"></div><p style="font-size:13px">Next: through the clouds to pit one.</p><button class="cta" id="again">Again</button></div>
 <script>/*BUNDLE*/</script></body></html>

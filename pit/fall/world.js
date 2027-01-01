@@ -7,7 +7,7 @@ import { MAT } from '@engine/core/materials.js';
 import { FILL as FILL0 } from './fill.js';
 let FILL = FILL0; // the tile workers get it by message (their bundle leaves fill.js out: it is a megabyte)
 export const setFill = (f) => { FILL = f; FQ = null; };
-export const BALL_R = 0.0056;                 // the maze's own ball (11.2 mm): the engine's level 1 ball, in metres
+export const BALL_R = 0.0168;                 // robert Jan 1: the ball three times the maze's (33.6 mm), from the birch to the funnel
 
 // The massif: R its mean radius, H the drop from summit to base, JAG how far the outline wanders. S: it is the Dec 31 peak's shape, S times.
 const S = 10;
@@ -92,6 +92,11 @@ function boxH(dx, dz) { let h = 0;
     const hx = BOX.w / 2, hz = B.up ? (BOX.floor + BOX.wall) / 2 : BOX.l / 2, e = 0.004; if (Math.abs(u) > hx + e || Math.abs(v) > hz + e) continue;
     h = Math.max(h, (B.up ? BOX.l : BOX.floor + BOX.wall) * sstep(hx + e, hx, Math.abs(u)) * sstep(hz + e, hz, Math.abs(v))); }
   return h; }
+// the hut on the upper landing (robert Jan 1: 'the upper landing is ugly, there could be a tiny wood house'): birch ply, 8 x 6 balls, a lit
+// window; the origin of every ride, seen from the whole upper mountain. Solid (its walls are in the ground's height, as the boxes are).
+export const HUT = (() => { const a = EXIT.a - 0.62, r = 1.0; return { dx: Math.sin(a) * r, dz: -Math.cos(a) * r, yaw: Math.PI - a + 0.35, w: 0.27, l: 0.2, h: 0.15 }; })();
+function hutH(dx, dz) { const x = dx - HUT.dx, z = dz - HUT.dz; if (x * x + z * z > 0.05) return 0; const c = Math.cos(HUT.yaw), s = Math.sin(HUT.yaw), u = x * c - z * s, v = x * s + z * c, e = 0.006;
+  return HUT.h * sstep(HUT.w / 2 + e, HUT.w / 2, Math.abs(u)) * sstep(HUT.l / 2 + e, HUT.l / 2, Math.abs(v)); }
 const SH = { x: 0.85 * S, z: -0.55 * S, r: 0.75 * S, h: 0.42 * S };
 
 // rock height (before snow) from the summit's own frame, with detail by level: 0 the big shapes only (far away), 1 + gullies and crags,
@@ -103,6 +108,7 @@ export function rockAt(dx, dz, L, info) {
   // concave alpine profile (robert's side sketch), the summit a near-flat cap to land on
   const rc = r - CAP, rs = 0.5 * (rc + Math.sqrt(rc * rc + 0.09)), q = Math.max(0, 1 - rs / Rp);
   let h = MT.H * Math.pow(q, 2.1);
+  { const sb = Math.max(0, r0 - 22.5); h -= 0.2 * sb * sb / (sb + 1.5); } /* robert Jan 1: 'at the base there is too much flat area, I lost a lot of time there'. Past the lip's radius the ground keeps falling a fifth, so nothing down there holds a ball: it runs off the edge */
   const sd = Math.hypot(dx - SH.x, dz - SH.z); h += SH.h * Math.exp(-((sd / SH.r) ** 2)) * sstep(2, 7, r0); // the shoulder
   const capF = sstep(CAP * 0.8, CAP * 2.5, r0); // nothing on the cap
   const exitW = sstep(0.55, 0.18, Math.abs(angd(a, EXIT.a))) * sstep(RL - 9, RL - 3, r0);
@@ -148,7 +154,7 @@ export function rockAt(dx, dz, L, info) {
       const bh = br * 0.75 * Math.sqrt(1 - d * d) * (0.85 + 0.3 * vn(dx * 9, dz * 9)); h += bh; boulder = Math.max(boulder, sstep(1, 0.8, d));
     }
   }
-  let boxY = 0; if (L >= 2) { boxY = boxH(dx, dz); h += boxY; }
+  let boxY = 0; if (L >= 2) { boxY = boxH(dx, dz) + hutH(dx, dz); h += boxY; }
   if (L >= 3) h += (0.004 * vn(dx * 11, dz * 11) + 0.002 * vn(dx * 27 + 3, dz * 27)) * capF; // grain
   if (info) { info.rid = rdF; info.exitW = exitW; info.terr = tm; info.wall = wall; info.boulder = boulder; info.r = r0; info.a = a; info.chute = ch; info.cmat = cmat; info.box = boxY; }
   return MT.top - MT.H + h;
@@ -178,10 +184,11 @@ function snowAt(dx, dz, sl, I, o) {
 let FQ = null; const noFill = typeof process !== 'undefined' && process.env && process.env.NOFILL;
 function fillQ() { if (FQ || !FILL || noFill) return FQ; const b = atob(FILL.data), u8 = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u8[i] = b.charCodeAt(i);
   const r = new Uint16Array(u8.buffer), q = new Uint16Array(FILL.n * FILL.n); let k = 0; for (let i = 0; i < r.length; i++) { if (r[i] === 0) { k += r[++i]; } else q[k++] = r[i]; } FQ = q; return FQ; }
+let FW = 1; /* how far inside a drift the last point read was (1 inside, falling to 0 across its last 48 mm): the drift's depth is eased out by it, so its edge is a ramp and not the centimetre step that drew a stepped line across the summit */
 export function fillAt(dx, dz) { const q = fillQ(); if (!q) return -1e9; const n = FILL.n, fx = (dx + EDGE) / FILL.s, fz = (dz + EDGE) / FILL.s, i = Math.floor(fx), j = Math.floor(fz);
   if (i < 0 || j < 0 || i >= n - 1 || j >= n - 1) return -1e9; const k = j * n + i, u = fx - i, v = fz - j;
   const w0 = (1 - u) * (1 - v) * (q[k] ? 1 : 0), w1 = u * (1 - v) * (q[k + 1] ? 1 : 0), w2 = (1 - u) * v * (q[k + n] ? 1 : 0), w3 = u * v * (q[k + n + 1] ? 1 : 0), W = w0 + w1 + w2 + w3;
-  if (W < 1e-6) return -1e9; return FILL.base + (w0 * q[k] + w1 * q[k + 1] + w2 * q[k + n] + w3 * q[k + n + 1]) / W / 1000; } // the level, from the nodes that have one
+  FW = W < 1 ? W * W * (3 - 2 * W) : 1; if (W < 1e-6) return -1e9; return FILL.base + (w0 * q[k] + w1 * q[k + 1] + w2 * q[k + n] + w3 * q[k + n + 1]) / W / 1000; } // the level, from the nodes that have one
 
 // one point, at any level (far field and coarse view levels; tiles do the same with their own slopes and the fill)
 const P0 = {}, PI_ = {};
@@ -191,13 +198,13 @@ export function sampleAt(dx, dz, L, o) {
   const e = L >= 2 ? 0.15 : L === 1 ? 0.4 : 1.5, Lg = Math.min(L, 1);
   const y = rockAt(dx, dz, L, PI_), gx = (rockAt(dx + e, dz, Lg) - rockAt(dx - e, dz, Lg)) / (2 * e), gz = (rockAt(dx, dz + e, Lg) - rockAt(dx, dz - e, Lg)) / (2 * e);
   snowAt(dx, dz, Math.hypot(gx, gz), PI_, o); o.rock = y - 2.5 * o.rimF * (1 - PI_.exitW); o.y = o.rock + SNK * o.snow;
-  const fl = fillAt(dx, dz) - o.y; if (fl > 0) { o.snow += fl; o.y += fl; if (fl > 0.0015 && o.mat !== ICE) o.mat = PACKED; }
+  const fl = (fillAt(dx, dz) - o.y) * FW; if (fl > 0) { o.snow += fl; o.y += fl; if (fl > 0.0015 && o.mat !== ICE) o.mat = PACKED; }
   return o;
 }
 
 // ---- tiles: rock, snow and ground per node at 6 mm, made when first needed (about 20 ms each), kept while near
 const N1 = TS + 1, M = 40, NM = TS + 1 + 2 * M;
-const tiles = new Map(); let useT = 0; const MAXT = typeof window === 'undefined' ? 1200 : 160; // (the route search rides the whole mountain)
+const tiles = new Map(); let useT = 0; const MAXT = typeof window === 'undefined' ? 1200 : 220; // (the route search rides the whole mountain)
 export const tileKey = (ti, tj) => ti * 100000 + tj;
 // one pass of a running max (or min) over 2R+1 nodes along the rows (or columns, when the two passes are chained: each pass writes its
 // output transposed) of an NM x NM grid: van Herk / Gil-Werman, three compares a node whatever R is
@@ -241,7 +248,7 @@ function makeTile(ti, tj) {
   tmp.set(SNm); blur(tmp, SNm); tmp.set(SNm); blur(tmp, SNm);
   for (let k = 0; k < NM * NM; k++) { if (MGm[k] === SNOW || MGm[k] === ROCK) MGm[k] = SNm[k] > 0.004 ? SNOW : ROCK; }
   for (let j = 0; j < NM; j++) for (let i = 0; i < NM; i++) { const k = j * NM + i; if (!INm[k]) { Sf[k] = RY[k]; continue; } // a big hollow's drift (after the snow's softening, which would eat its rim): firm wind slab
-    Sf[k] = RY[k] + SNK * SNm[k]; const fl = fillAt(bx + (i - M) * CELL, bz + (j - M) * CELL) - Sf[k]; if (fl > 0) { SNm[k] += fl; Sf[k] += fl; if (fl > 0.0015 && MGm[k] !== ICE) MGm[k] = PACKED; } }
+    Sf[k] = RY[k] + SNK * SNm[k]; const fl = (fillAt(bx + (i - M) * CELL, bz + (j - M) * CELL) - Sf[k]) * FW; if (fl > 0) { SNm[k] += fl; Sf[k] += fl; if (fl > 0.0015 && MGm[k] !== ICE) MGm[k] = PACKED; } }
   // every hollow narrower than ~19 cm packed with snow to its lips: a closing (the surface's highs spread 96 mm, then its lows spread back),
   // softened once. It only reads 2 x 96 mm around each node, so two tiles always agree at a seam (a per-tile Priority-Flood could not: it
   // saw different spill points from each side, and left 25 mm steps). Bigger hollows are the 96 mm flood's (fill.js).
@@ -302,7 +309,7 @@ export const tileQueue = () => twq.size;
 export function prefetchTiles(x, z, vx = 0, vz = 0, rad = 1.2) {
   if (!TW) return; const pts = [[x, z], [x + vx * 1.2, z + vz * 1.2]], seen = new Set(), list = [], n = Math.ceil(rad / (TS * CELL));
   for (const [px, pz] of pts) { const [c0, c1] = tileOf(px, pz); for (let dj = -n; dj <= n; dj++) for (let di = -n; di <= n; di++) { const k = tileKey(c0 + di, c1 + dj); if (seen.has(k)) continue; seen.add(k); list.push([di * di + dj * dj, c0 + di, c1 + dj]); } }
-  list.sort((p, q) => p[0] - q[0]); for (const [, ti, tj] of list) { if (twq.size > 24) break; requestTile(ti, tj); } }
+  list.sort((p, q) => p[0] - q[0]); for (const [, ti, tj] of list) { if (twq.size > 40) break; requestTile(ti, tj); } }
 export const tileOf = (x, z) => [Math.floor((x - X0) / (TS * CELL)), Math.floor((z - Z0) / (TS * CELL))];
 export const tileOrigin = (ti, tj) => [X0 + ti * TS * CELL, Z0 + tj * TS * CELL];
 // make the tiles round a point, for up to ms milliseconds (the fall does this while the ball hides the mountain); true when all are made
