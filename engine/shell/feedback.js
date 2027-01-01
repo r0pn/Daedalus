@@ -4,7 +4,7 @@
 // try was a fall, and one 'rating' row (1-5 and an optional note). Each row carries a random player code, the build and the
 // device kind. No name, account or location. Rows that could not be sent wait on the phone and go on the next launch.
 // FORM is empty until robert's form exists: then nothing is sent and the rating card stays hidden.
-export const FORM = { url: '', level: '', rating: '', result: '', note: '' }; /* filled from his pre-filled link */
+export const FORM = { url: '', level: '', rating: '', result: '', note: '', max: 10 }; /* robert's form: run and level, rating out of 10, best time, recommendation */ /* filled from his pre-filled link */
 const KEY = 'daedalus-fb-1';
 
 export function makeFeedback(build, off = false, store = globalThis.localStorage) {
@@ -20,7 +20,7 @@ export function makeFeedback(build, off = false, store = globalThis.localStorage
   const rec = (id) => d.lv[id] || (d.lv[id] = { n: 0 });
   flush(); write();
   return {
-    on,
+    on, max: FORM.max || 5,
     // every try that ends (finish or fall); only the first try and the first finish are sent
     ended(id, name, won, t) { if (!on) return; const r = rec(id); r.n++; const L = `${id} · ${name}`, s = `${t.toFixed(2)} s`;
       if (r.n === 1) send([L, '', `first try · ${won ? 'finished' : 'fell'} · ${s} · ${tag()}`, '']);

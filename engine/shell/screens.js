@@ -7,12 +7,12 @@ const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const btn = (cls, text, on) => { const b = h('button', cls, text); b.addEventListener('click', (e) => { e.stopPropagation(); on(); }); return b; };
 const t2 = (t) => t ? t.toFixed(2) : '–';
-// 'Rate this level' 1 to 5, then an optional note and Send. Returns the function that sends a picked rating not yet sent.
+// 'Rate this level' 1 to R.max (5 per row), then an optional note and Send. Returns the function that sends a picked rating not yet sent.
 const rateRow = (c, R) => { if (!R) return () => {}; let n = 0, sent = false; const w = h('div', 'rate'); w.appendChild(h('small', '', 'Rate this level')); const g = h('div', 'seg'); w.appendChild(g);
-  const nt = h('input', 'rnote'); nt.type = 'text'; nt.maxLength = 300; nt.placeholder = 'A word on it (optional)'; nt.addEventListener('click', (e) => e.stopPropagation()); nt.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') commit(); });
+  const nt = h('input', 'rnote'); nt.type = 'text'; nt.maxLength = 300; nt.placeholder = 'Your recommendation (optional)'; nt.addEventListener('click', (e) => e.stopPropagation()); nt.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') commit(); });
   const sb = btn('mid', 'Send', () => commit()); const f = h('div', 'rform'); f.appendChild(nt); f.appendChild(sb); f.style.display = 'none'; w.appendChild(f);
-  const commit = () => { if (!n || sent) return; sent = true; R.send(n, nt.value.trim()); w.innerHTML = ''; w.appendChild(h('p', 'sub', `Thanks · ${n} of 5`)); };
-  for (let k = 1; k <= 5; k++) g.appendChild(btn('', String(k), () => { n = k; [...g.children].forEach((b, j) => b.classList.toggle('on', j < k)); f.style.display = ''; }));
+  const commit = () => { if (!n || sent) return; sent = true; R.send(n, nt.value.trim()); w.innerHTML = ''; w.appendChild(h('p', 'sub', `Thanks · ${n} of ${R.max || 5}`)); };
+  for (let k = 1; k <= (R.max || 5); k++) g.appendChild(btn('', String(k), () => { n = k; [...g.children].forEach((b, j) => b.classList.toggle('on', j < k)); f.style.display = ''; }));
   c.appendChild(w); return commit; };
 export const medalDot = (m) => { const d = h('i', 'md m' + (m || 0)); d.title = MEDALS[m || 0]; return d; };
 
