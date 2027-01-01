@@ -31,8 +31,9 @@ export function makeRayLight(renderer) {
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
   const sunFs = head + `void main() { vec2 p = P(); vec2 a = uS.xz / max(uS.y, .05); float vis = 1.;
     for (int i = 0; i < 48; i++) { if (i >= uBN) break; float h = uBH[i] - uY0; if (h <= .2) continue; /* uY0: the height the light is asked for (0 = the floor; half a wall up = the picture the wall faces read) */ if (sdB(p + a * (h * .5), i) > length(a) * h * .5 + 2.) continue;
-      for (int k = 0; k < 40; k++) { float y = float(k) / 39. * h; float t = y / max(uS.y, .05); float w = max(t * uTan, .06);
-        float d = sdB(p + a * y, i); vis = min(vis, clamp(.5 + .5 * d / w, 0., 1.)); } }
+      float yb = 0., db = 1e3; for (int k = 0; k < 40; k++) { float y = float(k) / 39. * h; float t = y / max(uS.y, .05); float w = max(t * uTan, .06);
+        float d = sdB(p + a * y, i); if (d < db) { db = d; yb = y; } vis = min(vis, clamp(.5 + .5 * d / w, 0., 1.)); }
+      if (db < 1.) { float st = h / 39.; for (int r = 0; r < 3; r++) { st *= .5; for (int q = 0; q < 2; q++) { float y = clamp(yb + (q == 0 ? -st : st), 0., h), d = sdB(p + a * y, i); if (d < db) { db = d; yb = y; } } } float w = max(yb / max(uS.y, .05) * uTan, .06); vis = min(vis, clamp(.5 + .5 * db / w, 0., 1.)); } /* robert Dec 31, run 2 board 19: 'horizontal stripes in the shadows of the lower wall'. Under a low sun the 40 steps up a tall wall land half a millimetre apart on the floor, and a wall one millimetre thin was caught now in its middle, now near its edge: bands in its shadow. The closest step is now refined three times (to a sixteenth of a millimetre) */ }
     vis = vis * vis * (3. - 2. * vis); gl_FragColor = vec4(vis, vis, vis, 1.); }`;
   const skyFs = head + `uniform vec3 uSB; void main() { vec2 p = P(); float occ = 0., bn = 0.; float j = fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453);
     for (int k = 0; k < 64; k++) { float ph = (float(k) + j) / 64. * 6.2832; vec2 d = vec2(cos(ph), sin(ph)), inv = 1. / (d + vec2(1e-6)); float best = 0., lit = 0.;

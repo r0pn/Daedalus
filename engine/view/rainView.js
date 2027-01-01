@@ -3,7 +3,7 @@
 // standing water a ripple, through onLand); a drop over a hole falls into it. It starts as a few slow drops about 3 s into the run
 // and grows heavier over about 40 s (rules/run.js sets the same pace for the water it brings). Picture only: no rule reads it.
 import * as THREE from 'three';
-const RAIN = { N: 140, NR: 128, top: 105, v: 950, len: 11, rate: 400, wd: 0.1 };
+const RAIN = { N: 140, NR: 128, top: 105, v: 950, len: 13, rate: 400, wd: 0.21 }; /* Mac on the live rain run, Dec 31: 'no falling rain streaks in stills, even in a storm'. A streak was a tenth of a millimetre wide, about half a pixel on the phone, at a third strength: twice as wide and half again as strong now, and the streaks thicken three times sooner than the wet they bring */
 
 export function makeRainView(group, board, onLand) {
   const { W, H } = board, N = RAIN.N, NR = RAIN.NR, g = new THREE.Group(), drops = []; g.name = 'rain';
@@ -25,7 +25,7 @@ export function makeRainView(group, board, onLand) {
   let acc = 0, ring = 0, last = performance.now();
   return {
     sync(rk, eye) { /* rk = how hard it rains now, 0 to 1 */ const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now; const vR = RAIN.v * (0.45 + 0.4 * rk), lay = board.loose ? 2.2 : 0.35;
-      acc += dt * RAIN.rate * rk * Math.sqrt(rk); while (acc >= 1 && drops.length < N) { acc--; const d = { x: (Math.random() - 0.5) * (W - 2), z: (Math.random() - 0.5) * (H - 2), y: RAIN.top * (0.75 + 0.25 * Math.random()), a: 0.3 + 0.25 * Math.random(), fl: 0.3, hole: false }; drops.push(d);
+      { const rs = Math.min(1, rk * 3); acc += dt * RAIN.rate * rs * Math.sqrt(rs); } while (acc >= 1 && drops.length < N) { acc--; const d = { x: (Math.random() - 0.5) * (W - 2), z: (Math.random() - 0.5) * (H - 2), y: RAIN.top * (0.75 + 0.25 * Math.random()), a: 0.45 + 0.3 * Math.random(), fl: 0.3, hole: false }; drops.push(d);
         for (const h of board.holes) if (Math.hypot(d.x - h.x, d.z - h.z) < h.r - 0.1) { d.fl = bottom; d.hole = true; break; } } /* a drop over a hole falls into it */ acc = Math.min(acc, 2);
       for (let k = 0; k < NR; k++) if (RA.array[k] >= 0) { RA.array[k] += dt / 0.32; if (RA.array[k] >= 1) RA.array[k] = -1; }
       let n = 0;

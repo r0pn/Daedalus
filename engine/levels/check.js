@@ -9,6 +9,9 @@
 //   damage   optional 'none' | 'light' | 'full' (default full): what the board does to the ball. light = fine scratches only, never a dent
 //   bags     optional [[x0, x1, z0, z1]] impact bags: leather padding, 4 to 9 mm thick and 10 to 40 mm long, one long side flush
 //            against a wall or the box side. The ball sinks in, is handed back gently and takes no mark from it
+//   portals  optional [{ in: [x, z, r], out: [x, z, r], dir, lean, kick }] Backrooms: the ball falls in one hole and is thrown out of the other,
+//            drilled at lean degrees (20 to 80) above the floor and pointing dir degrees (0 = right, 90 = down the screen); kick 0 to 4 (rules/portal.js)
+//   fall     optional 'abyss': a fall down a hole follows the ball into the dark (Backrooms) instead of the box's own scenes
 //   medals   optional { gold, silver, bronze, author } seconds; author = the bot run that touches nothing
 // Written by the level generator, never typed by hand (all optional):
 //   seed     integer the board was generated from, so it can be rebuilt
@@ -21,7 +24,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -36,9 +39,9 @@ export function checkLevel(L) {
   if (!num(L.end, 3)) bad.push('end must be [x, z, r]');
   for (const w of L.walls || []) if (!num(w, 4) || w[0] >= w[1] || w[2] >= w[3]) bad.push('wall must be [x0, x1, z0, z1] with x0 < x1, z0 < z1');
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
-  for (const g of L.puddles || []) if (!num(g, 3) || !(g[2] >= 2 && g[2] <= 30)) bad.push('puddle must be [x, z, r]: r 2 to 30 mm');
+  for (const g of L.puddles || []) if (!(num(g, 3) || num(g, 4) || num(g, 5) || num(g, 6)) || !(g[2] >= 2 && g[2] <= 30)) bad.push('puddle must be [x, z, r] or [x, z, r, shape, turn, mirrored]: r 2 to 30 mm');
   { // holes never touch a wall or each other (robert Dec 30: 'holes never ever intersect with walls'). Measured on the board as it is played (the one 1.6 shape), with a margin that shrinks with the ball.
-    const zs = 1.6 * 65 / 141.3, m = Math.max(0.4, ((L.ball && L.ball.r) || 5.6) / 11.2), hs = [...(L.holes || []), ...(L.end ? [L.end] : [])].filter((h) => Array.isArray(h) && h.length >= 3); const gw = Math.max(1.5, 0.3 * ((L.ball && L.ball.r) || 5.6)); /* the number agreed with the level generator and the release gate */ /* robert Dec 30: 'the holes needs always to be a bit away from walls': wood you can see between a hole's edge and any wall, dowel or the box side, at least 1 mm and a quarter of the ball's radius */
+    const zs = 1.6 * 65 / 141.3, m = Math.max(0.4, ((L.ball && L.ball.r) || 5.6) / 11.2), hs = [...(L.holes || []), ...(Array.isArray(L.portals) ? L.portals.flatMap((P) => [P && P.in, P && P.out]) : []), ...(L.end ? [L.end] : [])].filter((h) => Array.isArray(h) && h.length >= 3); const gw = Math.max(1.5, 0.3 * ((L.ball && L.ball.r) || 5.6)); /* the number agreed with the level generator and the release gate */ /* robert Dec 30: 'the holes needs always to be a bit away from walls': wood you can see between a hole's edge and any wall, dowel or the box side, at least 1 mm and a quarter of the ball's radius */
     hs.forEach(([x, z, r], i) => { const Z = z * zs, tag = i === hs.length - 1 && L.end ? 'the finish hole' : 'hole ' + (i + 1);
       if (Math.abs(x) + r + gw > 32.5 || Math.abs(Z) + r + gw > 52) bad.push(tag + ' is too near the box side');
       for (const w of L.walls || []) if (Array.isArray(w) && Math.hypot(Math.max(w[0] - x, x - w[1], 0), Math.max(w[2] * zs - Z, Z - w[3] * zs, 0)) < r + gw) { bad.push(tag + ' is too near a wall'); break; }
@@ -60,6 +63,9 @@ export function checkLevel(L) {
     if (!flush) bad.push('bag must lie with one long side flush against a wall or the box side: ' + b);
     for (const h of [...(L.holes || []), L.end]) if (num(h, 3) && Math.hypot(h[0] - Math.max(b[0], Math.min(b[1], h[0])), h[1] - Math.max(b[2], Math.min(b[3], h[1]))) < h[2]) bad.push('bag over a hole: ' + b);
     if (num(L.start, 2) && Math.hypot(L.start[0] - Math.max(b[0], Math.min(b[1], L.start[0])), L.start[1] - Math.max(b[2], Math.min(b[3], L.start[1]))) < ((L.ball && L.ball.r) || 5.6) + 1) bad.push('bag on the start: ' + b); } }
+  if (L.portals !== undefined) { if (!Array.isArray(L.portals)) bad.push('portals must be a list'); else for (const P of L.portals) { if (!P || !num(P.in, 3) || !num(P.out, 3)) { bad.push('portal must be { in: [x, z, r], out: [x, z, r], dir, lean, kick }'); continue; }
+    if (Object.keys(P).some((k) => !['in', 'out', 'dir', 'lean', 'kick'].includes(k))) bad.push('portal has unknown fields'); if (P.lean !== undefined && !(P.lean >= 20 && P.lean <= 80)) bad.push('portal lean must be 20 to 80 degrees'); if (P.kick !== undefined && !(P.kick >= 0 && P.kick <= 4)) bad.push('portal kick must be 0 to 4'); if (P.dir !== undefined && !Number.isFinite(P.dir)) bad.push('portal dir must be degrees'); } }
+  if (L.fall !== undefined && L.fall !== 'abyss' && L.fall !== 'box') bad.push("fall must be 'abyss' (the default) or 'box' (the shallow box and its tray scenes)");
   if (L.seed !== undefined && !Number.isInteger(L.seed)) bad.push('seed must be an integer');
   if (L.rim !== undefined && !(L.rim >= 6 && L.rim <= 40)) bad.push('rim must be a height from 6 to 40 mm');
   if (L.acts !== undefined && !(Array.isArray(L.acts) && L.acts.every((a) => a && typeof a === 'object' && typeof a.kind === 'string'))) bad.push('acts must be a list of { kind, ... } (each act is checked by engine/act)');

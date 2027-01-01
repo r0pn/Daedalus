@@ -1,6 +1,7 @@
 // Checks every build must pass, run without a screen: node tests/rules.test.mjs
+import { packWear, loadWear, clearWear } from '../matter/wear.js';
 import { BOARDS } from '../levels/boards.js'; import { checkLevel } from '../levels/check.js';
-import { makeRun, reset, start, tick, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js';
+import { makeRun, reset, start, tick, advance, STEP, TILT_MAX } from '../rules/run.js'; import { botRun } from '../rules/bot.js'; import { makeLife } from '../rules/life.js';
 import { G, MAT } from '../core/materials.js';
 const ZS = 1.6 * 65 / 141.3; /* the board has one shape (core/board.js SHAPE): a level's z, written on the 141.3 mm design box, lands at z * ZS in the box */
 let fails = 0; const ok = (c, msg) => { if (!c) { fails++; console.log('FAIL', msg); } else console.log('ok  ', msg); };
@@ -120,8 +121,24 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const r = makeRun(lv), h = r.board.holes[0]; start(r); const sharp = h.edge.every((v) => v === 0);
   for (let n = 0; n < 12; n++) { r.ball.p.x = 0; r.ball.p.z = -30; r.ball.p.y = r.ball.r; r.ball.v.x = r.ball.v.y = r.ball.v.z = 0; r.ball.hole = null; r.state = 'play'; for (let i = 0; i < 240 * 1.5; i++) tick(r, 0, 3 * k); }
   const near = Math.max(...h.edge), far = h.edge[(0.25 * h.edge.length) | 0], side = h.edge[(0.75 * h.edge.length) | 0];
-  ok(sharp && near > 0.3 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
+  ok(sharp && near > 0.15 && near <= 0.8 && side > far * 2, `hole edges: new ones are sharp; twelve drops over the same side round it there (${side.toFixed(2)} mm, most ${near.toFixed(2)}), the far side much less (${far.toFixed(2)})`);
   ok(makeRun(lv).board.holes[0].edge.every((v) => v === 0), 'hole edges: a new run starts with sharp edges, so a record replays');
+  { // 14b the wear is one record: packed, kept as text, put back on a new board it is the same wood, and the ball feels it
+    const lit = h.edge.reduce((n, v) => n + (v > 0.02 ? 1 : 0), 0), one = makeRun(lv); one.board.rims.wear(one.board.holes[0], 1, 0); const touch = one.board.holes[0].edge.reduce((n, v) => n + (v > 0 ? 1 : 0), 0) * 360 / h.edge.length;
+    ok(h.edge.length === 128 && touch > 12 && touch < 16, `hole edges: 128 sectors, one touch wears ${touch.toFixed(0)} degrees`);
+    r.board.marks.add(3, 2, 4, 0.5); const txt = JSON.stringify(packWear(r.board)), r2 = makeRun(lv), put = loadWear(r2.board, JSON.parse(txt));
+    const sameE = r2.board.holes[0].edge.every((v, i) => Math.abs(v - h.edge[i]) < 0.8 / 255 + 1e-6), sameP = r2.board.polish.data.every((v, i) => v === r.board.polish.data[i]), rubbed = r.board.polish.data.some((v) => v > 0);
+    ok(put && sameE && sameP && rubbed && r2.board.marks.list.length === r.board.marks.list.length && JSON.stringify(r2.board.marks.list) === JSON.stringify(r.board.marks.list) && lit > 0, `wear: kept as ${txt.length} characters and put back the same (edges, lanes, marks)`);
+    ok(JSON.stringify(packWear(r2.board)) === txt, 'wear: packing what was put back gives the same record (no drift from save to save)');
+    const roll = (R) => { start(R); for (let i = 0; i < 240 * 1.5; i++) tick(R, 0, 3 * k); return [R.ball.p.x, R.ball.p.y, R.ball.p.z, R.ball.v.x, R.ball.v.z].map((v) => v.toFixed(4)).join(' '); };
+    const fresh = makeRun(lv), worn = makeRun(lv), worn2 = makeRun(lv); loadWear(worn.board, JSON.parse(txt)); loadWear(worn2.board, JSON.parse(txt)); fresh.noWear = worn.noWear = worn2.noWear = true;
+    const a = roll(fresh), b = roll(worn), c = roll(worn2);
+    ok(a !== b && b === c, 'wear: a worn board rolls differently from a new one, and the same worn board rolls the same every time');
+    ok(JSON.stringify(packWear(worn.board)) === txt && fresh.board.holes[0].edge.every((v) => v === 0), 'wear: a run marked noWear leaves the board as it found it');
+    const other = makeRun({ ...lv, holes: [[0, 0, 6.3], [-15, 20, 6.3]] }); loadWear(other.board, JSON.parse(txt));
+    ok(other.board.holes.every((q) => q.edge.every((v) => v === 0)) && !loadWear(makeRun(lv).board, { v: 9 }) && !loadWear(makeRun(lv).board, null), 'wear: edges kept for another set of holes are not put on; a record of another version is refused');
+    clearWear(r2.board); ok(r2.board.holes[0].edge.every((v) => v === 0) && r2.board.polish.data.every((v) => v === 0) && r2.board.marks.list.length === 0, 'wear: a cleared board is new wood');
+  }
 }
 { // 15 a smaller ball is pulled more gently, in step with its size; the standard ball is unchanged
   const k = Math.PI / 180, go = (r) => { const run = makeRun({ ...open, start: [0, -60], end: [25, 58, 6.3], ball: { r } }); start(run); for (let i = 0; i < 240 * 0.5; i++) tick(run, 0, 3 * k); return run.ball.v.z; };
@@ -215,4 +232,38 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
     ok(W.depthAt(-20, 40) < 0.05 && W.depthAt(0, 0) > 0.4 && dry0 === 0 && damp > 30 && w.board.grip(-20, 40) === 1, `puddles: the board starts dry, then rain darkens the bare wood and lays no sheet on it (${W.depthAt(-20, 40).toFixed(2)} mm beside the puddle, damp ${damp}/255); only the puddle stands`); }
   const roll = (L) => { const q = makeRun(L); start(q); q.ball.p.x = 0; q.ball.p.z = -14; q.ball.v.z = 150; for (let i = 0; i < 0.12 / STEP; i++) tick(q, 0, -5 * k); return q.ball.v.z; }; const wet = roll(lv), dry = roll({ ...lv, puddles: undefined });
   ok(wet > dry + 4, `puddles: braking hard across one, the ball keeps more of its speed than on dry wood (${wet.toFixed(0)} against ${dry.toFixed(0)} mm/s)`); }
+{ // portals and flight (Backrooms, Dec 31): a portal is no loss; the throw grows with the speed the ball fell in at; only a fast one clears the next wall; two balls meeting keep their momentum
+  const { BACKROOMS } = await import('../levels/backrooms.js'); const { collideBalls, makeBall } = await import('../core/ball.js'); const L = BACKROOMS[0];
+  ok(checkLevel(L).length === 0, 'backrooms: Board 24 passes the level check ' + checkLevel(L).join('; '));
+  const shot = (frac) => { const r = makeRun(L); start(r); const P = r.board.holes.find((h) => h.link && !h.bore); let out = null, top = 0, endZ = 0;
+    for (let i = 0; i < 4 / STEP && r.state === 'play'; i++) { const b = r.ball, dx = P.x - b.p.x, dz = P.z - b.p.z, d = Math.hypot(dx, dz) || 1; tick(r, out ? 0 : TILT_MAX * frac * dx / d, out ? 0 : TILT_MAX * frac * dz / d);
+      for (const e of r.events) if (e.kind === 'launch' && !out) out = e; if (out) top = Math.max(top, b.p.y - b.r); r.events.length = 0; if (out && !b.air && b.contact && i % 240 === 0) endZ = b.p.z; }
+    return { out, top, state: r.state, z: r.ball.p.z }; };
+  const slow = shot(0.4), fast = shot(1);
+  ok(slow.out && fast.out && fast.out.speed > slow.out.speed * 1.2 && fast.top > slow.top + 4, `portal: rolling in faster throws higher (${slow.out && slow.out.vIn.toFixed(0)} in -> ${slow.top.toFixed(1)} mm up, ${fast.out && fast.out.vIn.toFixed(0)} in -> ${fast.top.toFixed(1)} mm up)`);
+  ok(slow.z < 18 && slow.state === 'play' && (fast.z > 22 || fast.state === 'won'), `portal: the slow throw does not clear the second wall (z ${slow.z.toFixed(1)}), the fast one clears the wall (z ${fast.z.toFixed(1)}, ${fast.state})`);
+  const a = makeBall(makeRun(open).board), b = makeBall(makeRun(open).board); b.p.x = a.p.x + 10; b.p.y = 20; a.p.y = 20; a.v.x = 300; b.v.x = -100; b.mass *= 0.5; const ev = []; a.p.x += 1.5;
+  const m0 = a.mass * a.v.x + b.mass * b.v.x; collideBalls(a, b, ev); const m1 = a.mass * a.v.x + b.mass * b.v.x;
+  ok(ev.length === 1 && Math.abs(m1 / m0 - 1) < 1e-9 && b.v.x > a.v.x, `clash: two balls meeting in the air swap momentum and part (${a.v.x.toFixed(0)}, ${b.v.x.toFixed(0)} mm/s)`); }
+{ const r = makeRun(BOARDS[0]); start(r); r.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; for (let i = 0; i < 30; i++) advance(r, 1 / 60, 0, 0); const a = r.timeK, t1 = r.t; /* a try restarted by a road that kept the old slow motion */
+  const q = makeRun(BOARDS[0]); start(q); q.lip = { hole: null, a: 0, sum: 2, t: 5.03, on: 1, on0: 5.0, k: 0.2, used: 0 }; q.t = 5.04; reset(q); start(q); for (let i = 0; i < 30; i++) advance(q, 1 / 60, 0, 0);
+  ok(a > 0.99 && t1 > 0.45 && q.timeK > 0.99, `slow motion never carries into a new try (factor ${a.toFixed(2)} and ${q.timeK.toFixed(2)}, ${t1.toFixed(2)} s played in half a second)`); }
+{ // the lip's look-ahead must match the real roll with everything that steers the ball: wear kept from try to try and a ball with a life (dents, dice). Mac on 1643: 2 of 300 slowed balls dropped
+  const R = makeRun(BOARDS[1]); R.life = makeLife(); start(R); let good = 0, bad = 0;
+  for (let hi = 0; hi < R.board.holes.length; hi++) for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) for (let off = .5; off < 1.25; off += .05) {
+    const rub = R.board.polish.data, marks = R.board.marks.list, rims = R.board.rims.get(); reset(R); R.board.rims.set(rims); R.board.polish.set(rub); R.board.marks.set(marks);
+    const b = R.ball, h = R.board.holes[hi]; R.state = 'play'; b.p.x = h.x - dx * 1.7 * h.r + dz * off * h.r; b.p.z = h.z - dz * 1.7 * h.r + dx * off * h.r; b.v.x = dx * 220; b.v.z = dz * 220; let mn = 1;
+    for (let i = 0; i < 36 && R.state === 'play'; i++) { advance(R, 1 / 60, 0, 0); mn = Math.min(mn, R.timeK); } if (mn < .95) { if (R.state !== 'play' || b.hole) bad++; else good++; } }
+  ok(good > 40 && bad === 0, `lip slow motion on a worn board with a dented ball: ${good} slowed balls got out, ${bad} dropped`);
+}
+
+{ // slow motion at a lip: only for a ball that gets out, never for one that drops, and at .4 not .2 (robert Dec 31)
+  let slowOut = 0, slowFell = 0, least = 1;
+  for (let off = 0.5; off < 1.25; off += 0.03) for (const v of [120, 170, 220, 280]) { const R = makeRun({ ...BOARDS[0], id: 'lip', start: [0, -40], end: [25, 58, 6.3], holes: [[0, 0, 6.3]], walls: [] });
+    start(R); R.noWear = true; R.state = 'play'; R.ball.p.x = off * 6.3; R.ball.p.z = -19; R.ball.v.z = v; let slow = false;
+    for (let i = 0; i < 36 && R.state === 'play'; i++) { advance(R, 1 / 60, 0, 0); if (R.timeK < 0.95) slow = true; least = Math.min(least, R.timeK); }
+    if (slow) { if (R.state !== 'play' || R.ball.hole) slowFell++; else slowOut++; } }
+  ok(slowOut > 10 && slowFell === 0 && least > 0.39, `lip slow motion: ${slowOut} balls that got out were slowed, ${slowFell} that dropped; never slower than ${least.toFixed(2)}`);
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

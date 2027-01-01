@@ -10,7 +10,10 @@ export const SHAPE = 1.6; /* the board's one shape, long side over short (robert
 export function makeBoard(level) {
   const W = BOX.w, H = W * SHAPE, zs = H / BOX.h;
   const hole = ([x, z, r], end) => ({ x, z: z * zs, r, end });
-  const holes = (level.holes || []).map((h) => hole(h, false)); holes.push(hole(level.end, true));
+  const holes = (level.holes || []).map((h) => hole(h, false));
+  (level.portals || []).forEach((P, i) => { const a = hole(P.in, false), b = hole(P.out, false), d = (P.dir || 0) * Math.PI / 180, lean = Math.max(20, Math.min(80, P.lean || 55)) * Math.PI / 180;
+    b.bore = { ux: Math.cos(d), uz: Math.sin(d), lean }; a.link = b; a.portal = b.portal = i; a.kick = P.kick === undefined ? 2.6 : P.kick; holes.push(a, b); }); /* portals (Backrooms): a hole that takes the ball and a hole drilled at an angle (dir: the way it points across the board, degrees, 0 = right, 90 = toward the bottom; lean: degrees above the floor) that throws it back out. The throwing hole only throws: a ball that drops into it is lost like in any hole (Mac on 1943: re-throwing from it looped for ever when the tilt led back into it) */
+  holes.push(hole(level.end, true));
   const T = BOX.wallT, wallMat = level.wall || 'birchWall';
   const br = level.ball && level.ball.r || 5.6, innerH = level.tall ? BOX.wallH : Math.max(2.5, (BOX.wallH - 1.5) * Math.min(1, br / 5.6)) + 1.5; /* level field tall: inner walls keep the full 12 mm whatever the ball (robert Dec 30) */ /* inner walls stand as high as suits the ball: a small ball in full-height walls rolls at the bottom of trenches */
   const rimH = level.rim || BOX.wallH; /* the box rim's height: a level may ask for a taller rim (its shadow then covers the whole ball, not just its foot) */
@@ -23,7 +26,7 @@ export function makeBoard(level) {
     rect(-W / 2, W / 2, -H / 2 - T, -H / 2, true), rect(-W / 2, W / 2, H / 2, H / 2 + T, true));
   const floor = mat(level.floor), wetFloor = { ...floor, ...mat('water') }; const worn = { ...floor }, wornOf = (F, p) => { Object.assign(worn, F); worn.roll = F.roll * (1 - 0.6 * p); worn.drag = F.drag * (1 - 0.5 * p); return worn; }; /* a polished lane: the same wood, easier to roll on */
   return {
-    level, W, H, zs, holes, walls, floorName: level.floor, glide: floor.glide || 0, floorT: BOX.floorT, depth: BOX.depth, wallH: BOX.wallH, rimH,
+    level, W, H, zs, holes, walls, floorName: level.floor, glide: floor.glide || 0, floorT: BOX.floorT, abyss: level.fall !== 'box', depth: level.fall !== 'box' ? 1400 : BOX.depth, /* Dec 30 late, robert: 'the ball could take more time to disappear in the hole, to give the feeling the hole is deeper' and 'the ball doesn't fall into the abyss as asked ... it should work for cut scene and usual game view': every hole is an abyss now (it began as a Backrooms field); level field fall: 'box' brings the shallow box and its tray scenes back */ wallH: BOX.wallH, rimH,
     start: { x: level.start[0], z: level.start[1] * zs },
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     // the two questions every system asks the board

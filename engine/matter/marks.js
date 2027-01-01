@@ -10,7 +10,8 @@ export function makeMarks() {
       for (const m of L) if (Math.hypot(m[0] - x, m[1] - y, m[2] - z) < 1.8) { m[3] = Math.min(1, m[3] + 0.5 * k); return; }
       if (L.length >= NMK) { let bi = 0, bd = 1e9; L.forEach((m, i) => { const d = Math.hypot(m[0] - x, m[1] - y, m[2] - z); if (d < bd) { bd = d; bi = i; } }); L[bi][3] = Math.min(1, L[bi][3] + 0.4 * k); }
       else L.push([+x.toFixed(2), +y.toFixed(2), +z.toFixed(2), +(0.15 + 0.6 * k).toFixed(3)]); },
-    set(from) { M.list = from.map((m) => m.slice()); M.rev++; },
+    set(from) { M.list = (from || []).slice(0, NMK).map((m) => m.slice(0, 4)); M.rev++; },
+    clear() { M.list = []; M.rev++; },
   };
   return M;
 }

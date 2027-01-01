@@ -27,6 +27,7 @@ export const WEATHER = {
   WEATHER.afternoon = mixW(WEATHER.noon, WEATHER.dusk, 0.35, { pic: 'noon', el: 44 }); WEATHER.golden = mixW(WEATHER.noon, WEATHER.dusk, 0.7, { pic: 'dusk', el: 32 });
   // the storm arc for a rain run: drizzle, rain, storm, clearing. In all of them the board starts dry and the rain arrives a few seconds in.
   WEATHER.drizzle = { ...WEATHER.rain, pic: 'rain', cloud: 0.7, sunPower: 1.25, soft: 11, rain: 0.5 };
+  WEATHER.fluoro = { ...WEATHER.snow, pic: 'snow', haze: 2, cloud: 0.8, sun: [0.93, 1.0, 0.86], sunPower: 1.45, skyCol: [0.92, 0.96, 0.84], skyPower: 1.0, el: 62, soft: 9, skyGain: 0.9, flicker: 1 }; /* Backrooms (designers' last run, Dec 30): flat fluorescent light from overhead, a faint green cast, a tube that now and then flickers. Calm, never horror. The light is high, not straight overhead, so a ball in the air throws its shadow a little aside and its height reads */
   WEATHER.storm = { ...WEATHER.rain, pic: 'rain', cloud: 1, sunPower: 0.55, skyPower: 0.95, soft: 16, rain: 2.2, lightning: 1 }; /* dark, heavy rain, softest shadows; lightning at random (robert Dec 30: 'randomized lightning events') */
   WEATHER.sunset = mixW(WEATHER.noon, WEATHER.dusk, 1.3, { pic: 'dusk', el: 11, sun: [1.0, 0.52, 0.3], cloud: 0.13 }); /* the deepest sunset, to try (robert Dec 30: 'can they try the max sun set too'): the sun a hand above the horizon, red-orange, very long shadows */ }
 export const GROUND_LIGHT = [0.539, 0.296, 0.133]; /* the colour of the light that comes up from the room below (the frozen game's) */
