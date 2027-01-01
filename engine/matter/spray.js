@@ -29,6 +29,11 @@ export function makeSpray(board) {
   const ground = (x, z) => board.heightAt(x, z);
   const rotq = (q, x, y, z) => { const [a, b, c, w] = q, tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return [x + w * tx + b * tz - c * ty, y + w * ty + c * tx - a * tz, z + w * tz + a * ty - b * tx]; };
 
+  // the mud lets go of a sunk ball (the lurch): a crown of mud thrown up round it, most of it behind, in strands that draw out and fall back (studio Jan 1: 'make the lurch answer back: a wet pop, a small splash of mud')
+  S.pop = (ball) => { const x = ball.p.x, z = ball.p.z, R = ball.r, sp = Math.hypot(ball.v.x, ball.v.z), ux = sp > 1 ? ball.v.x / sp : 0, uz = sp > 1 ? ball.v.z / sp : 1, k = R / 5.6;
+    for (let n = 0; n < 11; n++) { const an = Math.atan2(-uz, -ux) + sym() * 2.4, c = Math.cos(an), sn = Math.sin(an), q = R * (0.55 + 0.25 * rnd()), px = x + c * q, pz = z + sn * q, out = (45 + 75 * rnd()) * Math.sqrt(k);
+      thread(MUD, 5 + Math.floor(4 * rnd()), px, ground(px, pz) + 0.1, pz, c * out, (95 + 120 * rnd()) * Math.sqrt(k), sn * out, (0.45 + 0.4 * rnd() ** 2) * k, 0.3, 0); }
+    for (let n = 0; n < 16; n++) { const an = rnd() * 6.2832, c = Math.cos(an), sn = Math.sin(an), out = 30 + 110 * rnd(); put(MUD, x + c * R * 0.6, ground(x + c * R * 0.6, z + sn * R * 0.6) + 0.1, z + sn * R * 0.6, c * out, 60 + 170 * rnd(), sn * out, (0.12 + 0.2 * rnd() ** 2) * k); } };
   // 60 times a second. life: the ball's life (its coat and its dents), or nothing
   S.spray = (ball, life, dt) => { if (!ball.contact || ball.hole) return; const sp = Math.hypot(ball.v.x, ball.v.z); if (sp < 22) return;
     const L = board.loose, A = board.water, x = ball.p.x, z = ball.p.z, R = ball.r, ux = ball.v.x / sp, uz = ball.v.z / sp, sx = -uz, sz = ux, y0 = ball.p.y - R;
