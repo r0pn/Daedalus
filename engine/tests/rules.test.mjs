@@ -262,6 +262,15 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(good > 40 && bad === 0, `lip slow motion on a worn board with a dented ball: ${good} slowed balls got out, ${bad} dropped`);
 }
 
+{ // the lurch (run 5 Mud): a ball sunk in mud that breaks free jumps forward at least one ball when the hand holds its tilt 0.3 s; without it, far less
+  const k = Math.PI / 180, go = (lurch) => { const R = makeRun({ id: 'm', name: 'm', floor: 'birch', weather: 'noon', ball: { r: 7, mat: 'bronze' }, start: [0, -40], end: [25, 45, 7.4], holes: [], walls: [], cover: { mat: 'mud', sink: { lurch } } });
+    start(R); R.state = 'play'; const b = R.ball, T = (s, tz) => { for (let i = 0; i < 240 * s; i++) tick(R, 0, tz); }; T(0.3, 5 * k); T(2.5, 0); const sunk = b.sink; let deg = 0, ev = 0;
+    while (Math.hypot(b.v.x, b.v.z) < 0.01 && deg < 6) { deg += 0.05; for (let i = 0; i < 24 && Math.hypot(b.v.x, b.v.z) < 0.01; i++) { tick(R, 0, deg * k); ev += R.events.filter((e) => e.kind === 'lurch').length; } }
+    const z0 = b.p.z; T(0.3, deg * k); T(2, 0); return { sunk, deg, d: b.p.z - z0, ev, again: b.sink }; };
+  const a = go(0.3), o = go(0);
+  ok(a.sunk === 1 && a.deg > 2 && a.deg < 3.2 && a.d > 14 && a.d > 1.8 * o.d && a.ev === 1 && o.ev === 0 && a.again === 1, `mud lurch: sunk, it frees at ${a.deg.toFixed(2)} degrees and jumps ${a.d.toFixed(1)} mm (${(a.d / 14).toFixed(1)} balls), ${o.d.toFixed(1)} mm without the lurch; it sinks again where it stops`);
+}
+
 { // slow motion at a lip: only for a ball that gets out, never for one that drops, and at .4 not .2 (robert Dec 31)
   let slowOut = 0, slowFell = 0, least = 1;
   for (let off = 0.5; off < 1.25; off += 0.03) for (const v of [120, 170, 220, 280]) { const R = makeRun({ ...BOARDS[0], id: 'lip', start: [0, -40], end: [25, 58, 6.3], holes: [[0, 0, 6.3]], walls: [] });

@@ -30,7 +30,7 @@ export function makeBoard(level) {
     start: { x: level.start[0], z: level.start[1] * zs },
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     // the two questions every system asks the board
-    sink: (() => { const k = level.cover && level.cover.mat === 'mud' && level.cover.sink; if (!k) return null; const o = k === true ? {} : k; return { v: o.v || 40, t: o.t || 1, deg: o.deg || 2.5, roll: o.roll === undefined ? 0.012 : o.roll }; })(), // TRIAL: mud that a slow ball sinks into (cover.sink: true or { v mm/s, t s, deg, roll })
+    sink: (() => { const k = level.cover && level.cover.mat === 'mud' && level.cover.sink; if (!k) return null; const o = k === true ? {} : k; return { v: o.v || 40, t: o.t || 1, deg: o.deg || 2.5, roll: o.roll === undefined ? 0.012 : o.roll, lurch: o.lurch === undefined ? 0.3 : o.lurch /* seconds the mud drags a tenth after a sunk ball breaks free; 0 = no lurch */ }; })(), // TRIAL: mud that a slow ball sinks into (cover.sink: true or { v mm/s, t s, deg, roll })
     water: null,                           // the sheet of water on this board, if the level pours one (set by the run)
     loose: null,                           // the layer of sand, snow or mud lying on this board, if the level pours one (set by the run)
     caps: null,                            // the snow lying on the walls of a snow board (set by the run)
