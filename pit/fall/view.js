@@ -1,8 +1,9 @@
 // Leg 1's picture under the board: the dark, the floating night mountain in blue moonlight. The board itself is drawn by the engine
 // (view/stage.js, boardView.js, its abyss shot); this scene is drawn with the engine stage's own renderer once the abyss shot has ended.
 import * as THREE from 'three';
-import { MT, EDGE, BALL_R, mountain, SNOW, ROCK, ICE, islandR, HY, SN, MG, IN, NG, CELL, nodeX, nodeZ, buildWorld } from './world.js';
+import { MT, EDGE, BALL_R, mountain, sampleAt, getTile, hasTile, warmTiles, requestTile, tileWorkers, TS, CELL, CAP, EXIT, islandR } from './world.js';
 import { LOOK } from '@engine/view/look.js';
+import { FN, funnelAt } from './funnel.js';
 import { PIC } from '@engine/view/assets.js';
 
 const DEG = Math.PI / 180;
@@ -12,139 +13,181 @@ const mix = (a, b, t) => a + (b - a) * t;
 export function makeView(el, renderer) { // renderer: the engine stage's
   const scene = new THREE.Scene(); const bg = new THREE.Color(0x000000); scene.background = bg;
   const fog = new THREE.FogExp2(0x0a1426, 0.0); scene.fog = fog;
-  const camera = new THREE.PerspectiveCamera(36, el.clientWidth / el.clientHeight, 0.01, 80);
+  const camera = new THREE.PerspectiveCamera(36, el.clientWidth / el.clientHeight, 0.01, 400);
   const tl = new THREE.TextureLoader();
   let HOLE = { x: 0, z: 0 }; // the hole the ball came down (metres), set by enter()
+  let ballRef = null; // the ball's material, once made (its sky in the mirror changes with the light)
+  const U = { uMoon: { value: new THREE.Vector3(0, 1, 0) }, uSpark: { value: 1 }, uDrop: { value: 0 } };
 
-  // ---- the massif, in two levels of detail (robert: "you will solve with LOD"): the whole island at 24 mm, always drawn (it is what the
-  // fall shows), and round the ball a patch at the world's own 6 mm, rebuilt as the ball travels; the coarse level gives way under it.
-  // Nodes outside the jagged outline are pulled onto it and hung down, so the island has a clean cut edge.
-  buildWorld();
-  const C = new THREE.Color(), Sy = (k) => HY[k] + SN[k];
-  function fillNode(i, j, st, P, Nn, Cc, Sw, Ic, q) {
-    i = Math.max(st, Math.min(NG - 1 - st, i)); j = Math.max(st, Math.min(NG - 1 - st, j)); const k = j * NG + i; let x = nodeX(i), z = nodeZ(j), y = Sy(k), out = !IN[k];
-    if (out) { const dx = x - MT.x, dz = z - MT.z, a = Math.atan2(dx, -dz), Ri = islandR(a) - 0.0005; x = MT.x + Math.sin(a) * Ri; z = MT.z - Math.cos(a) * Ri; const g = {}; mountain(MT.x + Math.sin(a) * (Ri - CELL), MT.z - Math.cos(a) * (Ri - CELL), g); y = (g.edge ? MT.top - MT.H : g.y) - 0.35; }
-    P[q * 3] = x; P[q * 3 + 1] = y; P[q * 3 + 2] = z;
-    const gx = (Sy(k + st) - Sy(k - st)) / (2 * st * CELL), gz = (Sy(k + st * NG) - Sy(k - st * NG)) / (2 * st * CELL), il = 1 / Math.sqrt(1 + gx * gx + gz * gz);
-    if (out) { Nn[q * 3] = 0; Nn[q * 3 + 1] = 0.2; Nn[q * 3 + 2] = 0; } else { Nn[q * 3] = -gx * il; Nn[q * 3 + 1] = il; Nn[q * 3 + 2] = -gz * il; }
-    const sn = SN[k], sw = out ? 0 : sstep(0.003, 0.014, sn), ice = MG[k] === ICE && !out ? 1 : 0; Sw[q] = sw; Ic[q] = ice;
-    // rock: strata by height, colder and darker in the gullies, a little warmth of lichen here and there
-    const yy = HY[k], st1 = 0.5 + 0.5 * Math.sin(yy * 45 + Math.sin(x * 3.1 + z * 2.3) * 2.0 + Math.sin(x * 11.3 - z * 9.1) * 1.5) * (1 - sw), li = Math.max(0, Math.sin(x * 23.1 + z * 17.7) * Math.sin(x * 5.3 - z * 7.9));
-    const rr = 0.36 + 0.10 * st1 + 0.05 * li, rg = 0.355 + 0.09 * st1 + 0.03 * li, rb = 0.37 + 0.08 * st1 - 0.02 * li;
-    const deep = sstep(0.02, 0.07, sn); // deep powder a touch bluer in its hollows
-    C.setRGB(ice ? 0.62 : rr + (0.93 - deep * 0.04 - rr) * sw, ice ? 0.74 : rg + (0.95 - deep * 0.02 - rg) * sw, ice ? 0.82 : rb + (0.99 - rb) * sw, THREE.SRGBColorSpace);
-    Cc[q * 3] = C.r; Cc[q * 3 + 1] = C.g; Cc[q * 3 + 2] = C.b;
-    return out;
+  // ---- the massif (robert: "you will solve with LOD"): five nested square levels round the ball, 6 mm, 24 mm, 96 mm, 38 cm cells (193
+  // nodes a side each) and the whole island at 1.5 m. Each level keeps its heights in a picture addressed round and round (a toroid): when
+  // the ball moves on, only the strip of nodes it moved into is worked out (the 6 mm level reads the world's tiles, the others the same
+  // noise, coarser), and the level moves once its strip is done. The shader lifts a flat grid by the picture and lights it. A level is not
+  // drawn where the next finer one is (with a little overlap, so no cracks).
+  const NL = 193, LEV = [];
+  const LS = [CELL, CELL * 4, CELL * 16, CELL * 64];
+  const smp = {};
+  function nodeData(L, I, J, D, k) { // level L's node (I, J) (from the summit, in its own cells) into D at k: surface y, snow, ground
+    const s = L < 4 ? LS[L] : CELL * 256, x = MT.x + I * s, z = MT.z + J * s;
+    if (L === 0) { const gi = I + Math.round(EDGE / CELL), gj = J + Math.round(EDGE / CELL), ti = Math.floor(gi / TS), tj = Math.floor(gj / TS);
+      if (gi < 0 || gj < 0 || gi >= 2 * EDGE / CELL || gj >= 2 * EDGE / CELL) { D[k] = MT.top - MT.H - 3; D[k + 1] = 0; D[k + 2] = 1; D[k + 3] = 1; return; }
+      if (tileWorkers() && !requestTile(ti, tj)) return false; /* not made yet: this level waits for it (the coarser level shows meanwhile) */
+      const t = getTile(ti, tj), q = (gj - tj * TS) * (TS + 1) + (gi - ti * TS); D[k] = t.IN[q] ? t.HY[q] + t.SN[q] : MT.top - MT.H - 3; D[k + 1] = t.SN[q]; D[k + 2] = t.MG[q]; D[k + 3] = t.IN[q] ? 0 : 1; return; }
+    if (L === 1) { const gi = I * 4 + Math.round(EDGE / CELL), gj = J * 4 + Math.round(EDGE / CELL), ti = Math.floor(gi / TS), tj = Math.floor(gj / TS);
+      if (gi >= 0 && gj >= 0 && hasTile(ti, tj)) { const t = getTile(ti, tj), q = (gj - tj * TS) * (TS + 1) + (gi - ti * TS); D[k] = t.IN[q] ? t.HY[q] + t.SN[q] : MT.top - MT.H - 3; D[k + 1] = t.SN[q]; D[k + 2] = t.MG[q]; D[k + 3] = t.IN[q] ? 0 : 1; return; } }
+    sampleAt(x - MT.x, z - MT.z, L === 1 ? 2 : L === 2 ? 2 : L === 3 ? 1 : 0, smp);
+    D[k] = smp.y; D[k + 1] = smp.snow; D[k + 2] = smp.mat; D[k + 3] = smp.edge ? 1 : 0;
   }
-  function makeLevel(nx, nz, maxV) {
-    const g = new THREE.BufferGeometry(), V = maxV || nx * nz;
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(V * 3), 3));
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(V * 3), 3)); g.setAttribute('aSnow', new THREE.BufferAttribute(new Float32Array(V), 1)); g.setAttribute('aIce', new THREE.BufferAttribute(new Float32Array(V), 1));
-    g.setIndex(new THREE.BufferAttribute(new Uint32Array((nx - 1) * (nz - 1) * 6), 1)); return g;
-  }
-  function buildLevel(g, i0, j0, nx, nz, st) {
-    const P = g.attributes.position.array, Nn = g.attributes.normal.array, Cc = g.attributes.color.array, Sw = g.attributes.aSnow.array, Ic = g.attributes.aIce.array, ix = g.index.array;
-    const outA = new Uint8Array(nx * nz);
-    for (let b = 0; b < nz; b++) for (let a = 0; a < nx; a++) { const q = b * nx + a, i = i0 + a * st, j = j0 + b * st;
-      if (i < 0 || j < 0 || i >= NG || j >= NG) { outA[q] = 2; P[q * 3 + 1] = -60; continue; } outA[q] = fillNode(i, j, st, P, Nn, Cc, Sw, Ic, q) ? 1 : 0; }
-    let n = 0;
-    for (let b = 0; b < nz - 1; b++) for (let a = 0; a < nx - 1; a++) { const q = b * nx + a, q1 = q + 1, q2 = q + nx, q3 = q2 + 1;
-      if (outA[q] && outA[q1] && outA[q2] && outA[q3]) continue; if ((outA[q] | outA[q1] | outA[q2] | outA[q3]) & 2) continue;
-      if (Math.abs(P[q * 3 + 1] - P[q3 * 3 + 1]) < Math.abs(P[q1 * 3 + 1] - P[q2 * 3 + 1])) { ix[n++] = q; ix[n++] = q2; ix[n++] = q3; ix[n++] = q; ix[n++] = q3; ix[n++] = q1; } // split each cell along its flatter diagonal (a fixed split saws steep edges into teeth)
-      else { ix[n++] = q; ix[n++] = q2; ix[n++] = q1; ix[n++] = q1; ix[n++] = q2; ix[n++] = q3; } }
-    g.setDrawRange(0, n); for (const k of ['position', 'normal', 'color', 'aSnow', 'aIce']) g.attributes[k].needsUpdate = true; g.index.needsUpdate = true;
-    g.computeBoundingSphere();
-  }
-  const CS = 4, NCx = Math.floor((NG - 1) / CS) + 1, geoC = makeLevel(NCx, NCx); buildLevel(geoC, 0, 0, NCx, NCx, CS);
-  const PW = 1.5, PH = 2.1, PNx = Math.round(PW / CELL) + 1, PNz = Math.round(PH / CELL) + 1, geoF = makeLevel(PNx, PNz); geoF.setDrawRange(0, 0);
-  const patch = { i0: -9999, j0: 0, cx: 1e9, cz: 1e9 };
-  const uPatch = { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) };
-  function placePatch(x, z, force) {
-    if (!force && Math.abs(x - patch.cx) < PW * 0.22 && Math.abs(z - patch.cz) < PH * 0.22) return false;
-    const i0 = Math.round((x - PW / 2 - nodeX(0)) / CELL), j0 = Math.round((z - PH / 2 - nodeZ(0)) / CELL); if (i0 === patch.i0 && j0 === patch.j0) return false;
-    patch.i0 = i0; patch.j0 = j0; patch.cx = nodeX(i0) + PW / 2; patch.cz = nodeZ(j0) + PH / 2; buildLevel(geoF, i0, j0, PNx, PNz, 1);
-    const m = CS * CELL * 1.5; uPatch.value.set(nodeX(i0) + m, nodeZ(j0) + m, nodeX(i0 + PNx - 1) - m, nodeZ(j0 + PNz - 1) - m);
-    return true;
-  }
-  // track map: soft discs, max-blended, kept between tries (red channel only)
-  const TR = 4096, trackRT = new THREE.WebGLRenderTarget(TR, TR, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
-  const stampScene = new THREE.Scene(), stampCam = new THREE.OrthographicCamera(MT.x - EDGE, MT.x + EDGE, MT.z + EDGE, MT.z - EDGE, -1, 1); // its y axis is world z, so map v grows with z
-  const MAXS = 128, amt = new Float32Array(MAXS);
-  const stamps = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    vertexShader: 'attribute float aAmt; varying vec2 vUv; varying float vA; void main(){ vUv = uv; vA = aAmt; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 vUv; varying float vA; void main(){ float d = length(vUv - 0.5) * 2.0; if (d > 1.0) discard; float p = vA * (1.0 - d * d); gl_FragColor = vec4(p, p, p, 1.0); }',
-    blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, depthTest: false, depthWrite: false }), MAXS);
-  stamps.frustumCulled = false; stamps.geometry.setAttribute('aAmt', new THREE.InstancedBufferAttribute(amt, 1)); stampScene.add(stamps);
-  const clearTracks = () => { renderer.setRenderTarget(trackRT); renderer.setClearColor(0, 1); renderer.clear(); renderer.setRenderTarget(null); renderer.setClearColor(bg, 1); };
-  clearTracks();
-  let last = null; const M4 = new THREE.Matrix4();
-  function stampLine(x, z, w, a) {
-    if (!last) last = { x, z };
-    const dx = x - last.x, dz = z - last.z, L = Math.hypot(dx, dz); if (L > 0.5) { last = { x, z }; return; }
-    const n = Math.min(MAXS, Math.max(1, Math.ceil(L / (w * 0.25))));
-    // stamp quads live in the x/y plane: x = world x, y = world z (the ortho camera looks down -z)
-    for (let i = 0; i < n; i++) { const t = (i + 1) / n; M4.makeScale(w, w, 1).setPosition(last.x + dx * t, last.z + dz * t, 0); stamps.setMatrixAt(i, M4); amt[i] = a; }
-    stamps.count = n; stamps.instanceMatrix.needsUpdate = true; stamps.geometry.attributes.aAmt.needsUpdate = true;
-    const ac = renderer.autoClear; renderer.autoClear = false; renderer.setRenderTarget(trackRT); renderer.render(stampScene, stampCam); renderer.setRenderTarget(null); renderer.autoClear = ac;
-    last = { x, z };
-  }
-
-  const U = { uTrack: { value: trackRT.texture }, uT0: { value: new THREE.Vector3(MT.x - EDGE, MT.z - EDGE, 2 * EDGE) }, uTex: { value: 1 / TR }, uMoon: { value: new THREE.Vector3(0, 1, 0) }, uSpark: { value: 1 } };
-  function makeMat(coarse) { const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }); mat.userData.coarse = coarse;
-  mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, U);
-    sh.uniforms.uPatch = mat.userData.coarse ? uPatch : { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aSnow; attribute float aIce; varying float vSnow; varying float vIce; varying vec3 vW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSnow = aSnow; vIce = aIce; vW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D uTrack; uniform vec3 uT0; uniform float uTex; uniform vec3 uMoon; uniform float uSpark; uniform vec4 uPatch; varying float vSnow; varying float vIce; varying vec3 vW;
+  const VS_HEAD = `uniform sampler2D uH; uniform ivec2 uO; uniform float uS; uniform vec2 uC; uniform int uN; uniform float uDrop;
+ivec2 twr(ivec2 g){ return ivec2(((g.x % uN) + uN) % uN, ((g.y % uN) + uN) % uN); }
+vec4 HH(ivec2 a){ a = clamp(a, ivec2(0), ivec2(uN - 1)); return texelFetch(uH, twr(uO + a), 0); }`;
+  const VS_BEGIN = `ivec2 la = ivec2(position.xz + 0.5); vec4 h0 = HH(la);
+vec3 transformed = vec3(uC.x + float(uO.x + la.x) * uS, h0.r + uDrop, uC.y + float(uO.y + la.y) * uS);`;
+  const VS_NORMAL = `ivec2 la_ = ivec2(position.xz + 0.5);
+float hxa = HH(la_ + ivec2(1, 0)).r, hxb = HH(la_ - ivec2(1, 0)).r, hza = HH(la_ + ivec2(0, 1)).r, hzb = HH(la_ - ivec2(0, 1)).r;
+vec3 objectNormal = normalize(vec3(-(hxa - hxb) / (2.0 * uS), 1.0, -(hza - hzb) / (2.0 * uS)));`;
+  function makeMat(lev) {
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, color: 0xffffff });
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U, lev.U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD + '\nvarying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying vec3 vW;')
+        .replace('#include <beginnormal_vertex>', VS_NORMAL)
+        .replace('#include <begin_vertex>', VS_BEGIN + '\nvSnow = smoothstep(0.003, 0.014, h0.g) * (1.0 - h0.a); vIce = h0.b > 1.5 && h0.b < 2.5 ? 1.0 : 0.0; vRock = h0.r - h0.g; vOut = h0.a;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec3 uMoon; uniform float uSpark; uniform vec4 uHole; uniform float uDrop; varying float vSnow; varying float vIce; varying float vRock; varying float vOut; varying vec3 vW;
 float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
-float relief(vec2 p){ float snow = vn(p * 40.0) * 0.35 + vn(p * 130.0) * 0.15 + sin(dot(p, vec2(0.8, 0.6)) * 90.0 + vn(p * 6.0) * 5.0) * 0.08; float rock = vn(p * 60.0) * 0.5 + vn(p * 200.0) * 0.3 - abs(vn(p * 18.0) * 2.0 - 1.0) * 0.6; return mix(rock, snow, vSnow); }
-float trackAt(vec2 p){ return texture2D(uTrack, (p - uT0.xy) / uT0.z).r; }`)
-            .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-if (vW.x > uPatch.x && vW.x < uPatch.z && vW.z > uPatch.y && vW.z < uPatch.w) discard; // the fine patch is drawn here`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+float relief(vec2 p){ float snow = vn(p * 3.0) * 1.2 + vn(p * 9.0) * 0.9 + vn(p * 40.0) * 0.35 + vn(p * 130.0) * 0.15 + sin(dot(p, vec2(0.8, 0.6)) * 90.0 + vn(p * 6.0) * 5.0) * 0.08; float rock = vn(p * 60.0) * 0.5 + vn(p * 200.0) * 0.3 - abs(vn(p * 18.0) * 2.0 - 1.0) * 0.6; return mix(rock, snow, vSnow); }`)
+        .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+if (vW.x > uHole.x && vW.x < uHole.z && vW.z > uHole.y && vW.z < uHole.w) discard; // the finer level is drawn here
+if (vOut > 0.5) discard; // off the island`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = mix(roughnessFactor, 0.22, vIce); // wind ice: glassy`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-float tk = trackAt(vW.xz) * vSnow;
-diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: packed snow in its own shade`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-{ float e = 0.0012; vec2 p = vW.xz; float h0 = relief(p), hx = relief(p + vec2(e, 0.0)), hz = relief(p + vec2(0.0, e));
-  vec2 gr = vec2(hx - h0, hz - h0) / e * 0.0012 * (1.0 - 0.7 * tk);
-  float te = 1.5 * uTex * uT0.z; float t0 = trackAt(p), tx = trackAt(p + vec2(te, 0.0)), tz = trackAt(p + vec2(0.0, te));
-  gr -= vec2(tx - t0, tz - t0) / te * 0.006 * vSnow;
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{ // rock: strata by height (big bands and fine ones), colder in the gullies, a little lichen; snow over it; wind ice; the cut edge dark
+  float yy = vRock - uDrop; vec2 p = vW.xz;
+  float st1 = 0.5 + 0.5 * sin(yy * 4.5 + sin(p.x * 0.31 + p.y * 0.23) * 2.0 + sin(p.x * 1.13 - p.y * 0.91) * 1.5) * 0.7 + 0.15 * sin(yy * 45.0 + sin(p.x * 3.1 + p.y * 2.3) * 2.0);
+  float li = max(0.0, sin(p.x * 2.31 + p.y * 1.77) * sin(p.x * 0.53 - p.y * 0.79));
+  vec3 rock = vec3(0.36 + 0.10 * st1 + 0.05 * li, 0.355 + 0.09 * st1 + 0.03 * li, 0.37 + 0.08 * st1 - 0.02 * li);
+  vec3 snow = vec3(0.93, 0.95, 0.99);
+  vec3 c = mix(rock, snow, vSnow); c = mix(c, vec3(0.62, 0.74, 0.82), vIce); c = mix(c, vec3(0.16, 0.17, 0.22), vOut);
+  diffuseColor.rgb = pow(c, vec3(2.2)); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ float e = 0.0012; vec2 p = vW.xz; float fade = 1.0 - smoothstep(1.0, 6.0, length(cameraPosition - vW)); float h0 = relief(p), hx = relief(p + vec2(e, 0.0)), hz = relief(p + vec2(0.0, e));
+  vec2 gr = vec2(hx - h0, hz - h0) / e * 0.0022 * fade; /* snow's wind-worked mid relief too (a snowfield packed smooth read as a flat sheet) */
   vec3 dn = (viewMatrix * vec4(-gr.x, 0.0, -gr.y, 0.0)).xyz; normal = normalize(normal + dn); }`)
-      .replace('#include <opaque_fragment>', `
+        .replace('#include <opaque_fragment>', `
 { // snow shimmer: tiny crystals catch the moon toward the eye; they change as the eye moves, so the slope twinkles
   vec3 cell = floor(vec3(vW.xz * 2200.0, dot(floor(cameraPosition * 40.0), vec3(1.0, 57.0, 113.0)))); vec3 q3 = fract(cell * vec3(0.1031, 0.1030, 0.0973)); q3 += dot(q3, q3.yxz + 33.33); float hsh = fract((q3.x + q3.y) * q3.z);
   vec3 vdir = normalize(cameraPosition - vW); vec3 hv = normalize(vdir + uMoon); float facing = pow(max(dot(normal, (viewMatrix * vec4(hv, 0.0)).xyz), 0.0), 6.0);
-  float spark = step(0.9985, hsh) * facing * vSnow * (1.0 - tk) * uSpark;
+  float spark = step(0.9985, hsh) * facing * vSnow * uSpark * (1.0 - smoothstep(0.5, 2.0, length(cameraPosition - vW)));
   outgoingLight += vec3(0.85, 0.92, 1.0) * spark * 2.5;
 }
 #include <opaque_fragment>`);
-  };
-  mat.customProgramCacheKey = () => (coarse ? 'mtC' : 'mtF'); return mat; }
-
-  const mtnC = new THREE.Mesh(geoC, makeMat(true)), mtnF = new THREE.Mesh(geoF, makeMat(false)); mtnC.receiveShadow = mtnC.castShadow = true; mtnF.receiveShadow = mtnF.castShadow = true; mtnC.frustumCulled = false; mtnF.frustumCulled = false; scene.add(mtnC, mtnF);
-  { // the coarse level casts no shadow under the patch either (the patch casts its own, finer)
-    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); dm.onBeforeCompile = (sh) => { sh.uniforms.uPatch = uPatch;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uPatch; varying vec3 vW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vW.x > uPatch.x && vW.x < uPatch.z && vW.z > uPatch.y && vW.z < uPatch.w) discard;'); };
-    mtnC.customDepthMaterial = dm; }
+    };
+    mat.customProgramCacheKey = () => 'mtL' + lev.L; return mat;
+  }
+  function makeDepth(lev) {
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    dm.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, U, lev.U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VS_HEAD + '\nvarying vec3 vW;').replace('#include <begin_vertex>', VS_BEGIN).replace('#include <project_vertex>', '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 uHole; varying vec3 vW;').replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vW.x > uHole.x && vW.x < uHole.z && vW.z > uHole.y && vW.z < uHole.w) discard;'); };
+    dm.customProgramCacheKey = () => 'mtD' + lev.L; return dm;
+  }
+  function gridGeo(n) { const g = new THREE.BufferGeometry(), P = new Float32Array(n * n * 3), ix = new Uint32Array((n - 1) * (n - 1) * 6); let m = 0;
+    for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const q = b * n + a; P[q * 3] = a; P[q * 3 + 2] = b; }
+    for (let b = 0; b < n - 1; b++) for (let a = 0; a < n - 1; a++) { const q = b * n + a, q1 = q + 1, q2 = q + n, q3 = q2 + 1; if ((a + b) & 1) { ix[m++] = q; ix[m++] = q2; ix[m++] = q1; ix[m++] = q1; ix[m++] = q2; ix[m++] = q3; } else { ix[m++] = q; ix[m++] = q2; ix[m++] = q3; ix[m++] = q; ix[m++] = q3; ix[m++] = q1; } }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * n * 3), 3)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; }
+  // the whole island at 1.5 m: made at once (it is what the fall shows first)
+  const N4 = Math.ceil(2 * EDGE / (CELL * 256)) + 1;
+  for (let L = 0; L < 5; L++) {
+    const n = L < 4 ? NL : N4, D = new Float32Array(n * n * 4), tex = new THREE.DataTexture(D, n, n, THREE.RGBAFormat, THREE.FloatType);
+    tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    const lev = { L, n, s: L < 4 ? LS[L] : CELL * 256, D, tex, O: [0, 0], pend: null, work: [], ready: false,
+      U: { uH: { value: tex }, uO: { value: new THREE.Vector2(0, 0) }, uS: { value: L < 4 ? LS[L] : CELL * 256 }, uC: { value: new THREE.Vector2(MT.x, MT.z) }, uN: { value: n }, uHole: { value: new THREE.Vector4(1e9, 1e9, -1e9, -1e9) } } };
+    const mesh = new THREE.Mesh(gridGeo(n), makeMat(lev)); mesh.customDepthMaterial = makeDepth(lev); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
+    lev.mesh = mesh; scene.add(mesh); LEV.push(lev);
+  }
+  const setO = (lev, O) => { lev.O = O; lev.U.uO.value = new THREE.Vector2(O[0], O[1]); };
+  { const l4 = LEV[4], h = Math.floor(N4 / 2); setO(l4, [-h, -h]); for (let b = 0; b < N4; b++) for (let a = 0; a < N4; a++) { const I = -h + a, J = -h + b, k = ((((J % N4) + N4) % N4) * N4 + (((I % N4) + N4) % N4)) * 4; nodeData(4, I, J, l4.D, k); } l4.tex.needsUpdate = true; l4.ready = true; l4.mesh.visible = true; }
+  // a level wants to sit centred on (cx, cz): if it has drifted an eighth off, it queues the strip of new nodes and moves when they are done
+  function want(lev, cx, cz, force) {
+    if (lev.L === 4) return;
+    const s = lev.s, n = lev.n, step = 2, O = [Math.round(((cx - MT.x) / s - (n - 1) / 2) / step) * step, Math.round(((cz - MT.z) / s - (n - 1) / 2) / step) * step];
+    if (lev.pend) return; // one move at a time
+    if (lev.ready && Math.abs(O[0] - lev.O[0]) < n / 8 && Math.abs(O[1] - lev.O[1]) < n / 8 && !force) return;
+    if (lev.ready && O[0] === lev.O[0] && O[1] === lev.O[1]) return;
+    // the nodes of the new window that the old one lacks, row by row
+    const full = !lev.ready || Math.abs(O[0] - lev.O[0]) >= n || Math.abs(O[1] - lev.O[1]) >= n, rows = [];
+    for (let b = 0; b < n; b++) { const J = O[1] + b; if (full || J < lev.O[1] || J >= lev.O[1] + n) rows.push([J, O[0], O[0] + n]); else {
+      if (O[0] < lev.O[0]) rows.push([J, O[0], Math.min(lev.O[0], O[0] + n)]); if (O[0] + n > lev.O[0] + n) rows.push([J, Math.max(lev.O[0] + n, O[0]), O[0] + n]); } }
+    lev.pend = O; lev.work = rows; lev.wi = 0; lev.wa = rows.length ? rows[0][1] : 0;
+  }
+  function work(budget) { // fill queued strips, finest first, for up to budget ms; a level whose strip is done moves
+    const t0 = performance.now();
+    for (const lev of LEV) { if (!lev.pend) continue; const n = lev.n, D = lev.D;
+      while (lev.wi < lev.work.length) { const [J, a0, a1] = lev.work[lev.wi]; const jj = (((J % n) + n) % n) * n;
+        let wait = false; for (let I = Math.max(lev.wa, a0); I < a1; I++) { if (nodeData(lev.L, I, J, D, (jj + (((I % n) + n) % n)) * 4) === false) { wait = true; break; } lev.wa = I + 1; if ((I & 15) === 0 && performance.now() - t0 > budget) return false; }
+        if (wait) break; lev.wi++; lev.wa = lev.wi < lev.work.length ? lev.work[lev.wi][1] : 0; }
+      if (lev.wi < lev.work.length) continue; setO(lev, lev.pend); lev.pend = null; lev.tex.needsUpdate = true; lev.ready = true; lev.mesh.visible = true; }
+    return true;
+  }
+  function holes() { // each level gives way where the next finer one is ready
+    for (let L = 1; L < 5; L++) { const lev = LEV[L], f = LEV[L - 1], h = lev.U.uHole.value;
+      if (!f.ready) { h.set(1e9, 1e9, -1e9, -1e9); continue; } const m = lev.s * 1.5, x0 = MT.x + f.O[0] * f.s, z0 = MT.z + f.O[1] * f.s, x1 = x0 + (f.n - 1) * f.s, z1 = z0 + (f.n - 1) * f.s;
+      h.set(x0 + m, z0 + m, x1 - m, z1 - m); } }
+  const levelsReady = () => LEV.every((l) => l.ready && !l.pend);
   // the floating mountain's underside: dark rock tapering to a point below
   let underside = null;
-  { const g2 = new THREE.ConeGeometry(MT.R * 1.02, MT.under, 128, 16, true); const p2 = g2.attributes.position;
-    for (let i = 0; i < p2.count; i++) { const x = p2.getX(i), y = p2.getY(i), z = p2.getZ(i), k = (y / MT.under + 0.5); const n = 1 + 0.12 * Math.sin(x * 3.1 + y * 2.3) * Math.cos(z * 2.7) * k; p2.setXYZ(i, x * n, y, z * n); }
-    g2.computeVertexNormals(); const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0x232634, roughness: 0.95 })); m.rotation.x = Math.PI; m.position.set(MT.x, MT.top - MT.H - 0.3 - MT.under / 2, MT.z); scene.add(m); underside = m; }
+  { const g2 = new THREE.ConeGeometry(MT.R * 1.05, MT.under, 128, 16, true); const p2 = g2.attributes.position;
+    for (let i = 0; i < p2.count; i++) { const x = p2.getX(i), y = p2.getY(i), z = p2.getZ(i), k = (y / MT.under + 0.5); const n = 1 + 0.12 * Math.sin(x * 0.31 + y * 0.23) * Math.cos(z * 0.27) * k; p2.setXYZ(i, x * n, y, z * n); }
+    g2.computeVertexNormals(); const m = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0x232634, roughness: 0.95 })); m.rotation.x = Math.PI; m.position.set(MT.x, MT.top - MT.H - 3 - MT.under / 2, MT.z); m.frustumCulled = false; scene.add(m); underside = m; }
+
+  // ---- the funnel (funnel.js), in daylight below the lip: one polar mesh, its rings closer toward the hole; the swells and ridges are in
+  // the mesh (the same formula the ball rolls on), the wood's grain and growth rings are drawn
+  let fmesh = null;
+  function buildFunnel() {
+    if (fmesh && fmesh.userData.at === FN.x + ',' + FN.z) return; if (fmesh) { scene.remove(fmesh); fmesh.geometry.dispose(); fmesh = null; } const NRr = 220, NS = 512, nv = (NRr + 1) * NS, RH = new Float32Array(nv), P = new Float32Array(nv * 3), Nn = new Float32Array(nv * 3), o = {}, e = 0.03;
+    for (let i = 0; i <= NRr; i++) { const t = i / NRr, r = FN.rh + (FN.R + 1.45 - FN.rh) * t * t;
+      for (let j = 0; j < NS; j++) { const a = (j / NS) * 2 * Math.PI, x = FN.x + Math.sin(a) * r, z = FN.z - Math.cos(a) * r, k = (i * NS + j) * 3;
+        funnelAt(x, z, o, false); const y = o.y; RH[k / 3] = o.rh; P[k] = x; P[k + 1] = y; P[k + 2] = z;
+        const hx = (funnelAt(x + e, z, o, false).y - funnelAt(x - e, z, o, false).y) / (2 * e), hz = (funnelAt(x, z + e, o, false).y - funnelAt(x, z - e, o, false).y) / (2 * e), il = 1 / Math.hypot(hx, 1, hz);
+        Nn[k] = -hx * il; Nn[k + 1] = il; Nn[k + 2] = -hz * il; } }
+    const ix = new Uint32Array(NRr * NS * 6); let q = 0;
+    for (let i = 0; i < NRr; i++) for (let j = 0; j < NS; j++) { const a = i * NS + j, b = i * NS + (j + 1) % NS, c = a + NS, d = b + NS; ix[q++] = a; ix[q++] = b; ix[q++] = c; ix[q++] = b; ix[q++] = d; ix[q++] = c; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setAttribute('aRh', new THREE.BufferAttribute(RH, 1)); g.setIndex(new THREE.BufferAttribute(ix, 1));
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, side: THREE.DoubleSide });
+    m.onBeforeCompile = (sh) => { sh.uniforms.uF = { value: new THREE.Vector2(FN.x, FN.z) };
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; attribute float aRh; varying float vRh;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz; vRh = aRh;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform vec2 uF; varying vec3 vW; varying float vRh;
+float h21(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
+float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+{ // birch: pale, warm, its growth rings round the hole (wobbling), fine fibres along them, a few darker knots
+  vec2 d = vW.xz - uF; float r = length(d), a = atan(d.x, -d.y);
+  float ring = (0.5 + 0.5 * sin(r * 9.0 + vn(vec2(a * 6.0, r * 0.7)) * 5.0 + vn(vW.xz * 1.7) * 2.0)) * (1.0 - smoothstep(2.0, 12.0, length(cameraPosition - vW)));
+  float fade = 1.0 - smoothstep(2.0, 12.0, length(cameraPosition - vW)); float fib = (vn(vec2(a * r * 60.0, r * 3.0)) * 0.6 + vn(vec2(a * r * 190.0, r * 9.0)) * 0.4) * fade;
+  float knot = smoothstep(0.78, 0.95, vn(vW.xz * 0.55 + 7.0));
+  vec3 c = vec3(0.86, 0.75, 0.58) * (0.9 + 0.08 * ring + 0.06 * fib) - vec3(0.16, 0.14, 0.10) * knot;
+  c = mix(c, vec3(0.62, 0.50, 0.36), smoothstep(0.02, 0.2, vRh) * 0.55); // the ridges: darker heartwood, so the spiral reads from far
+  c = mix(c, vec3(0.70, 0.58, 0.42), smoothstep(1.2, 0.35, r)); // the throat darker, worn by every ball that went down
+  diffuseColor.rgb = pow(c, vec3(2.2)); }`)
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{ vec2 p = vW.xz; float e = 0.002, f0 = vn(p * 90.0) * 0.5 + vn(p * 23.0), fx = vn((p + vec2(e, 0.0)) * 90.0) * 0.5 + vn((p + vec2(e, 0.0)) * 23.0), fz = vn((p + vec2(0.0, e)) * 90.0) * 0.5 + vn((p + vec2(0.0, e)) * 23.0);
+  float fade = 1.0 - smoothstep(1.0, 6.0, length(cameraPosition - vW)); vec2 gr = vec2(fx - f0, fz - f0) / e * 0.0015 * fade; normal = normalize(normal + (viewMatrix * vec4(-gr.x, 0.0, -gr.y, 0.0)).xyz); }`); };
+    fmesh = new THREE.Mesh(g, m); fmesh.userData.at = FN.x + ',' + FN.z; fmesh.castShadow = true; fmesh.receiveShadow = true; fmesh.frustumCulled = false; fmesh.visible = false; scene.add(fmesh);
+  }
 
   // ---- night sky and stars (only drawn once the board is behind)
   const skyU = { uTop: { value: new THREE.Color(0x02060f) }, uLow: { value: new THREE.Color(0x13264a) }, uDay: { value: 0 } };
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: skyU,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: 'uniform vec3 uTop; uniform vec3 uLow; uniform float uDay; varying vec3 vD; void main(){ float y = vD.y; vec3 night = mix(uLow, uTop, smoothstep(-0.2, 0.7, y)); vec3 day = mix(vec3(0.93, 0.95, 0.98), vec3(0.55, 0.72, 0.92), smoothstep(-0.3, 0.8, y)); gl_FragColor = vec4(mix(night, day, uDay), 1.0); }' }));
   scene.add(sky);
   const stars = (() => { const n = 1600, p = new Float32Array(n * 3); let s = 7; const rn = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < n; i++) { const u = rn() * 2 - 1, a = rn() * Math.PI * 2, r = Math.sqrt(1 - u * u); p[i * 3] = Math.cos(a) * r * 55; p[i * 3 + 1] = u * 55; p[i * 3 + 2] = Math.sin(a) * r * 55; }
+    for (let i = 0; i < n; i++) { const u = rn() * 2 - 1, a = rn() * Math.PI * 2, r = Math.sqrt(1 - u * u); p[i * 3] = Math.cos(a) * r * 350; p[i * 3 + 1] = u * 350; p[i * 3 + 2] = Math.sin(a) * r * 350; }
     const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.BufferAttribute(p, 3)); return new THREE.Points(gg, new THREE.PointsMaterial({ color: 0xcfe0ff, size: 1.4, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.8, depthWrite: false })); })();
   scene.add(stars);
   // falling specks in the dark: what tells you that you are still falling
@@ -158,11 +201,20 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   const MOON = { el: 18, az: 315 }; // low moon: long blue shadows across the spurs
   let lightStage = '', expo = 1; const moonDir = new THREE.Vector3(0, 1, 0), shadowC = { x: MT.x, z: MT.z, half: MT.R * 1.25 };
   // the moon's shadow picture covers the whole island while you fall onto it, then a 3 m square round the ball (finer), moved with the patch
-  function shadowAt(x, z, half) { shadowC.x = x; shadowC.z = z; shadowC.half = half; const g = {}; mountain(x, z, g); const y = g.edge ? MT.top - MT.H : g.y;
-    key.position.set(x, y, z).addScaledVector(moonDir, 12); key.target.position.set(x, y, z); key.target.updateMatrixWorld();
-    const c = key.shadow.camera; c.left = c.bottom = -half; c.right = c.top = half; c.near = 0.5; c.far = 30; c.updateProjectionMatrix(); renderer.shadowMap.needsUpdate = true; }
+  function shadowAt(x, z, half, yoff = 0) { shadowC.x = x; shadowC.z = z; shadowC.half = half; const g = {}; sampleAt(x - MT.x, z - MT.z, 0, g); const y = (g.edge ? MT.top - MT.H : g.y) + yoff;
+    key.position.set(x, y, z).addScaledVector(moonDir, half * 3 + 8); key.target.position.set(x, y, z); key.target.updateMatrixWorld();
+    const c = key.shadow.camera; c.left = c.bottom = -half; c.right = c.top = half; c.near = 0.5; c.far = half * 6 + 30; c.updateProjectionMatrix(); key.shadow.normalBias = 0.004 * Math.max(1, half / 3); renderer.shadowMap.needsUpdate = true; }
+  function shadowAtF(x, z, half) { shadowC.x = x; shadowC.z = z; shadowC.half = half; const g = {}; funnelAt(x, z, g, false); const y = g.edge ? FN.top - FN.H : g.y;
+    key.position.set(x, y, z).addScaledVector(moonDir, half * 3 + 8); key.target.position.set(x, y, z); key.target.updateMatrixWorld();
+    const c = key.shadow.camera; c.left = c.bottom = -half; c.right = c.top = half; c.near = 0.5; c.far = half * 6 + 40; c.updateProjectionMatrix(); key.shadow.normalBias = 0.004 * Math.max(1, half / 3); renderer.shadowMap.needsUpdate = true; }
   function setLight(stage) {
     lightStage = stage;
+    if (stage === 'day') { // the funnel: a low warm sun from the north-west, soft (never hard shadows), blue sky fill
+      const e = 32 * DEG, a = 315 * DEG, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); moonDir.copy(d);
+      key.color.setRGB(1.0, 0.92, 0.80, THREE.SRGBColorSpace); key.intensity = 2.6; key.shadow.radius = 14; key.shadow.intensity = 0.55;
+      fill.color.setRGB(0.66, 0.76, 0.95, THREE.SRGBColorSpace); fill.groundColor.setRGB(0.50, 0.42, 0.32, THREE.SRGBColorSpace); fill.intensity = 1.1; expo = 1.0; U.uMoon.value.copy(d);
+      if (ballRef) { ballRef.envMap = ballRef.userData.day; ballRef.needsUpdate = true; } renderer.shadowMap.needsUpdate = true; return; }
+    if (ballRef && ballRef.envMap !== ballRef.userData.night) { ballRef.envMap = ballRef.userData.night; ballRef.needsUpdate = true; }
     { // the moon: cold, from where you put it
       const e = MOON.el * DEG, a = MOON.az * DEG, d = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
       moonDir.copy(d); shadowAt(shadowC.x, shadowC.z, shadowC.half);
@@ -180,65 +232,107 @@ diffuseColor.rgb *= mix(vec3(1.0), vec3(0.62, 0.70, 0.86), tk); // the groove: p
   const pm = new THREE.PMREMGenerator(renderer);
   const envOf = (top, low, gnd) => { const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { t: { value: new THREE.Color(top) }, l: { value: new THREE.Color(low) }, g: { value: new THREE.Color(gnd) } },
     vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 t; uniform vec3 l; uniform vec3 g; varying vec3 vP; void main(){ float y = normalize(vP).y; gl_FragColor = vec4(y > 0.0 ? mix(l, t, smoothstep(0.0, 0.8, y)) : g, 1.0); }' }))); return pm.fromScene(s, 0.02).texture; };
-  const envNight = envOf(0x0b1630, 0x3b5684, 0xcfdcf0);
+  const envNight = envOf(0x0b1630, 0x3b5684, 0xcfdcf0), envDay = envOf(0x5d86c8, 0xa9bccf, 0x6e5a44);
   // the engine's bronze (view/look.js LOOK.bronze: its colour, roughness and cast-skin bump), mirroring the night instead of the box
   const LB = LOOK.bronze, bb = tl.load(PIC[LB.bump]); bb.wrapS = bb.wrapT = THREE.RepeatWrapping;
   const ballMat = new THREE.MeshStandardMaterial({ color: LB.color, metalness: LB.metal, roughness: LB.rough, envMap: envNight, bumpMap: bb, bumpScale: LB.bumpScale });
+  ballMat.userData.night = envNight; ballMat.userData.day = envDay; ballRef = ballMat;
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL_R, 48, 32), ballMat); ball.castShadow = false; ball.receiveShadow = true; /* its shadow is the soft moon blob: in the shadow map it came out crisp (Mac 1604) */ scene.add(ball);
   const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.5)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
   const moonBlob = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x040814, opacity: 0.45, polygonOffset: true, polygonOffsetFactor: -2 })); scene.add(moonBlob);
   const plumb = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, color: 0x06080f, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -2 })); plumb.rotation.x = -Math.PI / 2; scene.add(plumb);
 
-  // ---- the eye
-  const eye = { pos: new THREE.Vector3(0, -0.006, 0.003), look: new THREE.Vector3(0, -1, 0), mode: 'close', pull: 0, f: new THREE.Vector3(0, 0, -1) }; // f: where the eye faces, flat; the page turns the tilt by it
-  const tp = new THREE.Vector3(), tl2 = new THREE.Vector3();
-  // The eye looks straight down, north up, as over the maze (robert Dec 31: 'only from top view'), at a fixed height over the ball, so the
-  // ball keeps the size it has on the board. Falling, the island comes up out of the dark under you and grows; dropping off a ledge the eye
-  // follows a little late, so the ball shrinks for a moment as it falls away (with its shadow, that is the height read from above).
-  const EYE_H = { close: 0.55, far: 1.4 };
+  // ---- trails: the way each try went, a soft darker band pressed into the snow (kept between tries)
+  const TRN = 6000, trails = [];
+  function newTrail() { const g = new THREE.BufferGeometry(), P = new Float32Array(TRN * 2 * 3); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); const ix = new Uint32Array((TRN - 1) * 6);
+    for (let i = 0; i < TRN - 1; i++) { const a = i * 2; ix.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], i * 6); } g.setIndex(new THREE.BufferAttribute(ix, 1)); g.setDrawRange(0, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x3a4a78, transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, fog: true }));
+    m.frustumCulled = false; scene.add(m); const t = { g, P, n: 0, last: null, m }; trails.push(t); if (trails.length > 12) { const o = trails.shift(); scene.remove(o.m); o.g.dispose(); } return t; }
+  let trail = null;
+  function trailAdd(p, w, y) { if (!trail) trail = newTrail(); const t = trail; if (t.n >= TRN) return;
+    if (t.last) { const dx = p.x - t.last.x, dz = p.z - t.last.z, L = Math.hypot(dx, dz); if (L < 0.004) return; if (L > 0.5) { t.last = null; } }
+    const l = t.last, dx = l ? p.x - l.x : 1, dz = l ? p.z - l.z : 0, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w, nz = dx / L * w, k = t.n * 6;
+    t.P[k] = p.x + nx; t.P[k + 1] = y + 0.0015; t.P[k + 2] = p.z + nz; t.P[k + 3] = p.x - nx; t.P[k + 4] = y + 0.0015; t.P[k + 5] = p.z - nz;
+    t.n++; t.last = { x: p.x, z: p.z }; t.g.setDrawRange(0, Math.max(0, (t.n - 1) * 6)); t.g.attributes.position.needsUpdate = true; }
+  function clearTracks() { for (const t of trails) { scene.remove(t.m); t.g.dispose(); } trails.length = 0; trail = null; }
+
+  // ---- the eye. Falling (robert, Jan 1): the ball stays in the middle of the screen, a sixth of its width, and the eye falls with it; the
+  // mountain is hidden behind it, tiny, and grows and grows until the ball is on its top. (The dark has no depth to read, so the mountain is
+  // drawn farther off than it is, by a factor that is 1 on landing: it comes up out of the dark as if from very far.) On the mountain the
+  // eye sits behind the ball at three-quarters down, facing the way you steer: tilting left or right turns the mountain under the ball.
+  const eye = { pos: new THREE.Vector3(0, -0.2, 0), mode: 'close', pull: 0, f: new THREE.Vector3(0, 0, -1), head: 0, top: 1, land: 0 };
+  const tp = new THREE.Vector3(), la = new THREE.Vector3();
+  const ballFrac = 1 / 6;
+  function fallDist() { const v = Math.tan(camera.fov * DEG / 2) * camera.aspect; return 2 * BALL_R / (ballFrac * 2 * v); } // eye height that shows the ball a sixth of the width
   function aim(run, dt, force) {
-    const p = run.p, st = run.stage, ft = run.t - run.fallT; eye.pull += ((st === 'mountain' ? Math.min(2, run.speed) * 0.45 : 0) - eye.pull) * (1 - Math.exp(-dt * 1.5)); const h = (EYE_H[eye.mode] || EYE_H.close) + eye.pull + (st === 'fall' ? Math.min(7, Math.max(0, p.y - MT.top - 0.5) * 0.65) : 0); // falling, the eye stays high so the whole island grows under you, and comes down to the ball as you land // pulls out with speed, so you see what comes
-    let kx = force ? 1 : 1 - Math.exp(-dt * 10), ky = force ? 1 : 1 - Math.exp(-dt * (st === 'fall' || st === 'sky' ? 20 : 4));
-    if (st === 'fall' && ft < 1.0) { const e = sstep(0, 1.0, ft); tp.set(mix(HOLE.x, p.x, e), mix(-0.006, p.y + h, e), mix(HOLE.z, p.z, e)); kx = ky = 1; } // from the hole's mouth, where the engine's abyss shot left the eye
-    else tp.set(p.x, p.y + h, p.z);
-    eye.pos.x += (tp.x - eye.pos.x) * kx; eye.pos.z += (tp.z - eye.pos.z) * kx; eye.pos.y += (tp.y - eye.pos.y) * ky;
-    if (eye.pos.y < p.y + 0.06) eye.pos.y = p.y + 0.06; // never down to the ball
-    eye.f.set(0, 0, -1);
-    camera.position.copy(eye.pos); camera.up.set(0, 0, -1); camera.lookAt(eye.pos.x, eye.pos.y - 1, eye.pos.z); camera.near = 0.01; camera.far = 80; camera.updateProjectionMatrix();
+    const p = run.p, st = run.stage;
+    const fd = fallDist();
+    const fx = Math.sin(eye.head), fz = -Math.cos(eye.head); eye.f.set(fx, 0, fz); // the screen's top is the way you face, from the start of the fall
+    if (st === 'hole') { camera.lookAt(p.x, p.y, p.z); camera.near = 0.005; camera.far = 400; camera.updateProjectionMatrix(); return; } // the eye stays at the rim and watches it go
+    const inF = st === 'funnel' || st === 'out';
+    if (inF && eye.fl !== run.fLandT) { eye.fl = run.fLandT; eye.land = run.fLandT; eye.head = Math.atan2(FN.x - p.x, -(FN.z - p.z)); } // landing in the funnel: facing its hole
+    if (st === 'fall' || (st === 'mountain' && !run.landed) || (st === 'sky' && run.exitOK)) { tp.set(p.x, p.y + fd, p.z); eye.pos.copy(tp);
+      camera.position.copy(eye.pos); camera.up.set(fx, 0, fz); camera.lookAt(p.x, p.y - 1, p.z); }
+    else {
+      // from straight down to behind the ball, over a second and a half after the landing
+      if (run.landed && eye.land === 0) eye.land = run.t;
+      const k = sstep(0, 1.5, run.t - eye.land), spd = st === 'mountain' || inF ? Math.min(3, run.speed) : 0;
+      eye.pull += (spd * 0.5 - eye.pull) * (1 - Math.exp(-dt * 1.2));
+      const far = eye.mode === 'far' ? 2.2 : 1, dist = (inF ? 0.42 + 0.1 * eye.pull : 0.16 + 0.14 * eye.pull) * far, pitch = (inF ? 26 : 52 - 10 * Math.min(1, eye.pull)) * DEG; // in the funnel: lower, so its far wall stands up across the screen
+      tp.set(p.x - fx * dist * Math.cos(pitch), p.y + dist * Math.sin(pitch), p.z - fz * dist * Math.cos(pitch));
+      const top = la.set(p.x, p.y + fd, p.z); tp.lerpVectors(top, tp, k);
+      const kk = force ? 1 : 1 - Math.exp(-dt * 6); eye.pos.lerp(tp, kk);
+      const g = {}; if (inF) funnelAt(eye.pos.x, eye.pos.z, g, false); else mountain(eye.pos.x, eye.pos.z, g); if (!g.edge && eye.pos.y < g.y + 0.03) eye.pos.y = g.y + 0.03; // never into the snow (or the wood)
+      camera.position.copy(eye.pos); camera.up.set(fx * (1 - k), k, fz * (1 - k)).normalize();
+      const ahead = inF ? 0.25 : 0.04; camera.lookAt(p.x + fx * ahead * k, p.y, p.z + fz * ahead * k);
+    }
+    camera.near = 0.005; camera.far = 400; camera.updateProjectionMatrix();
   }
 
   const Qb = new THREE.Quaternion(), ax = new THREE.Vector3(), gg = {};
+  let shadowT = 0;
   function frame(run, dt, force) {
     const p = run.p, st = run.stage, ft = run.t - run.fallT;
-    // what is drawn and how it is lit, per stage; the light changes only deep in the dark
-    const night = true;
-    specks.material.opacity = st === 'fall' ? 0.55 * sstep(0.2, 1.0, ft) * (1 - sstep(MT.top + 3, MT.top + 1, p.y)) : 0;
+    // the fall: the mountain drawn farther than it is, so it is hidden behind the ball and grows out of the dark
+    const top = MT.top + 0.05, d = Math.max(0, p.y - top);
+    const inF = st === 'funnel' || st === 'hole' || st === 'out' || (st === 'sky' && run.exitOK); // through the lip: the funnel's daylight
+    const drop = st === 'fall' ? -(d * (Math.exp(d / 6) - 1)) : 0; U.uDrop.value = drop;
+    if (inF) buildFunnel(); if (fmesh) fmesh.visible = inF;
+    for (const lev of LEV) lev.mesh.visible = !inF && lev.ready;
+    // the levels follow the ball; while falling they are made round the summit (hidden behind the ball), as fast as the frame allows
+    const cx = st === 'fall' ? MT.x : p.x, cz = st === 'fall' ? MT.z : p.z;
+    if (st === 'fall' && d > 6) warmTiles(MT.x, MT.z, 1.2, 3);
+    if (!inF) { for (const lev of LEV) want(lev, cx, cz); work(st === 'fall' ? 9 : 5); holes(); }
+    // fog and sky: black fall, night haze round the mountain; off the edge the haze brightens toward day
+    specks.material.opacity = st === 'fall' ? 0.55 * sstep(0.2, 1.0, ft) : 0;
     if (specks.material.opacity > 0) { for (let i = 0; i < SP; i++) { let y = spP[i * 3 + 1]; if (y + specks.position.y > p.y + 1.5) y -= 3; spP[i * 3 + 1] = y; } specks.position.set(p.x, Math.floor(p.y / 3) * 3, p.z); specks.geometry.attributes.position.needsUpdate = true; }
-    // fog and sky: night haze round the mountain; off the edge, the haze brightens toward day (the clouds come next)
-    const day = st === 'sky' ? sstep(0, 1.6, run.t - run.edgeT) : 0;
-    const dark = st === 'fall' ? 1 - sstep(MT.top + 13, MT.top + 7, p.y) : 0; // the fall is black until the peak comes up out of it
-    skyU.uDay.value = day; fog.density = night ? mix(mix(0.05, 1.6, dark), 0.6, day) : 0; fog.color.setRGB(mix(0.02, 0.9, day) * (1 - dark), mix(0.045, 0.93, day) * (1 - dark), mix(0.10, 0.97, day) * (1 - dark));
-    bg.setRGB(night ? fog.color.r : 0, night ? fog.color.g : 0, night ? fog.color.b : 0);
+    const day = inF ? (st === 'sky' ? sstep(0, 2.5, run.t - run.edgeT) : 1) : st === 'sky' ? sstep(0, 1.6, run.t - run.edgeT) : 0;
+    skyU.uDay.value = day; fog.density = st === 'fall' ? 0 : inF ? mix(0.02, 0.011, day) : mix(0.02, 0.6, day); fog.color.setRGB(mix(0.02, inF ? 0.80 : 0.9, day), mix(0.045, inF ? 0.86 : 0.93, day), mix(0.10, inF ? 0.93 : 0.97, day));
+    stars.material.opacity = 0.8 * (1 - day);
+    if (inF && day > 0.5 && lightStage !== 'day') setLight('day'); else if (!inF && lightStage === 'day') setLight('night');
+    bg.setRGB(st === 'fall' ? 0 : fog.color.r, st === 'fall' ? 0 : fog.color.g, st === 'fall' ? 0 : fog.color.b);
+    sky.visible = stars.visible = st !== 'fall';
     ball.position.set(p.x, p.y, p.z);
-    if (underside) underside.visible = st !== 'sky'; // off the edge it drew as a fan of bright slivers in the day haze (Mac 1604)
+    if (underside) { underside.visible = st !== 'sky' && !inF; underside.position.y = MT.top - MT.H - 3 - MT.under / 2 + drop; }
     const w = Math.hypot(run.spin.x, run.spin.z); if (w > 1e-4) { ax.set(run.spin.x / w, 0, run.spin.z / w); Qb.setFromAxisAngle(ax, w * dt); ball.quaternion.premultiply(Qb); }
-    // plumb shadow on the mountain: tight when touching, wide and faint high above (reads the landing while falling)
-    if (night && st !== 'sky') { mountain(p.x, p.z, gg); if (!gg.edge) { const h = Math.max(0, p.y - BALL_R - gg.y); const s = BALL_R * (1.8 + h * 6); plumb.visible = true; plumb.scale.set(s, s, 1); plumb.position.set(p.x, gg.y + 0.002, p.z); plumb.material.opacity = 0.5 / (1 + h * 3);
-      // the moon's shadow of the ball, stretched by a low moon (the shadow map is drawn once per moon, so the ball's own is a soft blob)
-      const e = Math.max(MOON.el, 4) * DEG, a = MOON.az * DEG, len = Math.min(6, 1 / Math.tan(e)), off = (BALL_R + h) * len; moonBlob.visible = true;
+    if (st === 'mountain' || st === 'funnel') { if (st === 'funnel') funnelAt(p.x, p.z, gg); else mountain(p.x, p.z, gg); if (!gg.edge) { const h = Math.max(0, p.y - BALL_R - gg.y); const s = BALL_R * (1.8 + h * 6); plumb.visible = true; plumb.scale.set(s, s, 1); plumb.position.set(p.x, gg.y + 0.002, p.z); plumb.material.opacity = 0.5 / (1 + h * 3);
+      const e = (lightStage === 'day' ? 32 : Math.max(MOON.el, 4)) * DEG, a = (lightStage === 'day' ? 315 : MOON.az) * DEG, len = Math.min(6, 1 / Math.tan(e)), off = (BALL_R + h) * len; moonBlob.visible = true;
       moonBlob.position.set(p.x - Math.sin(a) * off, gg.y + 0.0025, p.z + Math.cos(a) * off); moonBlob.rotation.set(-Math.PI / 2, 0, -a); moonBlob.scale.set(BALL_R * 2.2, BALL_R * (2.2 + 1.8 * len), 1); moonBlob.material.opacity = 0.42 / (1 + h * 8);
+      if (run.onGround && st === 'mountain') trailAdd(p, BALL_R * (run.dig ? 1.0 : 0.8) * (1 + 0.8 * Math.min(1, run.snow / 0.05)), gg.y); else if (trail) trail.last = null;
     } else { plumb.visible = false; moonBlob.visible = false; } } else { plumb.visible = false; moonBlob.visible = false; }
-    if (st === 'mountain' && run.onGround) stampLine(p.x, p.z, (run.dig ? 1.0 : 0.8) * 2 * BALL_R * (1 + 1.2 * Math.min(1, run.snow / 0.05)), run.dig ? 1 : 0.7); else last = null;
-    for (const e of run.events) if (e.kind === 'catch') { last = null; const w2 = BALL_R * 6; M4.makeScale(w2, w2, 1).setPosition(e.x, e.z, 0); stamps.setMatrixAt(0, M4); amt[0] = 1; stamps.count = 1; stamps.instanceMatrix.needsUpdate = true; stamps.geometry.attributes.aAmt.needsUpdate = true; renderer.autoClear = false; renderer.setRenderTarget(trackRT); renderer.render(stampScene, stampCam); renderer.setRenderTarget(null); renderer.autoClear = true; }
-    if (st === 'mountain' || (st === 'fall' && p.y < MT.top + 4)) { if (placePatch(p.x, p.z)) shadowAt(patch.cx, patch.cz, 1.6); }
-    else if (shadowC.half < 2) shadowAt(MT.x, MT.z, MT.R * 1.25);
+    // the moon's shadow picture: round the ball on the mountain (redrawn as it moves); the whole island during the fall
+    shadowT += dt;
+    if (st === 'mountain') { if (Math.hypot(p.x - shadowC.x, p.z - shadowC.z) > 1.2 || shadowT > 0.5 && shadowC.half > 4) { shadowAt(p.x, p.z, 3.0, 0); shadowT = 0; } }
+    else if (inF && (st !== 'sky' ? (Math.hypot(p.x - shadowC.x, p.z - shadowC.z) > 1.2 || shadowC.half > 4 || shadowT > 2) : shadowT > 0.3)) { const half = st === 'sky' ? Math.min(FN.R * 1.2, Math.max(3, (p.y - FN.top) * 0.8)) : 3.0; shadowAtF(st === 'sky' ? FN.x : p.x, st === 'sky' ? FN.z : p.z, half); shadowT = 0; }
+    else if (st === 'fall' && shadowT > 0.25) { shadowAt(MT.x, MT.z, d > 6 ? MT.R * 1.3 : 3.0, drop); shadowT = 0; }
     aim(run, dt, force);
     renderer.toneMappingExposure = expo; renderer.render(scene, camera);
   }
-  // the engine stage keeps the canvas full screen; under the board we draw at no more than 2 pixels a point (the mountain is heavy)
-  function enter(hole) { HOLE = hole; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); setLight('night'); eye.pos.set(hole.x, -0.006, hole.z + 0.003); eye.look.set(hole.x, -1, hole.z); eye.f.set(0, 0, -1); }
+  // the engine stage keeps the canvas full screen; under the board we draw at no more than 2 pixels a point
+  function enter(hole) { HOLE = hole; trail = null; eye.land = 0; eye.pull = 0; eye.fl = -1; buildFunnel(); eye.head = headToLip(); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(el.clientWidth || innerWidth, el.clientHeight || innerHeight, false); camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); setLight('night'); eye.pos.set(hole.x, -0.2, hole.z); eye.f.set(0, 0, -1); }
+  const headToLip = () => EXIT.a; // facing the lip when the ride starts (the walls are in the way: the slalom is yours)
   addEventListener('resize', () => { camera.aspect = (el.clientWidth || innerWidth) / (el.clientHeight || innerHeight); camera.updateProjectionMatrix(); });
-  function warm(run) { // compile the mountain before play so its first frame costs nothing
-    const ex = renderer.toneMappingExposure; renderer.compile(scene, camera); renderer.toneMappingExposure = ex; }
-  return { renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { last = null; }, warm, enter, tris: () => (geoC.drawRange.count + geoF.drawRange.count) / 3, placePatch, patch };
+  function warm(run) { const ex = renderer.toneMappingExposure; renderer.compile(scene, camera); renderer.toneMappingExposure = ex; }
+  const tris = () => LEV.reduce((s, l) => s + (l.mesh.visible ? (l.n - 1) * (l.n - 1) * 2 : 0), 0);
+  return { renderer, scene, camera, frame, setMoon, MOON, eye, clearTracks, resetLast: () => { trail = null; }, warm, enter, tris, levelsReady, LEV, work };
 }

@@ -5,30 +5,30 @@
 // In the air: free fall; in the dark the air holds the ball back (a long, readable fall) and tilt steers it.
 // Old tracks (earlier tries) pack the snow: shallower and a little lower, so a groove steers you on the next try.
 import { mountain, GROUND, BALL_R, MT, EDGE, throughExit } from './world.js';
+import { funnelAt, FN } from './funnel.js';
 import { STEP, TILT_MAX } from '@engine/rules/run.js';
+export const PIT_TILT = 8 * Math.PI / 180; // robert Jan 1: the tilt tilts the mountain. It may tip it further than the maze's 5 degrees (a big mountain has hollows 5 degrees can't climb out of)
 import { G as G_MM } from '@engine/core/materials.js';
 
 export { STEP };
 export const G = G_MM / 1000;              // the engine works in mm, under the board we work in metres
 const TILT_LAG = 0.052;
-const CARVE = 4;                           // how much harder the hand turns a ball held in its groove than it pushes a free one
+const CARVE = 2.5;                           // how much harder the hand turns a ball held in its groove than it pushes a free one
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };                    // the engine's (rules/run.js TILT_LAG, not exported there): the world follows the hand this late
-const N = 1024, CELL = 2 * EDGE / N;
-
+const TC = 0.0105; // old tracks: a sparse grid of 10.5 mm cells (the mountain is 80 m across: only where balls went is kept)
 export function makeTracks() {
-  const old = new Float32Array(N * N), cur = new Float32Array(N * N);
-  const at = (A, x, z) => { const fx = (x - MT.x + EDGE) / CELL - 0.5, fz = (z - MT.z + EDGE) / CELL - 0.5, i = Math.floor(fx), j = Math.floor(fz);
-    if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return 0; const u = fx - i, v = fz - j, k = j * N + i;
-    return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + N] * (1 - u) + A[k + N + 1] * u) * v; };
-  const stamp = (x, z, amt, rad = 1.2) => { const ci = (x - MT.x + EDGE) / CELL, cj = (z - MT.z + EDGE) / CELL;
+  const old = new Map(), cur = new Map(), K = (i, j) => (i + 60000) * 131072 + (j + 60000);
+  const at = (A, x, z) => { if (!A.size) return 0; const fx = (x - MT.x) / TC - 0.5, fz = (z - MT.z) / TC - 0.5, i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j;
+    const g = (a, b) => A.get(K(a, b)) || 0; return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v; };
+  const stamp = (x, z, amt, rad = 1.2) => { const ci = (x - MT.x) / TC, cj = (z - MT.z) / TC;
     for (let j = Math.floor(cj - rad); j <= Math.ceil(cj + rad); j++) for (let i = Math.floor(ci - rad); i <= Math.ceil(ci + rad); i++) {
-      if (i < 0 || j < 0 || i >= N || j >= N) continue; const d = Math.hypot(i + 0.5 - ci, j + 0.5 - cj) / rad; if (d >= 1) continue;
-      const k = j * N + i, w = amt * (1 - d * d); if (w > cur[k]) cur[k] = w; } };
-  return { old, cur, oldAt: (x, z) => at(old, x, z), stamp, CELL, keep() { for (let k = 0; k < N * N; k++) { if (cur[k] > old[k]) old[k] = cur[k]; cur[k] = 0; } }, clear() { old.fill(0); cur.fill(0); } };
+      const d = Math.hypot(i + 0.5 - ci, j + 0.5 - cj) / rad; if (d >= 1) continue; const k = K(i, j), w = amt * (1 - d * d); if (w > (cur.get(k) || 0)) cur.set(k, w); } };
+  return { old, cur, oldAt: (x, z) => at(old, x, z), stamp, CELL: TC, keep() { for (const [k, w] of cur) if (w > (old.get(k) || 0)) old.set(k, w); cur.clear(); }, clear() { old.clear(); cur.clear(); } };
 }
 
 const g0 = {}, ga = {}, gb = {}, gc = {}, gd = {};
 function feel(run, x, z, o) {
+  if (run.stage === 'funnel' || run.stage === 'hole' || (run.stage === 'sky' && run.exitOK)) { funnelAt(x, z, o); o.track = 0; return o; } // below the lip: the funnel
   mountain(x, z, o); const t = run.T ? run.T.oldAt(x, z) : 0; o.track = t;
   if (t > 0 && o.snow > 0) { const pk = Math.min(o.snow * 0.6, 0.012) * Math.min(1, t * 1.4); o.snow -= pk; } // packed: shallower, so faster on the next try. Not lower: with the engine's 5 degrees a groove of even 1.5 mm across the road held the ball
   return o;
@@ -46,7 +46,7 @@ const restOf = (run, s) => s.y - (s.sink || 0) + BALL_R / Math.max(0.3, run.n.y)
 export function makeRun(T) {
   return { T, t: 0, stage: 'wait', state: 'play', p: { x: 0, y: 0, z: 0 }, v: { x: 0, y: 0, z: 0 }, n: { x: 0, y: 1, z: 0 },
     onGround: false, air: 0, mat: 0, speed: 0, snow: 0, tilt: [0, 0], want: [0, 0], dig: false, events: [], spin: { x: 0, y: 0, z: 0 }, acc: 0,
-    landed: false, exitOK: null, landT: 0, mtT: 0, edgeT: 0, airs: 0, maxAir: 0, digT: 0, finish: null, fallT: 0 };
+    landed: false, exitOK: null, landT: 0, mtT: 0, fnT: 0, fLandT: 0, holeT: 0, edgeT: 0, airs: 0, maxAir: 0, digT: 0, finish: null, fallT: 0 };
 }
 export function resetRun(run) { Object.assign(run, makeRun(run.T)); }
 // The engine's ball has gone down the hole: take it over here. p in metres, v in m/s, t0 the engine run's clock (the board's time counts).
@@ -71,11 +71,11 @@ export function tick(run) {
   if (run.state === 'done' || run.stage === 'wait') return;
   const p = run.p, v = run.v, n = run.n, dt = STEP;
   // the engine's tilt: clamped to 5 degrees, followed with its lag; the world tilts, so the pull along the ground is g sin(tilt)
-  const c = (a) => Math.max(-TILT_MAX, Math.min(TILT_MAX, a || 0)), a = 1 - Math.exp(-STEP / TILT_LAG);
+  const c = (a) => Math.max(-PIT_TILT, Math.min(PIT_TILT, a || 0)), a = 1 - Math.exp(-STEP / TILT_LAG);
   run.tilt[0] += (c(run.want[0]) - run.tilt[0]) * a; run.tilt[1] += (c(run.want[1]) - run.tilt[1]) * a;
   const LX = G * Math.sin(run.tilt[0]), LZ = G * Math.sin(run.tilt[1]);
   const s = surface(run, p.x, p.z), rest = restOf(run, s), gap = p.y - rest;
-  if (run.stage === 'mountain' && !s.edge && gap < 0.0012 && (run.onGround || gap <= 0)) {
+  if ((run.stage === 'mountain' || run.stage === 'funnel') && !s.edge && gap < 0.0012 && (run.onGround || gap <= 0)) {
     if (!run.onGround) land(run, s);
     run.onGround = true;
     let vn = v.x * n.x + v.y * n.y + v.z * n.z; if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; }
@@ -89,26 +89,27 @@ export function tick(run) {
     else { v.x += (gx + tx) * dt; v.y += (gy + ty) * dt; v.z += (gz + tz) * dt; }
     // the ground's row (engine material laws): rolling resistance as a share of g, a resting ball stays put until the pull beats rest,
     // ploughing that grows with the square of speed (deeper loose snow ploughs and rolls harder)
-    const F = GROUND[s.mat], deep = Math.min(0.08, s.snow || 0); let roll = F.roll + F.deepRoll * Math.min(0.035, deep); // (deeper powder ploughs harder but holds no harder at rest: 5 degrees always gets a ball going) if (run.dig) roll += F.dig;
+    const F = GROUND[s.mat], deep = Math.min(0.08, s.snow || 0); let roll = F.roll + F.deepRoll * Math.min(0.035, deep); /* deeper powder ploughs harder but holds no harder at rest: 5 degrees always gets a ball going */ if (run.dig) roll += F.dig;
     const dragQ = F.dragQ + F.deepDragQ * deep, sp = Math.hypot(v.x, v.y, v.z), rr = roll * G * n.y * dt;
     if (sp <= rr) { const pull = Math.hypot(gx + tx, gz + tz); if (pull < F.rest * G) { v.x = 0; v.y = 0; v.z = 0; } }
-    else { const f = (1 - rr / sp) / (1 + dragQ * sp * dt); v.x *= f; v.y *= f; v.z *= f; }
+    else { const over = Math.max(0, sp - F.vmax), f = (1 - rr / sp) / (1 + dragQ * sp * dt + 6 * over * over / sp * dt); v.x *= f; v.y *= f; v.z *= f; } // past the ground's calm speed it brakes hard (robert Jan 1: too fast)
     run.mat = s.mat; run.snow = s.snow || 0;
     const ox = p.x, oy = p.y, oz = p.z; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     const s2 = surface(run, p.x, p.z), rest2 = restOf(run, s2);
     if (wall(run, ox, s.y - (s.sink || 0), oz, s2)) {}
+    else if (s2.edge && run.stage === 'funnel') { run.onGround = false; if (s2.hole) { run.stage = 'hole'; run.holeT = run.t; run.events.push({ kind: 'hole2' }); } else { run.stage = 'out'; run.edgeT = run.t; run.events.push({ kind: 'out' }); } }
     else if (s2.edge) { run.onGround = false; run.exitOK = throughExit(p.x, p.z); run.events.push({ kind: 'edge', ok: run.exitOK }); }
     else if (p.y < rest2 + 0.0012) { p.y = rest2; vn = v.x * n.x + v.y * n.y + v.z * n.z; if (vn < 0) { v.x -= n.x * vn; v.y -= n.y * vn; v.z -= n.z * vn; } }
     else { run.onGround = false; }
-    if (run.onGround && run.T) run.T.stamp(p.x, p.z, run.dig ? 1 : 0.6);
+    if (run.onGround && run.T && run.stage === 'mountain') run.T.stamp(p.x, p.z, run.dig ? 1 : 0.6);
   } else {
     run.onGround = false; run.air += dt;
     const dark = run.stage === 'fall';
-    const k = dark ? G / (5.5 * 5.5) : 0.02; // in the dark the air holds the ball back to ~5.5 m/s
+    const k = dark ? G / (5.5 * 5.5) : run.stage === 'sky' ? G / 49 : 0.02; // in the dark the air holds the ball back to ~5.5 m/s; off the lip to ~7
     const sp = Math.hypot(v.x, v.y, v.z);
     v.y -= G * dt; v.x -= k * sp * v.x * dt; v.y -= k * sp * v.y * dt; v.z -= k * sp * v.z * dt;
-    const al = dark ? 1.8 : 0.6, lx = run.tilt[0] / TILT_MAX, lz = run.tilt[1] / TILT_MAX; v.x += lx * al * dt; v.z += lz * al * dt; // tilt steers the fall: which side of the peak you take is yours
-    if (dark) { const dx = p.x - MT.x, dz = p.z - MT.z, r = Math.hypot(dx, dz), lim = 0.08; if (r > lim) { v.x -= dx / r * 4 * dt; v.z -= dz / r * 4 * dt; v.x *= 1 - 2 * dt; v.z *= 1 - 2 * dt; } } // the dark keeps you over the summit's snow cap
+    const al = dark ? 1.8 : 0.6, lx = run.tilt[0] / PIT_TILT, lz = run.tilt[1] / PIT_TILT; v.x += lx * al * dt; v.z += lz * al * dt; // tilt steers the fall: which side of the peak you take is yours
+    if (dark) { const dx = p.x - MT.x, dz = p.z - MT.z, r = Math.hypot(dx, dz), lim = 0.3; if (r > lim) { v.x -= dx / r * 4 * dt; v.z -= dz / r * 4 * dt; v.x *= 1 - 2 * dt; v.z *= 1 - 2 * dt; } } // the dark keeps you over the summit's snow cap
     const ox = p.x, oy = p.y, oz = p.z; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
     if (dark && p.y < MT.top + 0.6) run.stage = 'mountain';
     if (run.stage === 'mountain') {
@@ -116,11 +117,19 @@ export function tick(run) {
       if (!s2.edge && !wall(run, ox, oy - BALL_R, oz, s2) && p.y <= rest2) { p.y = rest2; land(run, s2); run.onGround = true; }
       if (s2.edge && p.y < MT.top - MT.H - 0.6) { if (run.exitOK === undefined || run.exitOK === null) run.exitOK = throughExit(p.x, p.z); run.stage = 'sky'; run.edgeT = run.t; run.events.push({ kind: 'sky' }); }
     }
-    if (run.stage === 'sky' && run.t - run.edgeT > 1.6) { run.state = 'done'; run.finish = run.t; run.events.push({ kind: 'finish', t: run.t }); }
+    if (run.stage === 'sky' && run.exitOK) { // through the lip: down onto the funnel (its wood takes the fall)
+      const s2 = surface(run, p.x, p.z), rest2 = restOf(run, s2);
+      if (!s2.edge && p.y <= rest2) { p.y = rest2; run.stage = 'funnel'; run.fLandT = run.t; run.onGround = true; const vn = v.x * run.n.x + v.y * run.n.y + v.z * run.n.z;
+        if (vn < 0) { v.x -= run.n.x * vn; v.y -= run.n.y * vn; v.z -= run.n.z * vn; } v.x *= 0.35; v.y *= 0.35; v.z *= 0.35; run.air = 0; run.events.push({ kind: 'funnel', impact: -vn, x: p.x, z: p.z }); }
+      else if (p.y < FN.top - FN.H - 30) { run.state = 'done'; run.finish = run.t; run.events.push({ kind: 'finish', t: run.t }); } }
+    else if (run.stage === 'funnel') { const s2 = surface(run, p.x, p.z), rest2 = restOf(run, s2); if (s2.edge) { if (s2.hole) { run.stage = 'hole'; run.holeT = run.t; run.events.push({ kind: 'hole2' }); } else { run.stage = 'out'; run.edgeT = run.t; } } else if (p.y <= rest2) { p.y = rest2; land(run, s2); run.onGround = true; } }
+    else if (run.stage === 'sky' && run.t - run.edgeT > 1.6) { run.state = 'done'; run.finish = run.t; run.events.push({ kind: 'finish', t: run.t }); }
+    if (run.stage === 'hole' && run.t - run.holeT > 1.2) { run.state = 'done'; run.finish = run.t; run.events.push({ kind: 'finish', t: run.t, hole: true }); }
+    if (run.stage === 'out' && run.t - run.edgeT > 1.6) { run.state = 'done'; run.finish = run.t; run.exitOK = false; run.events.push({ kind: 'finish', t: run.t, out: true }); }
   }
   if (run.onGround) { run.spin.x = v.z / BALL_R; run.spin.z = -v.x / BALL_R; }
   run.speed = Math.hypot(v.x, v.y, v.z); if (run.dig) run.digT += dt; run.t += dt;
-  if (run.stage === 'mountain') run.mtT += dt;
+  if (run.stage === 'mountain') run.mtT += dt; else if (run.stage === 'funnel') run.fnT += dt;
 }
 
 function land(run, s) {

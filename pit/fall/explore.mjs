@@ -1,7 +1,7 @@
 // The route search (robert, Dec 31: "ask the bot to explore thousands of paths"). Rides thousands of random routes down the mountain on
 // four threads, then refines the fastest. Writes route.js (the fastest distinct routes, replayed by check.mjs and the page's ?bot=road) and
 // prints the gates: straight to the lip at least 30% slower than the best (or it never gets there), the best turns at least 4 times,
-// at least 3 different routes within 5% of the best. Usage: node explore.mjs [randoms=2400] [refine=1200]
+// at least 3 different routes within 5% of the best. Usage: node explore.mjs [randoms=480] [refine=360] (the 10x mountain: a ride is seconds of CPU, not milliseconds)
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { writeFileSync } from 'node:fs';
 import { makeRun, tick, makeTracks, enterFall } from './roll.js';
@@ -32,25 +32,27 @@ if (!isMainThread) {
     parentPort.postMessage(out);
   });
 } else {
-  const NR = +(process.argv[2] || 2400), NM = +(process.argv[3] || 1200), W = 4, t0 = Date.now();
+  const NR = +(process.argv[2] || 480), NM = +(process.argv[3] || 360), W = 4, t0 = Date.now();
   const workers = Array.from({ length: W }, () => new Worker(new URL(import.meta.url)));
   const job = (w, m) => new Promise((res) => { w.once('message', res); w.postMessage(m); });
   let all = (await Promise.all(workers.map((w, i) => job(w, { kind: 'random', n: Math.ceil(NR / W), seed: 1000 + i })))).flat();
   const fin = () => all.filter((r) => r.ok).sort((a, b) => a.t - b.t);
   console.log('randoms', all.length, 'finished', fin().length, 'best', fin()[0]?.t.toFixed(2), (Date.now() - t0) / 1000 + ' s');
-  for (let round = 0; round < 3; round++) { // refine: mutate the 12 fastest distinct
-    const el = distinct(fin(), 12, 0.35).map((r) => r.route), per = Math.ceil(NM / 3 / W / Math.max(1, el.length));
+  for (let round = 0; round < (+process.env.ROUNDS || 3); round++) { // refine: mutate the 12 fastest distinct
+    const pool = fin().length >= 6 ? fin() : fin().concat(all.filter((r) => !r.ok).sort((a, b) => b.reach - a.reach));
+    const el = distinct(pool, 12, 3.5).map((r) => r.route), per = Math.ceil(NM / 3 / W / Math.max(1, el.length));
     const more = (await Promise.all(workers.map((w, i) => job(w, { kind: 'mutate', elite: el, n: per, seed: 5000 + round * 10 + i })))).flat(); all = all.concat(more);
-    console.log('refine', round, 'rides', all.length, 'best', fin()[0]?.t.toFixed(2));
+    console.log('refine', round, 'rides', all.length, 'finished', fin().length, 'best', fin()[0]?.t.toFixed(2), 'reach', Math.max(...all.map((r) => r.reach)).toFixed(1));
   }
   workers.forEach((w) => w.terminate());
   const run0 = landed(), straight = [99, 2, 1.4, 1, 0.7].map((v) => ride(run0, straightRoute(v), tick));
-  const best = fin()[0], top = distinct(fin(), 8, 0.35), near = top.filter((r) => r.t <= best.t * 1.05);
+  if (!fin().length) { console.log('nothing finished'); process.exit(1); }
+  const best = fin()[0], top = distinct(fin(), 8, 3.5), near = top.filter((r) => r.t <= best.t * 1.05);
   const sBest = straight.filter((s) => s.ok).sort((a, b) => a.t - b.t)[0];
   const gates = { best: +best.t.toFixed(2), bestTurns: best.turns, straight: sBest ? +sBest.t.toFixed(2) : 'never', straightRatio: sBest ? +(sBest.t / best.t).toFixed(2) : null, within5: near.length,
     rides: all.length, finished: fin().length, secs: (Date.now() - t0) / 1000 };
   const pass = { straight: !sBest || sBest.t >= best.t * 1.3, turns: best.turns >= 4, routes: near.length >= 3 };
   console.log(JSON.stringify(gates), JSON.stringify(pass));
-  writeFileSync(new URL('./route.js', import.meta.url), '// written by explore.mjs: the fastest distinct routes it found (rides ' + all.length + ')\nexport const ROUTES = ' + JSON.stringify(top.map((r) => ({ t: +r.t.toFixed(3), turns: r.turns, pts: r.route.pts, vmax: r.route.vmax }))) + ';\n');
+  writeFileSync(new URL('./route.js', import.meta.url), '// written by explore.mjs: the fastest distinct routes it found (rides ' + all.length + ')\nexport const ROUTES = ' + JSON.stringify(top.map((r) => ({ t: +r.t.toFixed(3), turns: r.turns, ...r.route }))) + ';\n');
 }
 function distinct(list, n, minApart) { const out = []; for (const r of list) { if (out.every((o) => apart(o.path, r.path) > minApart)) out.push(r); if (out.length >= n) break; } return out; }
