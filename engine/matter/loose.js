@@ -129,7 +129,7 @@ function makeGrid(W, H, R, seed) {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = (i - c0) * h, dz = (j - c1) * h, d2 = dx * dx + dz * dz; if (d2 >= RB * RB) continue; const q = j * NX + i; if (X[q] || pudQ(q) > .5) continue; /* water: no carving under it */ const low = yC - Math.sqrt(RB * RB - d2) - (O.lump ? O.lump(dx, dz, d2, RB) : 0) /* what is stuck on the ball cuts too (robert Dec 29: 'if your ball accumulate things, the things should also adjust the carve outline and add randomness'): the lump under this cell, as the ball is turned right now */, keep = Math.min(S[q], K[q]);
       const fl = Math.max(low, keep); if (S[q] > fl) { const r = S[q] - fl; S[q] -= r; vol += r; cmp += r * mat(q).compact; n++; }
       if (low < Math.min(S[q], sRef) + 0.3) P[q] = Math.min(1, P[q] + 0.5); }
-    if (vol <= 0) return 0; const put = vol - cmp; let wsum = 0; const Wt = [];
+    if (vol <= 0) return 0; const put = O.flowK ? vol : vol - cmp; /* where the sand is the puzzle (cover.flow) none of it packs away: there is only so much on the board */ let wsum = 0; const Wt = [];
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (X[q] || pudQ(q) > .5) continue; const dx = (i - c0) * h, dz = (j - c1) * h, d = Math.hypot(dx, dz); if (d < RB || d > ro * h) continue; const nx = dx / d, nz = dz / d, a = nx * ux + nz * uz;
       const sa = Math.min(1, Math.max(0, (a + 0.6) / 0.5)), w = (1 - mv) * 0.5 + mv * (Math.max(0, a) + 0.45 * (1 - Math.abs(a)) * sa * sa * (3 - 2 * sa)), u = (d - RB) / (0.28 * RB), f = w * Math.exp(-u * u) * (1 - Math.min(1, (d - RB) / (ro * h - RB)));
       if (f > 1e-4) { Wt.push(q, f); wsum += f; } }
@@ -141,9 +141,15 @@ function makeGrid(W, H, R, seed) {
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (!X[q]) S[q] = Math.max(Math.min(S[q], K[q]), T[(j - j0) * w + i - i0]); } } }
     O.moved += vol; relax(i0 - 6, i1 + 6, j0 - 6, j1 + 6, 2); mark(j0 - 6, j1 + 6); { const t = O.hot; if (i0 - 6 < t[0]) t[0] = i0 - 6; if (i1 + 6 > t[1]) t[1] = i1 + 6; if (j0 - 6 < t[2]) t[2] = j0 - 6; if (j1 + 6 > t[3]) t[3] = j1 + 6; } return vol; };
 
+  { /* where the sand is the puzzle (cover.flow) the scrape must not lose or make any: what the rut's crumbling rim and the packing took is put back on the ring the ball pushed up */
+    const raw = O.scrape; O.scrape = (x, z, yC, vx, vz) => { if (!O.flowK) return raw(x, z, yC, vx, vz); const RB = O.rB || R, c0 = ci(x), c1 = cj(z), ro = RB / h * 1.7 + 10, i0 = Math.max(0, Math.floor(c0 - ro)), i1 = Math.min(NX - 1, Math.ceil(c0 + ro)), j0 = Math.max(0, Math.floor(c1 - ro)), j1 = Math.min(NZ - 1, Math.ceil(c1 + ro));
+      const sum = () => { let t = 0; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (!X[q]) t += S[q]; } return t; }, before = sum(), v = raw(x, z, yC, vx, vz), lost = before - sum();
+      if (Math.abs(lost) > 1e-7) { const cells = []; for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const q = j * NX + i; if (X[q]) continue; const d = Math.hypot(i - c0, j - c1) * h; if (d > RB && d < RB * 1.7 && (lost > 0 || S[q] > 0.3)) cells.push(q); } if (cells.length) { const e = lost / cells.length; for (const q of cells) S[q] = Math.max(0, S[q] + e); } }
+      return v; }; }
+
   // over time: snow falls (more into hollows: snowfall lab, a uniform fall never fills a trough), mud oozes flat. A band of rows per frame
   O.clumps = [];
-  O.tick = (dt) => { if (!O.on) return; const B = 24;
+  O.tick = (dt) => { if (!O.on) return; const B = 24; if (O.flowK) flowStep(dt);
     if (!O.sim && O.clumps.length < 8 && O.rims.length && rnd() < dt * 0.6) { const n = Math.floor(rnd() * O.rims.length), L = O.rims[n]; if (L.length) { const k = Math.floor(rnd() * L.length / 2) * 2, q = L[k]; if (M[q] === 1 && !X[q] && S[q] > 0.8) { const i = q % NX, j = (q - i) / NX, x = (i + 0.5) * h - W / 2, z = (j + 0.5) * h - H / 2, o = O.holesL[n], a = 0.5 + rnd() * 0.4; for (const e of [0, 1, -1, NX, -NX]) S[q + e] = Math.max(0.3, S[q + e] - a * (e ? 0.5 : 1)); K[q] = Math.min(K[q], S[q]); mark(j - 1, j + 1); O.clumps.push({ x, z, y: S[q], cx: o.x, cz: o.z, r: o.r, s: 0.35 + 0.35 * rnd() }); } } } /* robert: packets of mud fall into the holes now and then, off the lip */
     for (let b = 0; b < B; b++) { const j = O.fallJ = (O.fallJ + 1) % NZ; if (j < 7 || j >= NZ - 7) continue; let ch = false;
       for (let i = 7; i < NX - 7; i++) { const q = j * NX + i; if (X[q]) continue; const m = mat(q), dtb = dt * NZ / B;
@@ -174,6 +180,39 @@ function makeGrid(W, H, R, seed) {
   O.addBand = (amt, j0, j1) => { j0 = Math.max(3, j0); j1 = Math.min(NZ - 4, j1); const v = (p, q) => X[p] ? S[q] : S[p];
     for (let q = j0 * NX; q < (j1 + 1) * NX; q++) { if (X[q]) { S[q] += amt * .9; continue; } /* Mac 1940: the hidden sand under walls must rise too, or the mesh dips at the wall edge (dark dashes) */ const ring = (v(q - 3, q) + v(q + 3, q) + v(q - 3 * NX, q) + v(q + 3 * NX, q)) * .25, hol = Math.max(0, Math.min(1, (ring - S[q]) / .15)); S[q] += amt * (.35 + 1.9 * hol); }
     relax(1, NX - 2, j0 - 1, j1 + 1, 1); mark(j0 - 1, j1 + 1); }; /* Mac 1929: the rise fills the ripple troughs first, so the ripples drown. Mac 1936: done a band of rows per frame (the whole board at once cost 26-30 ms), and wall/hole cells count as level ground (the serrated edge along the walls) */
+  // SAND THAT MOVES (run 6 Sand, studio Jan 1: 'the sand is yours to move'; robert: 'go on sand'). Off unless the level asks (cover.flow).
+  // Tilt makes the free sand creep to the low side, cell to cell, and nothing is lost on the way: it banks up against walls (a berm),
+  // runs through gaps, and what goes over a hole's edge is counted into that hole. A hole that has taken its fill is floor from then on;
+  // a buried finish opens when the sand over it is moved off. opt: { k speed, heaps [[x, z, r, height mm]], fill mm (a hole takes
+  // this depth of sand over its own area; 0 = bottomless), bury mm (the finish starts under sand and opens when less than this lies on it) }
+  const HI = new Int16Array(NN).fill(-1), BS = new Float32Array(NN); /* BS: sand that lies still for good (the plug of a filled hole) */ O.HI = HI; O.capH = 99; O.flowK = 0; O.shut = []; O.cap2 = [];
+  const holeCells = (n, f) => { const o = O.holesL[n], r1 = o.r - 0.3; for (let j = Math.max(0, Math.floor(cj(o.z - o.r))); j <= Math.min(NZ - 1, Math.ceil(cj(o.z + o.r))); j++) for (let i = Math.max(0, Math.floor(ci(o.x - o.r))); i <= Math.min(NX - 1, Math.ceil(ci(o.x + o.r))); i++) { const x = (i + 0.5) * h - W / 2, z = (j + 0.5) * h - H / 2; if ((x - o.x) ** 2 + (z - o.z) ** 2 < r1 * r1) f(j * NX + i, j); } };
+  const cover = (n, level, plug) => { let j0 = NZ, j1 = 0; holeCells(n, (q, j) => { X[q] = 0; HI[q] = -1; M[q] = 2; S[q] = level; K[q] = plug ? level : Math.max(0.05, level - 0.3); BS[q] = plug ? level : 0; /* a filled hole is packed sand: it stays where it is and the ball rolls on it; only what lands on top moves on */ P[q] = 0.6; D[q] = 0; j0 = Math.min(j0, j); j1 = Math.max(j1, j); }); O.rims[n] = []; O.shut[n] = 1; if (j1 >= j0) mark(j0 - 1, j1 + 1); };
+  const ringLevel = (n) => { const o = O.holesL[n]; let sum = 0, c = 0; for (let a = 0; a < 24; a++) { const i = Math.round(ci(o.x + Math.cos(a * 0.2618) * (o.r + 1.2))), j = Math.round(cj(o.z + Math.sin(a * 0.2618) * (o.r + 1.2))); if (i < 0 || j < 0 || i >= NX || j >= NZ) continue; const q = j * NX + i; if (!X[q]) { sum += S[q]; c++; } } return c ? sum / c : 0; };
+  O.flowSetup = (opt) => { HI.fill(-1); BS.fill(0); O.capH = opt && opt.capH > 0 ? opt.capH : 99; O.shut = O.holesL.map(() => 0); O.flowK = 0; O.hole = null; if (!opt || !O.on) return; const m2 = LOOSE_MATS[2];
+    for (const [x0, z0, r, ht] of opt.heaps || []) for (let j = Math.max(1, Math.floor(cj(z0 - r))); j <= Math.min(NZ - 2, Math.ceil(cj(z0 + r))); j++) for (let i = Math.max(1, Math.floor(ci(x0 - r))); i <= Math.min(NX - 2, Math.ceil(ci(x0 + r))); i++) { const q = j * NX + i; if (X[q]) continue;
+      const d = Math.hypot((i + 0.5) * h - W / 2 - x0, (j + 0.5) * h - H / 2 - z0) / r; if (d >= 1) continue; const add = ht * (1 - d * d) * (1 - d * d); S[q] += add; K[q] = Math.max(m2.film, S[q] - m2.sink * R); } /* a heap: a smooth mound of loose sand on top of the pour */
+    O.holesL.forEach((o, n) => holeCells(n, (q) => { HI[q] = n; }));
+    O.cap2 = O.holesL.map((o) => o.end || !(opt.fill > 0) ? 0 : Math.PI * o.r * o.r * opt.fill); O.bury = opt.bury > 0 ? opt.bury : 0; O.flowK = opt.k === undefined ? 1 : opt.k;
+    if (O.bury) O.holesL.forEach((o, n) => { if (o.end) cover(n, Math.max(O.bury + 0.8, ringLevel(n))); }); /* the finish starts under the sand */
+    O.dirty = [0, NZ - 1]; };
+  // how much sand there is, mm3: on the board and down the holes. It never changes while the sand moves.
+  O.amount = () => { let s = 0; for (let q = 0; q < NN; q++) if (!X[q]) s += S[q]; s *= h * h; for (const d of O.drained) s += d; return s; };
+  function flowStep(dt) { const m2 = LOOSE_MATS[2], film = m2.film, sinkR = m2.sink * R, beta = 0.4, c = O.flowK * 125 * dt / h; /* at 5 degrees the sheet slides about 9 mm a second */ let any = false, j0 = NZ, j1 = 0;
+    if (Math.hypot(O.gx, O.gz) >= 0.017) for (let ax = 0; ax < 2; ax++) { const g = ax ? O.gz : O.gx, a = Math.abs(g); if (a < 0.004) continue; const sg = g > 0 ? 1 : -1, off = ax ? sg * NX : sg, f = Math.min(0.5, c * Math.max(0, a - 0.012)), lim = a * h / beta; if (f <= 0) continue; /* under a degree of tilt nothing creeps: a level board is calm */
+      for (let jj = 0; jj < NZ; jj++) { const j = ax === 1 && sg > 0 ? NZ - 1 - jj : jj, nj = ax ? j + sg : j; if (nj < 0 || nj >= NZ) continue; let row = false;
+        for (let ii = 0; ii < NX; ii++) { const i = ax === 0 && sg > 0 ? NX - 1 - ii : ii, ni = ax ? i : i + sg; if (ni < 0 || ni >= NX) continue; const q = j * NX + i; if (X[q] || M[q] !== 2) continue; const free = S[q] - (BS[q] > film ? BS[q] : film); if (free <= 0.01) continue; /* downstream cells first: a grain moves one cell a step */
+          const p = q + off; let amt;
+          if (X[p]) { const n = HI[p]; if (n < 0 || O.holesL[n].end) continue; /* a wall, or the finish: the sand banks up against it */ amt = free * f; S[q] -= amt; O.drained[n] += amt * h * h; }
+          else { amt = Math.min(free * f, lim - (S[p] - S[q]), O.capH - S[p] /* a bank never stands higher than the wall it leans on: the sand backs up behind it instead */); /* the cell ahead has already passed its own sand on, so a level sheet slides as one; it stops where the sand ahead stands higher than this tilt can push it (a berm against a wall holds about twice that slope at most) */ if (amt < 1e-5) continue; S[q] -= amt; S[p] += amt; if (K[p] < S[p] - sinkR) K[p] = S[p] - sinkR; P[p] *= 0.97; }
+          if (K[q] > S[q]) K[q] = S[q]; P[q] *= 0.97; row = true; }
+        if (row) { any = true; if (j < j0) j0 = j; if (j > j1) j1 = j; } } }
+    if (any) mark(Math.max(0, j0 - 1), Math.min(NZ - 1, j1 + 1));
+    for (let n = 0; n < O.holesL.length; n++) { const o = O.holesL[n];
+      if (!O.shut[n] && O.cap2[n] > 0 && O.drained[n] >= O.cap2[n]) { const lv = Math.max(1, Math.min(m2.depth, ringLevel(n))); let cells = 0; holeCells(n, () => cells++); cover(n, lv, true); O.drained[n] -= cells * lv * h * h; /* full: the sand that went in is the sand that now lies in it */ O.hole = O.hole || []; O.hole.push([n, 'full']); }
+      else if (O.shut[n] && o.end && O.bury) { let sum = 0, cn = 0; holeCells(n, (q) => { sum += S[q]; cn++; }); if (cn && sum / cn < O.bury) { let j0b = NZ, j1b = 0; holeCells(n, (q, j) => { O.drained[n] += S[q] * h * h; X[q] = 1; HI[q] = n; j0b = Math.min(j0b, j); j1b = Math.max(j1b, j); }); O.shut[n] = 0; mark(j0b - 1, j1b + 1); O.hole = O.hole || []; O.hole.push([n, 'open']); } } } /* dug out: the little sand left on it falls in */
+    return any; }
+  O.flowStep = flowStep;
   O.relaxAt = (x, z, r, it) => relax(Math.floor(ci(x - r)), Math.ceil(ci(x + r)), Math.floor(cj(z - r)), Math.ceil(cj(z + r)), it);
   // the material under the ball, and whether its own earlier track packed it (the fast lane)
   O.matAt = (x, z) => { const i = Math.round(ci(x)), j = Math.round(cj(z)); if (i < 0 || j < 0 || i >= NX || j >= NZ) return null; const q = j * NX + i; return { kind: M[q], packed: P[q] > 0.5 && S[q] <= K[q] + 0.4 }; };
@@ -184,8 +223,11 @@ function makeGrid(W, H, R, seed) {
 const NAMES = ['snow', 'mud', 'sand'], LANE = NAMES.map((n) => ({ ...MAT[n], dragQ: 0, ...MAT[MAT[n].packed] })), EASE = { snow: [0.7, 0.5], mud: [0.95, 0.9], sand: [1, 1] }, OLD_LANE = NAMES.map((n, i) => ({ ...LANE[i], roll: LANE[i].roll * EASE[n][0], drag: LANE[i].drag * EASE[n][1] })), /* an old lane: roll and drag eased by matter. Snow packs to a hard fast track (strongest memory), mud keeps a slick rut, sand barely firms up */ R0 = 5.6; /* LANE: a pressed trail is the same matter, rolling easier */ // the layer is tuned to the standard ball
 export function makeLoose(board, cover) {
   const O = makeGrid(board.W, board.H, R0, 20261227);
-  const key = cover.mat + '/' + (cover.depth || ''), had = board.pour && board.pour.key === key ? board.pour : null; /* the board keeps its first pour for the next tries */
+  const key = cover.mat + '/' + (cover.depth || '') + '/' + (cover.bury || ''), had = board.pour && board.pour.key === key ? board.pour : null; /* the board keeps its first pour for the next tries */
   O.setup(cover.mat, [], board.holes, board.walls.filter((w) => !w.outer).map((w) => [w.x0, w.x1, w.z0, w.z1]), null, null, { pour: had, keep: had ? null : (p) => { p.key = key; board.pour = p; } });
+  const FL = cover.mat === 'sand' && cover.flow ? { k: cover.flow === true ? 1 : +cover.flow, heaps: cover.heaps, fill: cover.fill === undefined ? 5 : cover.fill, bury: cover.bury, capH: Math.min(...board.walls.map((w) => w.h)) - 1.5 } : cover.heaps ? { k: 0, heaps: cover.heaps } : null; /* run 6 Sand: sand that the tilt moves (cover.flow), starting heaps (cover.heaps), holes that fill (cover.fill mm), a buried finish (cover.bury mm) */
+  for (const hh of board.holes) hh.shut = false; O.flowSetup(FL); O.shut.forEach((v, n) => { board.holes[n].shut = !!v; });
+  O.holeNews = () => { const e = O.hole; O.hole = null; if (e) for (const [n, what] of e) board.holes[n].shut = what === 'full'; return e; }; /* holes that filled up or were dug out since the last call: [[hole number, 'full' | 'open']] */
   let n = 0;
   O.supportAt = (x, z) => O.support(x, z) - R0;       // the ground's height under a ball here (it rests on the packed floor)
   O.depthAt = O.topAt = (x, z) => O.top(x, z);         // the surface's height
@@ -204,7 +246,7 @@ export function makeLoose(board, cover) {
   // snow packs hard and keeps everything; mud keeps its ruts, a little oozed; sand slumps and the wind works on it, so a third is gone.
   const fresh = { S: O.S.slice(), P: O.P.slice(), D: O.D.slice(), K: O.K.slice() }, KEEP = { snow: 1, mud: 0.85, sand: 0.7 };
   O.get = () => ({ S: O.S.slice(), P: O.P.slice(), D: O.D.slice(), K: O.K.slice() });
-  O.set = (m) => { if (!m || m.S.length !== O.NN) return; const k = KEEP[cover.mat] == null ? 0.5 : KEEP[cover.mat];
+  O.set = (m) => { if (!m || m.S.length !== O.NN || O.flowK) return; /* sand that moves is a puzzle: every try starts on the first pour */ const k = KEEP[cover.mat] == null ? 0.5 : KEEP[cover.mat];
     for (const f of ['S', 'P', 'D', 'K']) { const a = O[f], b = m[f], c = fresh[f]; for (let q = 0; q < O.NN; q++) a[q] = c[q] + (b[q] - c[q]) * k; }
     O.full = true; O.dirty = [0, O.NZ - 1]; };
   return O;
