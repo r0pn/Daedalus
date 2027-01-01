@@ -89,7 +89,7 @@ function update(dt) {
   } else if (phase === 'pit') {
     let lean, dig;
     let each = null;
-    if (bot) { each = (r) => { const [l, d] = bot(r); r.want = [l[0] * PIT_TILT, l[1] * PIT_TILT]; r.dig = d; }; each(run); lean = run.want; dig = run.dig; }
+    if (bot) { each = (r) => { const [l, d] = bot(r); r.want = [l[0] * PIT_TILT, l[1] * PIT_TILT]; r.dig = d; }; lean = run.want; dig = run.dig; } /* the bot is asked once per step, inside advance: one extra call a frame moved its counters on and the road replay drifted off the lip (Mac Jan 1) */
     else { const t = tilt.read().map((v) => v * PIT_TILT / TILT_MAX); dig = fingers > 0 || !!keys[' ']; // the hand's tilt, scaled to the mountain's
       if ((run.stage === 'mountain' && run.landed) || run.stage === 'funnel') { // robert Jan 1: tilting turns and pitches the mountain. Left/right turns it under the ball (the eye turns with
         // you) and leans it a little, so the turn carves; forward tips it down the way you face, back holds you
