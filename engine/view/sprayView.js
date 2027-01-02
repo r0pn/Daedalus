@@ -44,6 +44,7 @@ const FRAG = `uniform float uShadow, uT, uSunny; uniform vec3 uSunC, uSky, uMudC
 
 // opts: sun (direction to the sun in the board's frame), sunC, sky (uniform objects of the light path), height (pixels drawn top to bottom), sunny (0..1), mud, sand (colours)
 export function makeSprayView(group, opts) {
+  let warm = 2;
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const A = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), B = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4), K = new THREE.InstancedBufferAttribute(new Float32Array(NP * 4), 4); for (const a of [A, B, K]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aA', A); g.setAttribute('aB', B); g.setAttribute('aK', K); g.instanceCount = 0;
   const U = { uSun: opts.sun, uSunC: opts.sunC, uSky: opts.sky, uPx: { value: 800 }, uT: { value: 0 }, uSunny: { value: 1 }, uMudC: { value: new THREE.Vector3(...(opts.mud || [0.07, 0.046, 0.028])) }, uSandC: { value: new THREE.Vector3(...(opts.sand || [0.69, 0.55, 0.38])) } };
@@ -51,7 +52,7 @@ export function makeSprayView(group, opts) {
   const shade = new THREE.Mesh(g, mat(1)), body = new THREE.Mesh(g, mat(0)); shade.renderOrder = 5; body.renderOrder = 6; shade.name = 'sprayShade'; body.name = 'spray';
   for (const m of [shade, body]) { m.frustumCulled = false; m.layers.set(1); m.castShadow = m.receiveShadow = false; group.add(m); }
   return {
-    sync(S) { const P = S ? S.ps : [], n = Math.min(P.length, NP), a = A.array, b = B.array, k = K.array; g.instanceCount = n; shade.visible = body.visible = n > 0; if (!n) return; U.uT.value = S.t; U.uPx.value = opts.height(); U.uSunny.value = opts.sunny();
+    sync(S) { const P = S ? S.ps : [], n = Math.min(P.length, NP), a = A.array, b = B.array, k = K.array; g.instanceCount = n; shade.visible = body.visible = n > 0; if (n) warm = 0; else if (warm > 0) { warm--; g.instanceCount = 1; shade.visible = body.visible = true; } /* a new board's first pictures draw one grain of no size, so the chip builds these shaders while the board loads, not at the first chip that flies */ if (!n) return; U.uT.value = S.t; U.uPx.value = opts.height(); U.uSunny.value = opts.sunny();
       for (let i = 0; i < n; i++) { const d = P[i], o = i * 4, nx = !d.cut && d.s && i + 1 < n && P[i + 1].s === d.s ? P[i + 1] : null; a[o] = d.x; a[o + 1] = d.y; a[o + 2] = d.z; a[o + 3] = d.r;
         if (nx) { b[o] = nx.x; b[o + 1] = nx.y; b[o + 2] = nx.z; b[o + 3] = nx.r; } /* still joined to the next bead of its thread */
         else { const tail = d.s ? 0 : d.k === MUD ? 0.005 : d.k === WATER ? 0.0015 : 0; /* the last bead of a thread is drawn round: a tail along its own flight bent the thread's end into a hook (Mac, spray-1229-1300) */ b[o] = d.x - d.vx * tail; b[o + 1] = d.y - d.vy * tail; b[o + 2] = d.z - d.vz * tail; b[o + 3] = d.r * (tail ? 0.8 : 1); } /* a liquid drop is drawn out a little along its flight; a grain or a flake is not */

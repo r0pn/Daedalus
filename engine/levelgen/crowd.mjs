@@ -28,7 +28,7 @@ const prof = (LN, grip) => { const k = Math.round(grip * 50); if (!LN.pr.has(k))
 
 export function session(level, LN, z, seed, opt = {}) { const K = hand(z), tries = opt.tries ?? 10, maxT = opt.maxT ?? 60; let grip = K.pace, best = Infinity, firstWin = 0; const runs = [];
   for (let k = 1; k <= tries; k++) { const r = drive(level, LN.g, prof(LN, grip), { noise: noise(K, seed * 31 + k), lag: K.lag, kp: K.kp, kd: K.kd, maxT, trace: opt.trace && k === 1 });
-    const won = r.out === 'won'; runs.push({ won, t: r.t, touches: r.touches, grip, trace: r.trace, out: r.out });
+    const won = r.out === 'won'; runs.push({ won, t: r.t, touches: r.touches, grip, trace: r.trace, out: r.out, fell: r.fell });
     if (won) { if (!firstWin) firstWin = k; best = Math.min(best, r.t); grip = Math.min(0.95, grip * 1.07); } else grip = Math.max(0.1, grip * 0.85); }
   return { z, best, firstWin, first: runs[0], runs }; }
 

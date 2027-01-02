@@ -7,25 +7,24 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 14px/1.35 -apple-system,system-ui,sans-serif;color:#f1e4cf;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
 #view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 5px) 10px 5px;display:flex;align-items:center;justify-content:space-between;background:#0d0906;z-index:4}
-#where{display:flex;align-items:center;gap:8px;font:600 12px/1 -apple-system,system-ui,sans-serif;min-width:92px}
-#pips{display:flex;gap:3px}#pips i{width:6px;height:6px;border-radius:50%;background:#d9a860}#pips i.x{background:none;box-shadow:inset 0 0 0 1px #8a6a45}
+#where{font:600 12px/1 -apple-system,system-ui,sans-serif;min-width:92px}
 .pull{display:flex;border-radius:999px;background:rgba(250,240,222,.14)}
 .pull button{all:unset;padding:7px 11px;border-radius:999px;font:600 12px/1 -apple-system,system-ui,sans-serif;color:#f1e4cf}.pull button.on{background:#f3e6cd;color:#3a2414}
 #build{font-size:10px;letter-spacing:.02em;min-width:92px;text-align:right;color:#cdbb9d}
 #status{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);text-align:center;font-size:12px;color:#fbf0dc;text-shadow:0 1px 3px #000;z-index:5}
 #allow{all:unset;display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:12px 22px;border-radius:999px;background:#f3e6cd;color:#3a2414;font-weight:600;z-index:6}
 #veil{position:fixed;inset:0;background:#050302;opacity:0;pointer-events:none;z-index:3;transition:opacity .22s}
+#name small{display:block;margin-top:8px;font-size:15px;font-weight:500;color:#e6d6ba}
 #name{position:fixed;left:0;right:0;top:44%;text-align:center;z-index:3;pointer-events:none;opacity:0;transition:opacity .22s;font:600 20px/1.3 -apple-system,system-ui,sans-serif}
 #card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(13,9,6,.72);z-index:5;padding:60px 28px 30px;text-align:center}
 #card h1{margin:0;font:600 30px/1.15 -apple-system,system-ui,sans-serif}#card p{margin:0;max-width:300px;color:#e6d6ba}
 #card .pull button{padding:12px 20px;font-size:15px}
 #lv{display:grid;grid-template-columns:repeat(5,44px);gap:8px}#lv button{all:unset;height:44px;border-radius:50%;text-align:center;font:600 15px/44px -apple-system,system-ui,sans-serif;background:rgba(250,240,222,.14)}#lv button.on{background:#f3e6cd;color:#3a2414}
-#go,#stay{all:unset;padding:15px 34px;border-radius:999px;background:#f3e6cd;color:#3a2414;font:600 17px/1 -apple-system,system-ui,sans-serif}#stay{display:none;background:rgba(250,240,222,.14);color:#f1e4cf;font-size:15px}
-</style></head><body>
+#go{all:unset;padding:15px 34px;border-radius:999px;background:#f3e6cd;color:#3a2414;font:600 17px/1 -apple-system,system-ui,sans-serif}</style></head><body>
 <div id="view"></div>
 <div id="veil"></div><div id="name"></div>
-<div id="hud"><div id="where"><span id="lvl"></span><span id="pips"></span></div><div class="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><div id="build">/*BUILD*/ <span id="gov"></span></div></div>
+<div id="hud"><div id="where"><span id="lvl"></span></div><div class="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><div id="build">/*BUILD*/ <span id="gov"></span></div></div>
 <div id="status"></div><button id="allow">Allow tilt</button>
-<div id="card"><h1 id="t"></h1><p id="s"></p><div class="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><p id="pt"></p><div id="lv"></div><button id="go"></button><button id="stay">Stay on this board</button></div>
+<div id="card"><h1 id="t"></h1><p id="s"></p><div class="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><p id="pt"></p><div id="lv"></div><button id="go"></button></div>
 <script>/*BUNDLE*/</script>
 </body></html>

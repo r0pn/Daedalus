@@ -330,4 +330,11 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const small = (p) => roll({ ball: { r: 1.5 }, ...(p === undefined ? {} : { pull: p }) }, T).x; ok(small() === small(1) && small(0.5) > 1.7 * small(1) && roll({ pull: 0.5 }, T).x === g0, 'pull: the default is the game rule to the last digit; halfway frees a 3 mm ball and leaves the 11.2 mm one as it was');
 }
 
+{ // the ball's cracks in a descent (robert Jan 1: three falls split it)
+  const { makeCracks, newTry, crackStep, split, mend } = await import('../rules/crack.js'), { DESCENT } = await import('../levelgen/out/descent.js'), R = makeRun({ ...DESCENT[8], pull: 1 }), C = makeCracks(), hit = (v, soft) => ({ kind: 'hit', speed: v, soft }), fell = { kind: 'fell', hole: { end: false } }, hard = 171 * R.board.pull;
+  const a = [crackStep(C, R, [hit(hard * 0.9), hit(900, true)]), crackStep(C, R, [hit(hard)]), crackStep(C, R, [hit(hard)])]; newTry(C); a.push(crackStep(C, R, [hit(hard)]), crackStep(C, R, [{ kind: 'fell', hole: { end: true } }]), crackStep(C, R, [fell]));
+  ok(a.join() === '0,1,0,1,0,4' && mend(C) === 4 && C.q === 2 && mend(C) === 2 && C.q === 0, 'cracks: a soft touch, a bag and the exit cost nothing, a hard knock a quarter once a try, a wrong hole one; a repair closes one');
+  crackStep(C, R, [fell]); crackStep(C, R, [fell]); const two = split(C); crackStep(C, R, [fell]); ok(!two && split(C), 'cracks: the third fall splits the ball, not the second');
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

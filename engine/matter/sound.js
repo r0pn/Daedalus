@@ -41,7 +41,9 @@ export function makeSound() {
   // bronze on wood: a short hollow body note and a bright tick, as loud as the hit was hard
   // bronze ringing: a struck bell's uneven partials, each dying at its own pace (studio, Dec 30: 'a short wooden thunk with a bronze ring', 'a soft two-note bronze chime')
   const bell = (f, a, dur, when = 0) => { tone(f, a, dur, when); tone(f * 2.76, a * 0.42, dur * 0.6, when); tone(f * 5.4, a * 0.16, dur * 0.32, when); };
-  const knock = (k) => { if (!ok('knock', 0.07)) return; k = Math.min(1, k); const f = 250 + 190 * Math.sqrt(k) + 25 * Math.random(); /* a harder hit rings higher as well as louder */ tone(f, 0.08 + 0.5 * Math.pow(k, 0.7), 0.07 + 0.05 * k); /* loudness keeps rising to the hardest hits (it flattened above 90 mm/s) */ tone(f * 2.13, 0.14 * k, 0.05, 0, 'triangle'); click(1700 + 1500 * k, 1.2, 0.55 * k, 0.025); };
+  S.crack = 0; /* whole cracks in the ball, 0 to 3: it rings lower, shorter and with a buzz */
+  S.cracked = (q) => { if (!S.on) return; const big = q >= 3; click(2600, 2, big ? 0.7 : 0.4, 0.04); click(4300, 3, big ? 0.5 : 0.25, 0.07, 0.02); tone(big ? 130 : 310, big ? 0.5 : 0.22, big ? 0.35 : 0.12, 0, 'triangle'); if (big) { tone(97, 0.4, 0.5, 0.05); click(900, 0.8, 0.5, 0.2, 0.04); } };
+  const knock = (k) => { if (!ok('knock', 0.07)) return; k = Math.min(1, k); const dull = Math.min(3, S.crack || 0), f = (250 + 190 * Math.sqrt(k) + 25 * Math.random()) * (1 - 0.13 * dull); if (dull) tone(f * 1.06, 0.13 * k * dull, 0.06, 0, 'triangle'); /* a harder hit rings higher as well as louder */ tone(f, 0.08 + 0.5 * Math.pow(k, 0.7), 0.07 + 0.05 * k); /* loudness keeps rising to the hardest hits (it flattened above 90 mm/s) */ tone(f * 2.13, 0.14 * k * (1 - 0.3 * dull), 0.05, 0, 'triangle'); click(1700 + 1500 * k, 1.2, 0.55 * k, 0.025); };
 
   // once a frame, after the rules have stepped. events: what advance() returned.
   S.frame = (run, events, dt) => {
