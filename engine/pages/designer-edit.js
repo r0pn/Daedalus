@@ -57,7 +57,7 @@ export function makeEditor(canvas, onChange) {
     else w = [Math.min(x0, x1), Math.max(x0, x1), Math.min(z0, z1), Math.max(z0, z1)]; // a box is a block
     w = [clamp(r1(w[0]), -X, X), clamp(r1(w[1]), -X, X), clamp(r1(w[2]), -Z, Z), clamp(r1(w[3]), -Z, Z)]; for (const i of [0, 1]) if (Math.abs(Math.abs(w[i]) - X) < 2.5) w[i] = Math.sign(w[i]) * X; for (const i of [2, 3]) if (Math.abs(Math.abs(w[i]) - Z) < 2.5) w[i] = Math.sign(w[i]) * Z; /* ends near the box side meet it */
     return w[1] - w[0] >= 1 && w[3] - w[2] >= 1 ? w : null; }
-  canvas.addEventListener('pointerdown', (e) => { if (!d) return; e.preventDefault(); canvas.setPointerCapture(e.pointerId); const q = mm(e), h = hit(q);
+  canvas.addEventListener('pointerdown', (e) => { if (!d) return; e.preventDefault(); const q = mm(e); if (Math.abs(q[0]) > X + 1 || Math.abs(q[1]) > Z + 1) return; /* off the board: nothing (Mac check on 2329) */ canvas.setPointerCapture(e.pointerId); const h = hit(q);
     if (tool === 'erase') { if (h && h[1] !== undefined) { keep(); d.plan[h[0]].splice(h[1], 1); changed(); } else if (h && h[0] === 'end2') { keep(); d.plan.end2 = null; changed(); } return; }
     if (h) { keep(); const it = h[1] === undefined ? d.plan[h[0]] : d.plan[h[0]][h[1]]; drag = { move: h, from: q, orig: it.slice() }; return; }
     drag = { add: tool, from: q }; });

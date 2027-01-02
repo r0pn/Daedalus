@@ -14,7 +14,7 @@ export async function sendBots(L, { n = 24, tries = 3, onStep = () => {} } = {})
     const X = { exit: e, author: A.g ? +A.t.toFixed(2) : null, why: A.g ? '' : A.out === 'no road' ? 'no way through' : 'no clean run found' };
     if (A.g) out.traces.push({ kind: 'author', pts: A.g.p.map((q) => [q[0], q[1]]) });
     const LN = lines(P); if (LN.length) { const R = { ...L, ...(e ? { end: L.end2, end2: L.end } : {}) }, players = [];
-      for (let i = 0; i < n; i++) { const p = session(R, LN[0], zOf((i + 0.5) / n), 1000 + i, { tries, maxT: 40, trace: i % 4 === 1 }); players.push(p); if (p.first.trace) out.traces.push({ kind: p.first.won ? 'hand' : 'fell', pts: p.first.trace.filter((_, k) => k % 3 === 0) });
+      for (let i = 0; i < n; i++) { const p = session(R, LN[0], zOf((i + 0.5) / n), 1000 + i, { tries, maxT: 40, trace: true }); players.push(p); if (p.first.trace && (!p.first.won || i % 3 === 1)) out.traces.push({ kind: p.first.won ? 'hand' : 'fell', pts: p.first.trace.filter((_, k) => k % 3 === 0) });
         for (const r of p.runs) if (r.out === 'lost' && r.fell >= 0) out.falls.push(r.fell); onStep((e + (i + 1) / n) / (L.end2 ? 2 : 1)); if (i % 3 === 2) await pause(); }
       const best = players.map((p) => p.best).filter(Number.isFinite).sort((a, b) => a - b), f2 = (x) => +x.toFixed(2);
       X.first = players.filter((p) => p.firstWin === 1).length / n; X.three = players.filter((p) => p.firstWin).length / n; X.median = best.length ? f2(best[Math.floor(best.length / 2)]) : null; X.fast = best.length ? f2(best[0]) : null; }

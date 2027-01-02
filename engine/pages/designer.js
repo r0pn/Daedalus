@@ -85,7 +85,7 @@ $('botb').onclick = async () => { closeSheets(); const bad = problems(); $('bots
 const tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 3500); });
 let stage = null, sound = null, gov = null, run = null, view = null, playing = false, endT = 0, last = 0, L = null;
 async function play() { const bad = problems(); if (bad.length) { $('msg').textContent = 'Fix first: ' + bad[0]; return; }
-  tilt.ask(); /* in the tap: iPhone asks for motion only from one */ if (!sound) sound = makeSound(); sound.unlock();
+  if (matchMedia('(pointer: coarse)').matches) tilt.ask(); /* phones only (a Mac said 'iPhone refused tilt'); in the tap: iPhone asks for motion only from one */ if (!sound) sound = makeSound(); sound.unlock();
   L = fairWeather(toLevel(cur)); screen('play'); $('pname').textContent = cur.name; $('end').classList.remove('on'); $('clock').textContent = '';
   if (!stage) { stage = makeStage($('view')); gov = makeGovernor(stage, { say: (g) => { $('gov').textContent = g.pace === 2 ? '30' : '60'; } }); }
   stage.top = Math.ceil(document.querySelector('#play header').getBoundingClientRect().bottom); stage.resize(false);
