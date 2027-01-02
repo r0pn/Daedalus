@@ -9,6 +9,10 @@
 //   damage   optional 'none' | 'light' | 'full' (default full): what the board does to the ball. light = fine scratches only, never a dent
 //   bags     optional [[x0, x1, z0, z1]] impact bags: leather padding, 4 to 9 mm thick and 10 to 40 mm long, one long side flush
 //            against a wall or the box side. The ball sinks in, is handed back gently and takes no mark from it
+//   end2     optional [x, z, r] a second way out (the descent's choice); pull optional 0 to 1: how the tilt's pull follows the ball's size
+//            (1 = in step, the game's rule and the default; 0.5 = by its square root); day optional true: daylight shines up the finish hole
+//   turbo    optional [[x0, x1, z0, z1, dir]] strips that drive the ball toward dir (degrees, 0 = right, 90 = down the screen)
+//   wax      optional [[x, z, r]] waxed patches: a third of the grip, back the moment the ball leaves
 //   portals  optional [{ in: [x, z, r], out: [x, z, r], dir, lean, kick }] Backrooms: the ball falls in one hole and is thrown out of the other,
 //            drilled at lean degrees (20 to 80) above the floor and pointing dir degrees (0 = right, 90 = down the screen); kick 0 to 4 (rules/portal.js)
 //   fall     optional 'abyss': a fall down a hole follows the ball into the dark (Backrooms) instead of the box's own scenes
@@ -24,7 +28,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall', 'end2', 'turbo', 'wax', 'pull', 'day']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -41,7 +45,7 @@ export function checkLevel(L) {
   for (const h of L.holes || []) if (!num(h, 3) || h[2] <= 0) bad.push('hole must be [x, z, r]');
   for (const g of L.puddles || []) if (!(num(g, 3) || num(g, 4) || num(g, 5) || num(g, 6)) || !(g[2] >= 2 && g[2] <= 30)) bad.push('puddle must be [x, z, r] or [x, z, r, shape, turn, mirrored]: r 2 to 30 mm');
   { // holes never touch a wall or each other (robert Dec 30: 'holes never ever intersect with walls'). Measured on the board as it is played (the one 1.6 shape), with a margin that shrinks with the ball.
-    const zs = 1.6 * 65 / 141.3, m = Math.max(0.4, ((L.ball && L.ball.r) || 5.6) / 11.2), hs = [...(L.holes || []), ...(Array.isArray(L.portals) ? L.portals.flatMap((P) => [P && P.in, P && P.out]) : []), ...(L.end ? [L.end] : [])].filter((h) => Array.isArray(h) && h.length >= 3); const gw = Math.max(1.5, 0.3 * ((L.ball && L.ball.r) || 5.6)); /* the number agreed with the level generator and the release gate */ /* robert Dec 30: 'the holes needs always to be a bit away from walls': wood you can see between a hole's edge and any wall, dowel or the box side, at least 1 mm and a quarter of the ball's radius */
+    const zs = 1.6 * 65 / 141.3, m = Math.max(0.4, ((L.ball && L.ball.r) || 5.6) / 11.2), hs = [...(L.holes || []), ...(Array.isArray(L.portals) ? L.portals.flatMap((P) => [P && P.in, P && P.out]) : []), ...(L.end2 ? [L.end2] : []), ...(L.end ? [L.end] : [])].filter((h) => Array.isArray(h) && h.length >= 3); const gw = Math.max(1.5, 0.3 * ((L.ball && L.ball.r) || 5.6)); /* the number agreed with the level generator and the release gate */ /* robert Dec 30: 'the holes needs always to be a bit away from walls': wood you can see between a hole's edge and any wall, dowel or the box side, at least 1 mm and a quarter of the ball's radius */
     hs.forEach(([x, z, r], i) => { const Z = z * zs, tag = i === hs.length - 1 && L.end ? 'the finish hole' : 'hole ' + (i + 1);
       if (Math.abs(x) + r + gw > 32.5 || Math.abs(Z) + r + gw > 52) bad.push(tag + ' is too near the box side');
       for (const w of L.walls || []) if (Array.isArray(w) && Math.hypot(Math.max(w[0] - x, x - w[1], 0), Math.max(w[2] * zs - Z, Z - w[3] * zs, 0)) < r + gw) { bad.push(tag + ' is too near a wall'); break; }
@@ -76,6 +80,12 @@ export function checkLevel(L) {
   if (L.play !== undefined) { const p = L.play; if (!p || ![p.road, p.gold, p.gate].every(Number.isFinite)) bad.push('play must be { road, gold, gate }'); else if (p.road < p.gate) bad.push('lane narrower than its gate: ' + p.road + ' < ' + p.gate); }
   const inBox = (x, z, r) => Math.abs(x) + r <= BOX.w / 2 && Math.abs(z) + r <= BOX.h / 2;
   if (num(L.start, 2) && !inBox(L.start[0], L.start[1], (L.ball && L.ball.r) || 5.6)) bad.push('start outside the box');
-  for (const h of [...(L.holes || []), L.end]) if (num(h, 3) && !inBox(h[0], h[1], h[2])) bad.push('hole outside the box: ' + h);
+  if (L.end2 !== undefined && !num(L.end2, 3)) bad.push('end2 must be [x, z, r]');
+  if (L.pull !== undefined && !(L.pull >= 0 && L.pull <= 1)) bad.push('pull must be 0 to 1');
+  if (L.day !== undefined && typeof L.day !== 'boolean') bad.push('day must be true or false');
+  for (const t of L.turbo || []) if (!num(t, 5) || t[0] >= t[1] || t[2] >= t[3]) bad.push('turbo must be [x0, x1, z0, z1, dir]');
+  for (const w of L.wax || []) if (!num(w, 3) || !(w[2] >= 2 && w[2] <= 30)) bad.push('wax must be [x, z, r]: r 2 to 30 mm');
+  if ((L.turbo || L.wax) && (L.cover || L.water || L.floor === 'ice')) bad.push('turbo and wax lie on bare wood only');
+  for (const h of [...(L.holes || []), ...(L.end2 ? [L.end2] : []), L.end]) if (num(h, 3) && !inBox(h[0], h[1], h[2])) bad.push('hole outside the box: ' + h);
   return bad;
 }

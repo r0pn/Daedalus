@@ -36,7 +36,7 @@ export function start(run) { if (run.state === 'ready') run.state = 'play'; }
 // A changed tilt can still prove the guess wrong: then a ball that drops was slowed, or one that got out was not.
 function escapes(run, hole, sum, a0, tx, tz) { const b0 = run.ball; if (b0.tube || hole.link) return false;
   const b = { ...b0 }; for (const k in b) { const v = b[k]; if (k !== 'hole' && k !== 'tube' && v && typeof v === 'object') b[k] = Array.isArray(v) ? v.slice() : ArrayBuffer.isView(v) ? v.slice() : { ...v }; }
-  const c = (v) => Math.max(-TILT_MAX, Math.min(TILT_MAX, v || 0)), ease = 1 - Math.exp(-STEP / TILT_LAG), pull = b.r / 5.6, gv = { x: 0, y: 0, z: 0 }, ev = []; let ax = run.tilt.ax, az = run.tilt.az; /* the box goes on easing toward the hand's tilt, as in tick() */
+  const c = (v) => Math.max(-TILT_MAX, Math.min(TILT_MAX, v || 0)), ease = 1 - Math.exp(-STEP / TILT_LAG), pull = run.board.pull, gv = { x: 0, y: 0, z: 0 }, ev = []; let ax = run.tilt.ax, az = run.tilt.az; /* the box goes on easing toward the hand's tilt, as in tick() */
   const wear = !run.noWear, P = run.board.polish, keptE = wear ? run.board.holes.map((h) => h.edge.slice()) : null, keptP = wear && P ? P.save() : null; /* the ball wears the edge and the lane as it goes, and at a lip that is enough to change the outcome (Mac on 1643: 2 of 300 slowed balls dropped): the copy wears them too, then the wood is put back */
   const lf = run.life ? (run.board.loose ? run.life : structuredClone(run.life)) : null, fake = lf && !run.board.loose ? { ball: b, board: run.board, state: 'play', t: run.t, n: run.n } : null;
   let a = a0, off = 0, res = true; for (let n = 0; n < 120 && res; n++) { ev.length = 0; ax += (c(tx) - ax) * ease; az += (c(tz) - az) * ease; { const sx = Math.sin(ax), sz = Math.sin(az), cy = Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz)); gv.x = G * sx * pull; gv.y = -G * cy; gv.z = G * sz * pull; } stepBall(b, run.board, gv, STEP, ev); let on = false;
@@ -73,7 +73,7 @@ export function tick(run, tx, tz) {
   run.up.x = -sx; run.up.y = cy; run.up.z = -sz;
   if (run.state !== 'play' && run.state !== 'won' && run.state !== 'lost') return;
   const n0 = run.events.length;
-  const pull = run.ball.r / 5.6; /* a smaller ball is pulled more gently by the same tilt, in step with its size, so a small ball on a small maze asks the same of the hand as the standard ball on a standard one (robert Dec 27: yes to gentler) */
+  const pull = run.board.pull; /* core/board.js: ball.r / 5.6 unless the level says otherwise. */ /* a smaller ball is pulled more gently by the same tilt, in step with its size, so a small ball on a small maze asks the same of the hand as the standard ball on a standard one (robert Dec 27: yes to gentler) */
   const gv = { x: G * sx * pull, y: -G * cy, z: G * sz * pull };
   if (!stepTube(run.ball, run.board, STEP, run.events)) stepBall(run.ball, run.board, gv, STEP, run.events);
   for (const o of run.others || []) { if (!stepTube(o, run.board, STEP, run.events)) stepBall(o, run.board, gv, STEP, o.events || (o.events = [])); o.events.length = 0; collideBalls(run.ball, o, run.events); } /* other balls on the board (a later level's dark iron balls): the same physics, the same tubes; they meet the player's ball on the board or in the air */

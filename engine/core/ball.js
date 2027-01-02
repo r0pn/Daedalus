@@ -3,6 +3,7 @@
 // can all read the same contact instead of each guessing its own.
 import { G, mat } from './materials.js';
 
+export const WAX = 0.33, TURBO = Math.sin(4 * Math.PI / 180); // waxed wood: the share of the tilt's pull that bites; a turbo strip: its push, as a tilt
 export function makeBall(board) {
   const { r, mat: name } = board.ball, m = mat(name);
   return { r, mat: name, mass: m.density * 4 / 3 * Math.PI * r ** 3,
@@ -13,7 +14,8 @@ export function makeBall(board) {
 export function stepBall(b, board, g, dt, out) {
   const p = b.p, v = b.v, R = b.r, was = b.contact, bm = mat(b.mat);
   let gp = board.grip ? board.grip(p.x, p.z) : 1; if (gp < 1 && was) b.wet = 1; else if (b.wet > 0) { const wr = board.wetRule || [0.5, 40]; b.wet = Math.max(0, b.wet - Math.max(dt / wr[0], Math.hypot(b.v.x, b.v.z) * dt / wr[1])); gp = Math.min(gp, 1 - 0.67 * b.wet); } /* studio rule, Dec 30 evening: grip is back after 0.5 s or 40 mm of travel, whichever comes first (1.5 s was 300 mm of sliding on a 104 mm board); level field wet: [seconds, mm] */ /* out of the water the ball is still wet: its grip comes back over a second and a half (robert Dec 30: 'behavior of the ball should be change for a second or two after rolling in water') */
-  const gl = board.glide || 0, k = was ? (5 / 7 + 2 / 7 * gl) * gp : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
+  const gl = board.glide || 0; if (was && board.waxed && board.waxed.length && board.waxAt(p.x, p.z)) gp = Math.min(gp, WAX); const k = was ? (5 / 7 + 2 / 7 * gl) * gp : 1; // a rolling solid sphere takes 5/7 of the pull along its contact; one that slides (ice) takes all of it
+  const T = was && board.pushes && board.pushes.length ? board.pushAt(p.x, p.z) : null; if (T) { const a = 5 / 7 * G * TURBO * board.pull * dt; v.x += T.ux * a; v.z += T.uz * a; }
   v.x += g.x * k * dt; v.y += g.y * dt; v.z += g.z * k * dt;
   p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
   b.contact = false; let flat = false;
@@ -52,14 +54,14 @@ export function stepBall(b, board, g, dt, out) {
   if (flat) {
     b.vFloor = Math.hypot(v.x, v.z);
     { const du = board.loose && board.loose.dune && board.loose.dune(p.x, p.z); if (du) { v.x -= du[0] * G * 5 / 7 * dt; v.z -= du[1] * G * 5 / 7 * dt; } } /* sand dunes: the ball rolls down their faces and has to be tilted up them (robert Dec 28) */
-    { const A = board.water, dp = A && A.dipAt && !board.loose ? A.dipAt(p.x, p.z) : null; if (dp) { const sz2 = R / 5.6; v.x -= dp[0] * G * 5 / 7 * sz2 * dt; v.z -= dp[1] * G * 5 / 7 * sz2 * dt; } } /* a puddle's hollow: the ball rolls down into it and has to be tilted out (scaled with ball size as the tilt pull is) */
+    { const A = board.water, dp = A && A.dipAt && !board.loose ? A.dipAt(p.x, p.z) : null; if (dp) { const sz2 = board.pull; v.x -= dp[0] * G * 5 / 7 * sz2 * dt; v.z -= dp[1] * G * 5 / 7 * sz2 * dt; } } /* a puddle's hollow: the ball rolls down into it and has to be tilted out (scaled with ball size as the tilt pull is) */
     const F = board.matAt(p.x, p.z, b), sp = Math.hypot(v.x, v.z);
     // TRIAL (Dec 30, level field cover.sink, mud only): a slow ball settles into the mud. Below the mark it sinks over t seconds; sunk, it needs
     // deg of tilt to start and drags more while it crawls; above the mark it comes free in a third of a second. Off unless the level asks.
     const SK = board.sink && F.sinks && !(board.firm.length && board.firmAt(p.x, p.z)) ? board.sink : null; let sk = 0;
     if (SK) { if (sp >= SK.v) b.sunkOnce = 1; /* the start spot is exempt: nothing settles until the ball has first got up to speed */ sk = b.sink = Math.max(0, Math.min(1, (b.sink || 0) + (b.slip > 0 ? 0 : b.rise ? -dt / SK.out : sp < SK.v ? (b.sunkOnce ? dt / SK.t : 0) : -dt / 0.3))); } else if (b.sink) b.sink = Math.max(0, b.sink - dt / 0.3);
     if (b.rise && (!SK || !SK.deep || sk <= 0 || sp >= (SK ? SK.v : 0))) b.rise = 0;
-    const sz = R / 5.6 /* the run pulls a small ball more gently by this much, so the hold is scaled the same and deg means the hand's tilt at every size */, rr = (F.roll + (SK ? sk * SK.roll * sz : 0)) * G * dt, rest = SK ? Math.max(F.rest, F.rest + sk * (Math.sin(SK.deg * Math.PI / 180) * sz - F.rest)) : F.rest;
+    const sz = board.pull /* the run pulls a small ball more gently by this much, so the hold is scaled the same and deg means the hand's tilt at every size */, rr = (F.roll + (SK ? sk * SK.roll * sz : 0)) * G * dt, rest = SK ? Math.max(F.rest, F.rest + sk * (Math.sin(SK.deg * Math.PI / 180) * sz - F.rest)) : F.rest;
     if (sp <= rr || (SK && sk > 0.5 && sp < 4)) { if (Math.hypot(g.x, g.z) < rest * G) { v.x = 0; v.z = 0; b.rise = 0; } else if (SK && SK.deep && sk > 0.12) { b.rise = 1; v.x = 0; v.z = 0; /* the bog: leaned on hard enough, the ball climbs out of its hollow first (the hold eases as it comes up), then rolls */ } else { if (SK && sk > 0.5 && SK.lurch && !(b.slip > 0)) { b.slip = SK.lurch; out.push({ kind: 'lurch', x: p.x, z: p.z }); } /* THE LURCH (run 5 Mud, generator thread Dec 31: 'a sunk ball that breaks free jumps forward'): the suction lets go all at once and the mud that held the ball is stirred thin under it, so for a moment it hardly drags */ if (sp <= rr) { /* free to start */ } else { const f = 1 - rr / sp; v.x *= f; v.z *= f; } } }
     else { const f = 1 - rr / sp; v.x *= f; v.z *= f; }
     const thin = b.slip > 0 ? (F.sinks ? 0.1 : 1) : 1; if (b.slip > 0) { b.slip -= dt; b.sink = Math.max(0, (b.sink || 0) - dt / 0.08); /* it is out: nothing of the hold is left within a tenth of a second */ }

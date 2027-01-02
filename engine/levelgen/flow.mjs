@@ -9,7 +9,7 @@
 import { G, mat } from '../core/materials.js';
 import { makeBoard, SHAPE } from '../core/board.js';
 import { makeRun, start, tick, STEP, TILT_MAX } from '../rules/run.js';
-import { route } from '../rules/route.js';
+import { route } from '../rules/route.js'; import { WAX, TURBO } from '../core/ball.js';
 // The generator's screen. The engine fits the box to the player's screen: positions stretch along z with it while holes, rings and walls keep their size
 // (core/board.js). Since Dec 30 the board has one shape on every screen, 65 x 104 mm (SHAPE 1.6), and everything here is designed and proven on it.
 // (Before that the shape followed the screen: run 1 was designed at the box's own shape and reached robert's Safari 26% shorter, rings over holes.)
@@ -50,7 +50,7 @@ export function racingLine(B, opt = {}) { const S = opt.pull ?? 1, mW = opt.marg
 function chaikin(c) { const o = [c[0]]; for (let i = 0; i < c.length - 1; i++) { const a = c[i], b = c[i + 1]; o.push([a[0] * .75 + b[0] * .25, a[1] * .75 + b[1] * .25], [a[0] * .25 + b[0] * .75, a[1] * .25 + b[1] * .75]); } o.push(c[c.length - 1]); return o; }
 export function minTime(B, p0, opt = {}) { const S = opt.pull ?? 1, mW = (opt.margin ?? 1.5 * S) - 0.3 * S, mH = (opt.hole ?? 3 * S) - 0.3 * S, ds = opt.ds ?? 1.5 * S; if (p0.length > (opt.maxPts ?? 500)) return p0; // long lines skip the polish (it grows with the square of the length)
   const ok = (q, i, n) => { if (i < 3 || i > n - 4) return true; const [dw, dh] = room(B, q[0], q[1]); return dw >= mW && dh >= mH; };
-  const build = (c) => resample(chaikin(c), ds), cost = (c) => { const p = build(c); if (!p.every((q, i) => ok(q, i, p.length))) return 1e9; return profile(geom(p), { grip: 0.85, vEnd: opt.vEnd, roll: opt.roll, pull: S }).t; };
+  const build = (c) => resample(chaikin(c), ds), cost = (c) => { const p = build(c); if (!p.every((q, i) => ok(q, i, p.length))) return 1e9; return profile(geom(p), { grip: 0.85, vEnd: opt.vEnd, roll: opt.roll, pull: B.pull }).t; };
   let c = resample(p0, 2.5 * S), best = cost(c); if (best >= 1e9) return p0;
   for (const d of [3 * S, 1.5 * S, 0.8 * S, 0.4 * S]) for (let sweep = 0; sweep < 6; sweep++) { let moved = false;
     for (let i = 1; i < c.length - 1; i++) { const a = c[i - 1], b = c[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, keep = c[i];
@@ -77,7 +77,7 @@ export function profile(g, opt = {}) { const n = g.p.length, am = AMAX * (opt.pu
 // Roll the line on the engine's run. The hand moves 60 times a second; the run steps 240.
 // opt.noise (t) -> [dx, dz] tilt error in radians; opt.lag: seconds the corrections run behind (a hand); opt.offset [x, z] start error
 export function drive(level, g, pr, opt = {}) {
-  const run = makeRun(level), B = run.board, b = run.ball, n = g.p.length, dt = 4 * STEP, TL = LAG + dt / 2, kp = opt.kp ?? 150, kd = opt.kd ?? 22, fr = mat(level.floor).roll * G, lagN = Math.round((opt.lag ?? 0) / dt), hist = [], P = b.r / 5.6; // P: the engine's own pull rule (rules/run.js: gravity along the board x ball.r / 5.6). The driver does not scale tilt itself any more (it did until Dec 28, and the pull was then counted twice)
+  const run = makeRun(level), B = run.board, b = run.ball, n = g.p.length, dt = 4 * STEP, TL = LAG + dt / 2, kp = opt.kp ?? 150, kd = opt.kd ?? 22, fr = mat(level.floor).roll * G, lagN = Math.round((opt.lag ?? 0) / dt), hist = [], P0 = B.pull; let P = P0; // P: the engine's own pull rule (rules/run.js: gravity along the board x ball.r / 5.6). The driver does not scale tilt itself any more (it did until Dec 28, and the pull was then counted twice)
   if (opt.offset) { b.p.x += opt.offset[0]; b.p.z += opt.offset[1]; } start(run);
   let i0 = 0, touches = 0, hard = 0, rim = 0, vTop = 0, cx0 = 0, cz0 = 0, minW = 1e9, minH = 1e9, stuck = 0; const tr = [];
   const idx = (s) => { let i = i0; while (i < n - 1 && g.s[i] < s) i++; return i; };
@@ -86,6 +86,7 @@ export function drive(level, g, pr, opt = {}) {
     const sp = Math.hypot(v.x, v.z), j = idx(g.s[i0] + sp * TL), j2 = Math.min(n - 1, j + 1);
     const dv = (pr.v[j2] ** 2 - pr.v[j] ** 2) / (2 * ((g.s[j2] - g.s[j]) || 1)), vv = pr.v[j] ** 2 * g.k[j]; // along, sideways
     let ax = dv * g.tx[j] - vv * g.tz[j], az = dv * g.tz[j] + vv * g.tx[j];
+    P = P0 * (B.waxed.length && B.waxAt(p.x, p.z) ? WAX : 1); { const T = B.pushes.length ? B.pushAt(p.x, p.z) : null; if (T) { ax -= A * TURBO * P0 * T.ux; az -= A * TURBO * P0 * T.uz; } } /* a hand leans harder on wax and against a strip */
     if (sp > 2) { ax += fr * v.x / sp; az += fr * v.z / sp; }
     // corrections come from what was seen `lag` ago, read forward with the tilts given since (a hand feels its own moves)
     hist.push([p.x, p.z, v.x, v.z, A * P * Math.sin(run.tilt.ax), A * P * Math.sin(run.tilt.az)]); if (hist.length > lagN + 1) hist.shift();
@@ -107,7 +108,7 @@ export function drive(level, g, pr, opt = {}) {
 // The author run: line shapes x grip levels, the quickest clean one that stays clean 1 mm off and with a small steady tilt error.
 export function author(level, opt = {}) { const S = opt.pull ?? 1, B = makeBoard(level), roll = mat(level.floor).roll, vEnd = opt.vEnd ?? 250 * S; let best = null; const tries = [];
   for (const hole of opt.holes ?? [3 * S, 2 * S]) for (const short of opt.shorts ?? [0.1, 0.5]) { let p = racingLine(B, { ...opt, hole, short }); if (!p) return { out: 'no road', tries }; p = minTime(B, p, { ...opt, hole, vEnd, roll }); const g = geom(p);
-    for (const grip of opt.grips ?? [1.15, 1.05, 0.95, 0.85, 0.75, 0.6, 0.45]) { const pr = profile(g, { grip, vEnd, roll, pull: S }), r = drive(level, g, pr, { rooms: true, pull: S, maxT: opt.maxT, soft: opt.soft });
+    for (const grip of opt.grips ?? [1.15, 1.05, 0.95, 0.85, 0.75, 0.6, 0.45]) { const pr = profile(g, { grip, vEnd, roll, pull: B.pull }), r = drive(level, g, pr, { rooms: true, pull: S, maxT: opt.maxT, soft: opt.soft });
       tries.push({ short, grip, t: r.t, out: r.out, touches: r.touches, rim: r.rim }); if (!r.clean) continue; if (best && r.t >= best.t) break; const e = 0.06 * Math.PI / 180;
       const rob = [[e, 0], [-e, 0], [0, e], [0, -e]].every(([a, c]) => drive(level, g, pr, { noise: () => [a, c], pull: S, maxT: opt.maxT, soft: opt.soft }).clean) && drive(level, g, pr, { offset: [0.7 * S, 0.7 * S], pull: S, maxT: opt.maxT, soft: opt.soft }).clean && drive(level, g, pr, { offset: [-0.7 * S, -0.7 * S], pull: S, maxT: opt.maxT, soft: opt.soft }).clean;
       if (rob) { best = { ...r, short, grip, g, pr }; break; } } }
@@ -122,7 +123,7 @@ export function handNoise(kind, seed) { const K = HANDS[kind], D = Math.PI / 180
 // every finished run, touched or not (the bronze question).
 export function cleanPace(level, kind, opt = {}) { const S = opt.pull ?? 1, B = makeBoard(level), roll = mat(level.floor).roll, n = opt.n ?? 12, share = opt.share ?? 0.5, vEnd = 250 * S, H = HANDS[kind]; let best = null;
   for (const margin of opt.margins ?? [1.5 * S, 3 * S]) { let p = racingLine(B, { margin, short: opt.short ?? 0.25, pull: S, from: opt.from }); if (!p) continue; p = minTime(B, p, { margin, vEnd, roll, pull: S }); const g = geom(p);
-    for (const grip of [0.85, 0.7, 0.55, 0.42, 0.32, 0.24, 0.18, 0.12]) { const pr = profile(g, { grip, vEnd, roll, pull: S }), ts = []; if (best && pr.t > best.t * 1.1) break;
+    for (const grip of [0.85, 0.7, 0.55, 0.42, 0.32, 0.24, 0.18, 0.12]) { const pr = profile(g, { grip, vEnd, roll, pull: B.pull }), ts = []; if (best && pr.t > best.t * 1.1) break;
       for (let k = 1; k <= n; k++) { const r = drive(level, g, pr, { noise: handNoise(kind, k * 7 + grip * 100), lag: H.lag, kp: H.kp, kd: H.kd, pull: S, maxT: opt.maxT }); if (opt.finish === 'any' ? r.out === 'won' : r.clean) ts.push(r.t); }
       if (ts.length >= share * n) { ts.sort((a, b) => a - b); const t = ts[ts.length >> 1]; if (!best || t < best.t) best = { t, grip, margin, rate: ts.length / n }; break; } } }
   return best; }

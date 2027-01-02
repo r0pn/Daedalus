@@ -21,7 +21,7 @@ export function toLocal(q, x, y, z) { const l = Math.hypot(x, y, z) || 1; x /= l
   return [ix * qw + iw * -qx + iy * -qz - iz * -qy, iy * qw + iw * -qy + iz * -qx - ix * -qz, iz * qw + iw * -qz + ix * -qy - iy * -qx]; }
 function perp(d, w) { const k = d[0] * w[0] + d[1] * w[1] + d[2] * w[2]; const x = w[0] - d[0] * k, y = w[1] - d[1] * k, z = w[2] - d[2] * k, l = Math.hypot(x, y, z); if (l < 1e-4) return perp(d, [d[1], d[2], d[0] + 0.5]); return [x / l, y / l, z / l]; }
 
-function dentAdd(life, q, wx, wy, wz, h, k = 0) { const d = toLocal(q, wx, wy, wz), D = life.dents; life.rev++;
+export function dentAdd(life, q, wx, wy, wz, h, k = 0) { const d = toLocal(q, wx, wy, wz), D = life.dents; life.rev++;
   for (const o of D) if (o.k === k && o.d[0] * d[0] + o.d[1] * d[1] + o.d[2] * d[2] > (k === 0 ? 0.86 : 0.92)) { o.h = +Math.min(0.12, o.h + 0.6 * h).toFixed(4); return; } // the same blow on the same spot: the dent grows
   if (D.length >= NDN) { let m = 0, best = -2; D.forEach((o, i) => { const c = o.d[0] * d[0] + o.d[1] * d[1] + o.d[2] * d[2]; if (c > best) { best = c; m = i; } }); D[m].h = +Math.min(0.12, D[m].h + 0.5 * h).toFixed(4); return; } // nothing ever pops away
   D.push({ d: r3(d), k, h: +Math.min(0.12, h).toFixed(4) }); }

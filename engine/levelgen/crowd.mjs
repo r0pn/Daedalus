@@ -22,9 +22,9 @@ export function zOf(p) { const a = [-39.69683028665376, 220.9460984245205, -275.
   return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); }
 
 export function lines(level, from) { const S = (level.ball ? level.ball.r : 5.6) / 5.6, B = makeBoard(level), roll = mat(level.floor).roll, vEnd = 250 * S, out = [];
-  for (const margin of [3 * S, 1.5 * S]) { let p = racingLine(B, { margin, short: 0.25, pull: S, from }); if (!p) continue; p = minTime(B, p, { margin, vEnd, roll, pull: S }); out.push({ g: geom(p), pr: new Map(), S, vEnd, roll }); break; }
+  for (const margin of [3 * S, 1.5 * S]) { let p = racingLine(B, { margin, short: 0.25, pull: S, from }); if (!p) continue; p = minTime(B, p, { margin, vEnd, roll, pull: S }); out.push({ g: geom(p), pr: new Map(), S, Q: B.pull, vEnd, roll }); break; }
   return out; }
-const prof = (LN, grip) => { const k = Math.round(grip * 50); if (!LN.pr.has(k)) LN.pr.set(k, profile(LN.g, { grip: k / 50, vEnd: LN.vEnd, roll: LN.roll, pull: LN.S })); return LN.pr.get(k); };
+const prof = (LN, grip) => { const k = Math.round(grip * 50); if (!LN.pr.has(k)) LN.pr.set(k, profile(LN.g, { grip: k / 50, vEnd: LN.vEnd, roll: LN.roll, pull: LN.Q })); return LN.pr.get(k); };
 
 export function session(level, LN, z, seed, opt = {}) { const K = hand(z), tries = opt.tries ?? 10, maxT = opt.maxT ?? 60; let grip = K.pace, best = Infinity, firstWin = 0; const runs = [];
   for (let k = 1; k <= tries; k++) { const r = drive(level, LN.g, prof(LN, grip), { noise: noise(K, seed * 31 + k), lag: K.lag, kp: K.kp, kd: K.kd, maxT, trace: opt.trace && k === 1 });

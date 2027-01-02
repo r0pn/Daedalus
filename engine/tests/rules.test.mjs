@@ -320,4 +320,14 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   ok(slowOut > 10 && slowFell === 0 && least > 0.39, `lip slow motion: ${slowOut} balls that got out were slowed, ${slowFell} that dropped; never slower than ${least.toFixed(2)}`);
 }
 
+{ // the branching descent (robert Jan 1): two ways out, turbo strips, waxed wood, and how a ball's size scales the pull
+  const { DESCENT } = await import('../levelgen/out/descent.js'), base = { ...BOARDS[0], id: 'dsc', start: [0, -50], end: [-20, 55, 6.3], holes: [], walls: [] }; delete base.cover;
+  ok(DESCENT.length === 10 && DESCENT.every((L) => !checkLevel(L).length && !checkLevel({ ...L, pull: 0.5 }).length) && DESCENT.every((L, i) => !i || L.ball.r < DESCENT[i - 1].ball.r), 'descent: ten boards pass the level check, the ball smaller on each');
+  const into = (e) => { const R = makeRun({ ...base, end2: [20, 55, 6.3] }); start(R); const h = R.board.holes.filter((o) => o.end)[e]; R.ball.p.x = h.x; R.ball.p.z = h.z; for (let i = 0; i < 240 && R.state === 'play'; i++) tick(R, 0, 0); return [R.state, R.ball.hole.exit || 0]; };
+  ok(into(0).join() === 'won,0' && into(1).join() === 'won,1', 'descent: either exit wins, and the run says which');
+  const roll = (o, tx = 0) => { const R = makeRun({ ...base, ...o }); start(R); for (let i = 0; i < 60; i++) tick(R, tx, 0); return R.ball.v; }, T = 3 * Math.PI / 180, g0 = roll({}, T).x;
+  const tv = roll({ turbo: [[-30, 30, -70, 70, 90]] }); ok(tv.z > 50 && Math.abs(tv.x) < 1e-6, 'turbo strip: drives a resting ball its way and no other'); const wx = roll({ wax: [[0, -50, 30]] }, T).x / g0; ok(wx > 0.25 && wx < 0.4, `waxed wood: the tilt has a third of its bite (${wx.toFixed(2)})`);
+  const small = (p) => roll({ ball: { r: 1.5 }, ...(p === undefined ? {} : { pull: p }) }, T).x; ok(small() === small(1) && small(0.5) > 1.7 * small(1) && roll({ pull: 0.5 }, T).x === g0, 'pull: the default is the game rule to the last digit; halfway frees a 3 mm ball and leaves the 11.2 mm one as it was');
+}
+
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);

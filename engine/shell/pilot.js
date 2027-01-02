@@ -6,7 +6,7 @@ import { G, mat } from '../core/materials.js';
 import { tick, STEP, TILT_MAX } from '../rules/run.js';
 import { A, LAG, geom } from '../levelgen/flow.mjs';
 export function makePilot(run, line) { // line = { p: [[x, z]], v: [mm/s] }
-  const g = geom(line.p), v = line.v, n = g.p.length, b = run.ball, dt = 4 * STEP, TL = LAG + dt / 2, kp = 150, kd = 22, fr = mat(run.board.level.floor).roll * G, P = b.r / 5.6;
+  const g = geom(line.p), v = line.v, n = g.p.length, b = run.ball, dt = 4 * STEP, TL = LAG + dt / 2, kp = 150, kd = 22, fr = mat(run.board.level.floor).roll * G, P = run.board.pull;
   let i0 = 0, cx0 = 0, cz0 = 0, ux = 0, uz = 0, k = 0;
   const idx = (s) => { let i = i0; while (i < n - 1 && g.s[i] < s) i++; return i; };
   function aim() { const p = b.p, vv0 = b.v; let best = 1e9, bi = i0; for (let i = Math.max(0, i0 - 3); i < Math.min(n, i0 + 40); i++) { const d = (p.x - g.p[i][0]) ** 2 + (p.z - g.p[i][1]) ** 2; if (d < best) { best = d; bi = i; } } i0 = Math.max(i0, bi);
