@@ -10,5 +10,5 @@ export function makeDescentSave(store = (typeof localStorage !== 'undefined' ? l
     best: (id) => d.best[id], // seconds; set only once the board is the player's
     ghost: (id) => d.ghost[id], leg(a, b) { d.legs[a + '>' + b] = 1; put(); }, went: (a, b) => !!d.legs[a + '>' + b], legs: () => Object.keys(d.legs).map((k) => k.split('>')),
     // a board left in t seconds. Returns { first: it just became the player's, better, was }
-    time(id, t, par, path) { const was = d.best[id]; if (was === undefined && !(t <= par)) return { first: false, better: false, was }; const better = was === undefined || t < was; if (better) { d.best[id] = Math.round(t * 1000) / 1000; if (path) d.ghost[id] = path; put(); } return { first: was === undefined, better, was }; } };
+    time(id, t, par, path) { t = Math.round(t * 100) / 100; /* as it is shown: no 'new best, 0.00 s faster' (Mac on 0251) */ const was = d.best[id]; if (was === undefined && !(t <= par)) return { first: false, better: false, was }; const better = was === undefined || t < was; if (better) { d.best[id] = t; if (path) d.ghost[id] = path; put(); } return { first: was === undefined, better, was }; } };
 }
