@@ -17,6 +17,6 @@ export function makeWax(board) {
       const t0 = Math.acos(Math.max(-1, Math.min(1, ly))), j0 = Math.max(0, Math.floor((t0 - RR) / Math.PI * SH)), j1 = Math.min(SH - 1, Math.ceil((t0 + RR) / Math.PI * SH));
       for (let j = j0; j <= j1; j++) for (let i = 0; i < SW; i++) { const c = ROW[j][1] * (COL[i][0] * lx + COL[i][1] * lz) + ROW[j][0] * ly; if (c < CR) continue; const n = j * SW + i, w = (c - CR) / (1 - CR);
         if (on) skin[n] += (1 - skin[n]) * Math.min(1, w * d / (0.3 * b.r)); else { sum += skin[n] * w; wt += w; skin[n] *= Math.exp(-give * d * Math.min(1, 1.5 * w)); } }
-      if (on) X.any = true; else { const a = wt ? sum / wt : 0; if (a > 0.02 && sp > 1) { X.left.push([b.p.x, b.p.z, b.v.x / sp, b.v.z / sp, a, d]); X.n++; if (X.left.length > 256) X.left.shift(); } if (!b.wax) { let m = 0; for (const s of skin) if (s > m) m = s; if (m < 0.03) { skin.fill(0); X.any = false; } } } } };
+      if (on) X.any = true; else { const a = wt ? sum / wt : 0; const th = 0.55 * b.wax + 0.45 * a * b.wax + 0.1 * a; /* one smear that thins as the ball comes clean, a little heavier each time the thick of the patch comes round (robert Jan 2: 'a thinner trail and perhaps less spotty') */ if (th > 0.03 && sp > 1) { X.left.push([b.p.x, b.p.z, b.v.x / sp, b.v.z / sp, th, d]); X.n++; if (X.left.length > 256) X.left.shift(); } if (!b.wax) { let m = 0; for (const s of skin) if (s > m) m = s; if (m < 0.03) { skin.fill(0); X.any = false; } } } } };
   return X;
 }

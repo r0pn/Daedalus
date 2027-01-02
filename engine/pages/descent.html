@@ -7,24 +7,31 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0d0906;font:500 14px/1.35 -apple-system,system-ui,sans-serif;color:#f1e4cf;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none;-webkit-touch-callout:none}
 #view,#view canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 5px) 10px 5px;display:flex;align-items:center;justify-content:space-between;background:#0d0906;z-index:4}
-#where{font:600 12px/1 -apple-system,system-ui,sans-serif;min-width:92px}
+#where{font:600 14px/1 -apple-system,system-ui,sans-serif;min-width:92px;padding:8px 0;font-variant-numeric:tabular-nums}
 .pull{display:flex;border-radius:999px;background:rgba(250,240,222,.14)}
 .pull button{all:unset;padding:7px 11px;border-radius:999px;font:600 12px/1 -apple-system,system-ui,sans-serif;color:#f1e4cf}.pull button.on{background:#f3e6cd;color:#3a2414}
 #build{font-size:10px;letter-spacing:.02em;min-width:92px;text-align:right;color:#cdbb9d}
 #status{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);text-align:center;font-size:12px;color:#fbf0dc;text-shadow:0 1px 3px #000;z-index:5}
 #allow{all:unset;display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);padding:12px 22px;border-radius:999px;background:#f3e6cd;color:#3a2414;font-weight:600;z-index:6}
-#veil{position:fixed;inset:0;background:#050302;opacity:0;pointer-events:none;z-index:3;transition:opacity .22s}
-#name small{display:block;margin-top:8px;font-size:15px;font-weight:500;color:#e6d6ba}
-#name{position:fixed;left:0;right:0;top:44%;text-align:center;z-index:3;pointer-events:none;opacity:0;transition:opacity .22s;font:600 20px/1.3 -apple-system,system-ui,sans-serif}
-#card{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:rgba(13,9,6,.72);z-index:5;padding:60px 28px 30px;text-align:center}
-#card h1{margin:0;font:600 30px/1.15 -apple-system,system-ui,sans-serif}#card p{margin:0;max-width:300px;color:#e6d6ba}
-#card .pull button{padding:12px 20px;font-size:15px}
-#lv{display:grid;grid-template-columns:repeat(5,44px);gap:8px}#lv button{all:unset;height:44px;border-radius:50%;text-align:center;font:600 15px/44px -apple-system,system-ui,sans-serif;background:rgba(250,240,222,.14)}#lv button.on{background:#f3e6cd;color:#3a2414}
-#go{all:unset;padding:15px 34px;border-radius:999px;background:#f3e6cd;color:#3a2414;font:600 17px/1 -apple-system,system-ui,sans-serif}</style></head><body>
+#veil{position:fixed;inset:0;background:#050302;opacity:0;pointer-events:none;z-index:3;transition:opacity .2s}
+#name{position:fixed;left:16px;right:16px;top:44%;text-align:center;z-index:3;pointer-events:none;opacity:0;transition:opacity .2s;font:600 24px/1.3 -apple-system,system-ui,sans-serif;text-shadow:0 1px 8px #000}
+#name.low{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 44px)}
+#name small{display:block;margin:4px 0;font-size:15px;font-weight:500;color:#e6d6ba}
+#thumb{position:fixed;left:-38px;top:-38px;width:74px;height:74px;border:1.5px solid rgba(250,236,210,.35);border-radius:50%;opacity:0;pointer-events:none;z-index:4;transition:opacity .15s}#thumb i{position:absolute;left:23px;top:23px;width:28px;height:28px;border-radius:50%;background:rgba(250,236,210,.4)}
+.sheet{position:fixed;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;gap:13px;padding:70px 24px calc(env(safe-area-inset-bottom,0px) + 22px);text-align:center;z-index:5;background:linear-gradient(rgba(13,9,6,0),rgba(13,9,6,.86) 45%);pointer-events:none}
+.sheet>*{pointer-events:auto}.sheet h1{margin:0;font:600 25px/1.15 -apple-system,system-ui,sans-serif}.sheet p{margin:0;max-width:310px;color:#e6d6ba;font-size:14px;text-wrap:balance}
+.sheet .pull button{padding:10px 17px}
+.big{all:unset;pointer-events:auto;padding:15px 34px;border-radius:999px;background:#f3e6cd;color:#3a2414;font:600 17px/1 -apple-system,system-ui,sans-serif}.small{all:unset;pointer-events:auto;padding:10px 18px;color:#e6d6ba;font:500 14px/1 -apple-system,system-ui,sans-serif}.row{display:flex;align-items:center;gap:6px}
+#menu{top:calc(env(safe-area-inset-top,0px) + 34px);background:linear-gradient(rgba(13,9,6,0) 72%,rgba(13,9,6,.8) 88%);padding-top:12px}#menu h1,#menu p{pointer-events:none;align-self:flex-start;text-align:left;text-shadow:0 1px 6px #15100c}#menu p{max-width:min(168px,calc(50vw - 60px));margin-bottom:auto;text-wrap:wrap}#menu h1{margin-bottom:-6px}
+#rt{font-size:44px;font-variant-numeric:tabular-nums}
+body.pyr #pull{visibility:hidden}body.pyr #allow{display:none!important}</style></head><body>
 <div id="view"></div>
-<div id="veil"></div><div id="name"></div>
-<div id="hud"><div id="where"><span id="lvl"></span></div><div class="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><div id="build">/*BUILD*/ <span id="gov"></span></div></div>
-<div id="status"></div><button id="allow">Allow tilt</button>
-<div id="card"><h1 id="t"></h1><p id="s"></p><div class="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><p id="pt"></p><div id="lv"></div><button id="go"></button></div>
+<div id="veil"></div><div id="name"></div><div id="thumb"><i></i></div>
+<div id="hud"><div id="where"></div><div class="pull" id="pull"><button data-p="1">Today</button><button data-p="0.5">Halfway</button></div><div id="build">/*BUILD*/ <span id="gov"></span></div></div>
+<div id="status"></div><button id="allow">Allow tilt, or drag a finger</button>
+<div class="sheet" id="menu"><h1 id="t"></h1><p id="s"></p><button id="go" class="big"></button><div class="pull"><button data-s="tilt">Tilt the phone</button><button data-s="drag">Drag a finger</button></div></div>
+<div class="sheet" id="hold"><h1 id="hn"></h1><p id="hs"></p><button id="race" class="big">Race</button><div class="row"><button id="back" class="small">Put back</button><button id="from" class="small">Start here (test)</button></div></div>
+<div class="sheet" id="done"><h1 id="rt"></h1><p id="rs"></p><button id="again" class="big">Again</button><button id="home" class="small">Back to the pyramid</button></div>
+<div class="sheet" id="first"><button id="start" class="big">Start</button><div class="pull"><button data-s="tilt">Tilt the phone</button><button data-s="drag">Drag a finger</button></div></div>
 <script>/*BUNDLE*/</script>
 </body></html>

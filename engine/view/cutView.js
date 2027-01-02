@@ -76,7 +76,7 @@ export function makeCutView(scene, board, wood) {
     // finish hole under the result screen: the scene had been started and then no longer stepped, so its base, chute and tray lay visible under the holes).
     // The board's own sync calls this every frame: a board being played, or a scene nobody has stepped for a quarter second, puts it away.
     idle(playing) { if ((c || grp.visible) && (playing || now() - last > 250)) O.stop(); },
-    clear() { scene.remove(lamp); scene.remove(grp); grp.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); },
+    clear() { scene.remove(lamp); scene.remove(grp); grp.traverse((m) => { if (m.geometry) m.geometry.dispose(); }); if (grain) grain.dispose(); },
   };
   return O;
 }
