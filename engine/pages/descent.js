@@ -5,7 +5,7 @@ import { DESCENT } from '../levelgen/out/descent.js';
 import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
 import { makeLife, dentAdd } from '../rules/life.js'; import { makeCracks, newTry, crackStep, split, mend } from '../rules/crack.js';
-import { makeClock, clockStep, late, under } from '../rules/par.js'; import { makeStage } from '../view/stage.js';
+import { makeClock, clockStep, late, under, rolled } from '../rules/par.js'; import { NIGHT } from '../matter/day.js'; import { makeDaySky } from '../view/daySky.js'; import { makeStage } from '../view/stage.js';
 import { makeBoardView } from '../view/boardView.js';
 import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
@@ -15,9 +15,9 @@ import { makeAges } from '../shell/ages.js'; import { AGE_LOOK } from '../view/a
 const Q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id), LAST = DESCENT.length - 1, MENDS = [5, 8], /* boards after which one crack closes */ MANUAL = Q.has('manual');
 AGE_LOOK.size = 1.39; /* as the game (pages/game.js) */
 const stage = makeStage($('view')), sound = makeSound(), wear = makeAges(), tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); if (!/refused|blocked/.test(s)) tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 3500); });
-const PK = 'daedalus-descent-pull'; let pull = +(Q.get('pull') || (() => { try { return localStorage.getItem(PK); } catch (e) { return 0; } })() || 1);
+const PK = 'daedalus-descent-pull'; let pull = +(Q.get('pull') || (() => { try { return localStorage.getItem(PK); } catch (e) { return 0; } })() || 0.5);
 let at = Math.max(0, Math.min(LAST, (+Q.get('level') || 1) - 1)), run = null, view = null, life = makeLife(), mode = 'card', busy = false, cracks = makeCracks(), clock = makeClock(), won = 0, broke = 0, spent = 0, way = [], tries = 0, fallT = 0, drop = null;
-const BASE = new Set(stage.scene.children); // what belongs to the stage, not to a board
+stage.useDay(await makeDaySky(stage.scene)); const BASE = new Set(stage.scene.children); // what belongs to the stage, not to a board
 const wait = (ms) => new Promise((ok) => setTimeout(ok, MANUAL ? 0 : ms)), painted = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 
 // ---- the pull switch: takes effect on the ball in play, at once
@@ -28,13 +28,18 @@ const hud = () => { $('lvl').textContent = `${at + 1} of ${DESCENT.length}`; };
 const show = () => { life.crack = sound.crack = cracks.q / 4; }; // the picture and the bell follow the cracks
 const veil = (k, white) => { $('veil').style.background = white ? '#fff3da' : '#050302'; $('veil').style.opacity = k; };
 
+// ---- the hour (matter/day.js): each board starts a little later in the day than the last. While the ball rolls the sun moves on a touch; past par it
+// goes down for good, and at twice par it is night. A new try brings the board's own hour back, quickly but not at a jump
+const HOUR = [0, 0.3, 0.7, 1, 1.35, 1.7, 2, 2.35, 2.6, 2.8]; let hour = 0;
+function daylight(dt) { const P = DESCENT[at].par, h0 = HOUR[at], on = run.state !== 'ready', goal = on ? h0 + 0.3 * Math.min(1, rolled(clock, run) / P) + (NIGHT - h0 - 0.3) * late(clock, run, P) : h0; hour = dt ? hour + (goal - hour) * Math.min(1, dt * 5) : goal; stage.setDay(hour); }
+
 // ---- a board
 async function load(i) {
   busy = true; at = i; tries = 0; hud(); const L = { ...DESCENT[i], pull }, bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
-  const old = view, was = old ? stage.scene.children.filter((o) => !BASE.has(o)) : []; stage.top = Math.ceil($('hud').getBoundingClientRect().bottom); stage.resize(false); run = makeRun(L); life.coat.fill(0); life.stamps.length = life.sheds.length = 0; run.life = life; show(); newTry(cracks); clock = makeClock(); stage.dusk = 0; wear.load(L.id, run.board);
-  stage.lens.mode = 'a'; stage.lens.k = Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); await stage.setWeather(L.weather, L.sun); run.board.age = wear.of(L.id, run.board); view = await makeBoardView(stage.scene, run.board); for (const o of was) o.visible = false;
+  const old = view, was = old ? stage.scene.children.filter((o) => !BASE.has(o)) : []; stage.top = Math.ceil($('hud').getBoundingClientRect().bottom); stage.resize(false); run = makeRun(L); life.coat.fill(0); life.stamps.length = life.sheds.length = 0; run.life = life; show(); newTry(cracks); clock = makeClock(); wear.load(L.id, run.board);
+  stage.lens.mode = 'a'; stage.lens.k = Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); await stage.setWeather(L.weather, L.sun); daylight(0); run.board.age = wear.of(L.id, run.board); view = await makeBoardView(stage.scene, run.board); for (const o of was) o.visible = false;
   for (let k = 0; k < 2; k++) { view.sync(run); stage.frame(run.up); } if (old) old.clear(); /* only once the new board has been drawn: the shaders both use are then kept, not built again */ if (gov) { gov.reset(); stage.setPx(stage.pxFull()); } busy = false; }
-function again() { tries++; newTry(cracks); clock = makeClock(); stage.dusk = 0; const rub = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rub && run.board.polish) run.board.polish.set(rub); run.board.marks.set(marks); start(run); }
+function again() { tries++; newTry(cracks); clock = makeClock(); const rub = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rub && run.board.polish) run.board.polish.set(rub); run.board.marks.set(marks); start(run); }
 // the ball comes down through the hole it just left: still the old size at the top, squeezed to the new one as it lands
 function fallIn(from) { const r = run.board.ball.r; drop = { t: 0, r, r0: from || r, h: 46 }; place(0); mode = 'play'; }
 function place(u) { const k = Math.min(1, u / 0.75), r = drop.r0 + (drop.r - drop.r0) * k * k * (3 - 2 * k); run.ball.r = r; run.ball.p.y = r + drop.h * (1 - u * u); }
@@ -59,10 +64,10 @@ function step(dt) { let eye = null; const cut = view.cut;
   else if (cut.active) { const c = cut.step(dt); if (c) { eye = c.eye; for (const [n, k] of c.sounds) sound.cut(n, k); } fallT += dt;
     if (run.state === 'won' && mode === 'play' && (fallT > (at === LAST ? 0.45 : 0.8))) next(run.ball.hole || run.board.holes.find((h) => h.end));
     else if (run.state === 'lost' && (!c || fallT > (tries ? 1.1 : 1.8))) { cut.stop(); eye = null; if (split(cracks)) ended(); else again(); } }
-  else if (mode === 'play') { const [tx, tz] = tilt.read(), ev = advance(run, dt, tx, tz); sound.frame(run, ev, dt); clockStep(clock, run); stage.dusk = late(clock, run, DESCENT[at].par); const more = crackStep(cracks, run, ev); if (more) { show(); sound.cracked(split(cracks) ? 3 : more / 4); if (split(cracks) && run.state === 'play') { spent += run.t; broke = 0.001; } } { const A = run.board.age, b = run.ball; if (A) { A.fromRims(run.board); if (run.state === 'play' && b.contact && !b.hole) A.roll(b.p.x, b.p.z); else A.lift(); } }
+  else if (mode === 'play') { const [tx, tz] = tilt.read(), ev = advance(run, dt, tx, tz); sound.frame(run, ev, dt); clockStep(clock, run);  const more = crackStep(cracks, run, ev); if (more) { show(); sound.cracked(split(cracks) ? 3 : more / 4); if (split(cracks) && run.state === 'play') { spent += run.t; broke = 0.001; } } { const A = run.board.age, b = run.ball; if (A) { A.fromRims(run.board); if (run.state === 'play' && b.contact && !b.hole) A.roll(b.p.x, b.p.z); else A.lift(); } }
     if (run.state === 'won' || run.state === 'lost') { fallT = 0; if (run.state === 'lost') { spent += run.t; dentAdd(life, run.ball.q, (Math.random() - 0.5) * 1.4, -0.6, (Math.random() - 0.5) * 1.4, 0.03 + 0.02 * Math.random(), 0); wear.keep(DESCENT[at].id, run.board); } cut.start(run.ball.hole, run.ball, 3); } }
-  { const B = run.ball, lead = run.state === 'play' ? run.acc || 0 : 0, p = { ...B.p }; B.p.x += B.v.x * lead; B.p.y += B.v.y * lead; B.p.z += B.v.z * lead; view.sync(run); stage.frame(run.up, eye); B.p.x = p.x; B.p.y = p.y; B.p.z = p.z; } } /* drawn where it is now, between whole rule steps (as the game) */
-function ended() { const n = at + 1; card('The ball split', `On board ${n}, after ${tally()}.`, 'From the top'); again(); run.state = 'ready'; }
+  { const B = run.ball, lead = run.state === 'play' ? run.acc || 0 : 0, p = { ...B.p }; B.p.x += B.v.x * lead; B.p.y += B.v.y * lead; B.p.z += B.v.z * lead; daylight(dt); view.sync(run); stage.frame(run.up, eye); B.p.x = p.x; B.p.y = p.y; B.p.z = p.z; } } /* drawn where it is now, between whole rule steps (as the game) */
+function ended() { const n = at + 1; wear.keep(DESCENT[at].id, run.board); card('The ball split', `On board ${n}, after ${tally()}.`, 'From the top'); again(); run.state = 'ready'; }
 function frame(now) { requestAnimationFrame(frame); if (!run || busy || mode === 'move') { last = now; return; } if (gov && gov.skip(now)) return; const dt = Math.min(0.1, (now - last) / 1000); last = now; step(dt); if (gov) gov.drawn(now); }
 addEventListener('resize', () => { if (!busy && run && mode !== 'move') { stage.top = Math.ceil($('hud').getBoundingClientRect().bottom); stage.resize(false); } });
 

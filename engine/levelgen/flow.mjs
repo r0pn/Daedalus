@@ -9,7 +9,7 @@
 import { G, mat } from '../core/materials.js';
 import { makeBoard, SHAPE } from '../core/board.js';
 import { makeRun, start, tick, STEP, TILT_MAX } from '../rules/run.js';
-import { route } from '../rules/route.js'; import { WAX, TURBO } from '../core/ball.js';
+import { route } from '../rules/route.js'; import { waxGrip, TURBO } from '../core/ball.js';
 // The generator's screen. The engine fits the box to the player's screen: positions stretch along z with it while holes, rings and walls keep their size
 // (core/board.js). Since Dec 30 the board has one shape on every screen, 65 x 104 mm (SHAPE 1.6), and everything here is designed and proven on it.
 // (Before that the shape followed the screen: run 1 was designed at the box's own shape and reached robert's Safari 26% shorter, rings over holes.)
@@ -89,7 +89,7 @@ export function drive(level, g, pr, opt = {}) {
     const sp = Math.hypot(v.x, v.z), j = idx(g.s[i0] + sp * TL), j2 = Math.min(n - 1, j + 1);
     const dv = (pr.v[j2] ** 2 - pr.v[j] ** 2) / (2 * ((g.s[j2] - g.s[j]) || 1)), vv = pr.v[j] ** 2 * g.k[j]; // along, sideways
     let ax = dv * g.tx[j] - vv * g.tz[j], az = dv * g.tz[j] + vv * g.tx[j];
-    P = P0 * (B.waxed.length && B.waxAt(p.x, p.z) ? WAX : 1); { const T = B.pushes.length ? B.pushAt(p.x, p.z) : null; if (T) { const k = T.k || TURBO; ax -= A * k * P0 * T.ux; az -= A * k * P0 * T.uz; } } /* a hand leans harder on wax and against a strip */
+    P = P0 * waxGrip(b); { const T = B.pushes.length ? B.pushAt(p.x, p.z) : null; if (T) { const k = T.k || TURBO; ax -= A * k * P0 * T.ux; az -= A * k * P0 * T.uz; } } /* a hand leans harder on wax and against a strip */
     if (sp > 2) { ax += fr * v.x / sp; az += fr * v.z / sp; }
     // corrections come from what was seen `lag` ago, read forward with the tilts given since (a hand feels its own moves)
     hist.push([p.x, p.z, v.x, v.z, A * P * Math.sin(run.tilt.ax), A * P * Math.sin(run.tilt.az)]); if (hist.length > lagN + 1) hist.shift();

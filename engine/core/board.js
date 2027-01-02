@@ -32,7 +32,7 @@ export function makeBoard(level) {
     ball: { r: (level.ball && level.ball.r) || 5.6, mat: (level.ball && level.ball.mat) || 'bronze' },
     pull, pushes, waxed,
     pushAt(x, z) { for (const t of pushes) if (x > t.x0 && x < t.x1 && z > t.z0 && z < t.z1) return t; return null; }, // the turbo strip here, if any: it drives the ball its way as hard as 4 degrees of tilt
-    waxAt(x, z) { for (const w of waxed) if ((x - w.x) ** 2 + (z - w.z) ** 2 < w.r * w.r) return true; return false; }, // waxed wood: a third of the tilt's bite, and grip is back the moment the ball leaves it
+    waxAt(x, z) { for (const w of waxed) if ((x - w.x) ** 2 + (z - w.z) ** 2 < w.r * w.r) return true; return false; }, // where wax lies: matter/wax.js puts it on the ball
     // the two questions every system asks the board
     sink: (() => { const k = level.cover && level.cover.mat === 'mud' && level.cover.sink; if (!k) return null; const o = k === true ? {} : k; return { v: o.v || 40, t: o.t || 1, deg: o.deg || 2.5, roll: o.roll === undefined ? 0.012 : o.roll, deep: level.cover.deep > 0 ? Math.min(0.9, level.cover.deep) : 0 /* THE BOG (mud board 23, studio Jan 1): a sunk ball goes down by this share of its radius (as far as the mud is deep) and does not pop out: held past deg, it climbs out over `out` seconds, then rolls. No lurch */, out: o.out || 0.6, lurch: level.cover.deep > 0 ? 0 : o.lurch === undefined ? 0.3 : o.lurch /* seconds the mud drags a tenth after a sunk ball breaks free; 0 = no lurch */ }; })(), // TRIAL: mud that a slow ball sinks into (cover.sink: true or { v mm/s, t s, deg, roll })
     water: null,                           // the sheet of water on this board, if the level pours one (set by the run)

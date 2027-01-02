@@ -326,7 +326,9 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const into = (e) => { const R = makeRun({ ...base, end2: [20, 55, 6.3] }); start(R); const h = R.board.holes.filter((o) => o.end)[e]; R.ball.p.x = h.x; R.ball.p.z = h.z; for (let i = 0; i < 240 && R.state === 'play'; i++) tick(R, 0, 0); return [R.state, R.ball.hole.exit || 0]; };
   ok(into(0).join() === 'won,0' && into(1).join() === 'won,1', 'descent: either exit wins, and the run says which');
   const roll = (o, tx = 0) => { const R = makeRun({ ...base, ...o }); start(R); for (let i = 0; i < 60; i++) tick(R, tx, 0); return R.ball.v; }, T = 3 * Math.PI / 180, g0 = roll({}, T).x;
-  const tv = roll({ turbo: [[-30, 30, -70, 70, 90]] }); ok(tv.z > 50 && Math.abs(tv.x) < 1e-6, 'turbo strip: drives a resting ball its way and no other'); const wx = roll({ wax: [[0, -50, 30]] }, T).x / g0; ok(wx > 0.25 && wx < 0.4, `waxed wood: the tilt has a third of its bite (${wx.toFixed(2)})`);
+  const tv = roll({ turbo: [[-30, 30, -70, 70, 90]] }); ok(tv.z > 50 && Math.abs(tv.x) < 1e-6, 'turbo strip: drives a resting ball its way and no other'); { const go = (patch) => { const R = makeRun({ ...base, ball: { r: 4 }, pull: 0.5, wax: patch }); start(R); const at = []; for (let i = 0; i < 1500 && R.ball.p.z < 46; i++) { tick(R, 0, T); at.push([R.ball.p.z, R.ball.wax]); } return { R, at, w: (z) => at.find((a) => a[0] >= z)[1] }; }, A = go([[0, -30, 12]]), C = go([[20, -30, 5]]), X = A.R.board.wax, k = X.left.map((l) => l[4]);
+    ok(A.w(-45) === 0 && A.w(-20) > 0.8 && A.w(20) < 0.45 && A.w(45) < 0.25 && A.at.length > C.at.length, `wax: a ball that rolls over it steers worse, and is itself again some way on (${[-20, 0, 20, 45].map((z) => A.w(z).toFixed(2))})`);
+    ok(X.n > 20 && X.left.every((l) => l[1] > -18.5) && Math.max(...k.slice(-15)) < 0.5 * Math.max(...k) && C.R.ball.wax === 0 && C.R.board.wax.n === 0, 'wax: it comes off onto the clean wood after the patch, less with every turn; a ball that misses the patch carries none'); }
   const small = (p) => roll({ ball: { r: 1.5 }, ...(p === undefined ? {} : { pull: p }) }, T).x; ok(small() === small(1) && small(0.5) > 1.7 * small(1) && roll({ pull: 0.5 }, T).x === g0, 'pull: the default is the game rule to the last digit; halfway frees a 3 mm ball and leaves the 11.2 mm one as it was');
 }
 
@@ -344,4 +346,6 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   crackStep(C, R, [fell]); crackStep(C, R, [fell]); const two = split(C); crackStep(C, R, [fell]); ok(!two && split(C), 'cracks: the third fall splits the ball, not the second');
 }
 
+{ const { day, NIGHT } = await import('../matter/day.js'); let bad = 0, jump = 0, p = day(0); for (let T = 0.01; T <= NIGHT; T += 0.01) { const o = day(T); if (!(o.el > 0 && o.sunPower >= 0 && o.skyPower > 0.3)) bad++; if (Math.abs(o.az - p.az) * Math.min(o.sunPower, p.sunPower) > 2.5) jump++; p = o; }
+  ok(!bad && !jump && day(0).az > day(2).az && day(3).el < 20 && day(4).sunPower === 0 && day(5).sunPower > 0, 'day: the sun turns and sinks, is out before the moon takes over, and the board is never black'); }
 console.log(fails ? `${fails} FAILED` : 'ALL PASSED'); process.exit(fails ? 1 : 0);
