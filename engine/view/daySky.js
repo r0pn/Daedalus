@@ -7,8 +7,9 @@ import sunset from '../assets/day-sunset.jpg'; import dusk from '../assets/day-d
 const PICS = [morning, noon, golden, sunset, dusk, night], SUNX = 313 / 1024; // the column of every picture that lies under its sun
 const DRIFT = 0.0012; // turns a second
 
-export async function makeDaySky(scene) {
+export async function makeDaySky(scene, renderer) {
   const tex = await Promise.all(PICS.map(async (p) => { const t = new THREE.Texture(await loadImage(p)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }));
+  for (const t of tex) renderer.initTexture(t); /* all six on the graphics side now, not when the hour first reaches them */
   const U = { a: { value: tex[0] }, b: { value: tex[1] }, t: { value: 0 }, turn: { value: 0 }, gain: { value: 1 }, sun: { value: new THREE.Vector3(0, 1, 0) }, col: { value: new THREE.Color() }, drift: { value: new THREE.Vector2() } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, toneMapped: false,
     vertexShader: 'varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',

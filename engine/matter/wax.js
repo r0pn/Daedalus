@@ -3,8 +3,8 @@
 // The ball picks wax up where it touches a patch, place by place on its skin. Every place gives a share back to clean wood each time it comes
 // round under the ball, so the marks follow the ball's turns and thin out with every one. b.wax (0..1) is how much the steering is dulled
 // (core/ball.js waxGrip): up within a few mm of wax, down with the distance rolled, in the same measure as the skin empties.
-export const FADE = 34; // mm of rolling on clean wood that take the wax down to a third, whatever the ball's size
-export const SW = 64, SH = 32; const RR = 0.42, CR = Math.cos(RR); // the skin map (lat-long in the ball's own frame); the patch of skin that touches, in radians
+export const FADE = 70; // mm of rolling on clean wood that take the wax down to a third, whatever the ball's size
+export const SW = 64, SH = 32; const RR = 0.55, CR = Math.cos(RR); // the skin map (lat-long in the ball's own frame); the patch of skin that touches, in radians
 const ROW = Array.from({ length: SH }, (_, j) => { const th = (j + 0.5) / SH * Math.PI; return [Math.cos(th), Math.sin(th)]; }), COL = Array.from({ length: SW }, (_, i) => { const ph = ((i + 0.5) / SW - 0.5) * 2 * Math.PI; return [Math.cos(ph), Math.sin(ph)]; });
 
 export function makeWax(board) {

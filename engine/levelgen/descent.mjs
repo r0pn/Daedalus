@@ -13,7 +13,7 @@ export const B = [
   { name: 'The hole', ball: 27, start: [13, -35], exits: [[13, 33]], holes: [[13.5, -2]], sky: ['dawn', 45] },
   { name: 'The shelf', ball: 21, start: [-20, -37], exits: [[-17, 37], [17.5, 32]], walls: [H(-X, 5, -4)], sky: ['noon', 30] },
   { name: 'Two on the line', ball: 16, start: [22, -40], exits: [[-20, 40], [21, 40]], holes: [[21, -8], [-3, 2]], turbo: [[-X, X, 18, 25, -90, 15]], sky: ['noon', 0] },
-  { name: 'Front door, back door', ball: 12, start: [0, -43], exits: [[-23, 42], [23, 42]], walls: [H(-X, -7.5, -14), H(7.5, 16, -14)], holes: [[0, 3], [-5, 27], [23, 16]], wax: [[0, -23, 7.5], [1, -11, 6.5]], sky: ['afternoon', -25] },
+  { name: 'Front door, back door', ball: 12, start: [0, -43], exits: [[-23, 42], [23, 42]], walls: [H(-X, -7.5, -14), H(7.5, 16, -14)], holes: [[0, 7], [-5, 27], [23, 16]], wax: [[0, -33, 6.5], [0, -23, 7.5], [1, -11, 6.5]], sky: ['afternoon', -25] },
   { name: 'The push', ball: 9, start: [-22, -46], exits: [[-2, -22], [20, -40]], walls: [V(-11, -Z, 27)], holes: [[-25.5, 45.5]], turbo: [[-28, -16, -24, 6, 90], [-10, X, 2, 10, 90, 15], [15, 25, 14, 32, -90]], sky: ['golden', -40] },
   { name: 'Three rooms', ball: 7, start: [-27, -46], exits: [[-26, 44], [26, 44]], walls: [H(-X, 5, -20, 2), H(16, X, -20, 2), H(-X, -21, 14, 2), H(-10, X, 14, 2)], holes: [[-8, -34], [24, -28], [10.5, 5], [-27, 6]], pegs: [[1, -12, 1.8], [-8, -5, 1.8], [-15, -13, 1.8]], turbo: [[-12, 2, 5, 12, 180]], sky: ['golden', -55] },
   { name: 'The long run', ball: 5.2, start: [-22, -47], exits: [[17, 36], [27.5, 46]], walls: [V(-11, -Z, 36, 2), V(11, -36, Z, 2)], holes: [[-22, 47.5], [0, -47.5]], turbo: [[-27, -17, -20, 12, 90], [-10, 10, -22, -14, 90, 18], [17, 27, -28, 0, 90]], sky: ['dusk', -70] },

@@ -5,7 +5,7 @@ import { DESCENT } from '../levelgen/out/descent.js';
 import { checkLevel } from '../levels/check.js';
 import { makeRun, reset, start, advance, tick, STEP } from '../rules/run.js';
 import { makeLife, dentAdd } from '../rules/life.js'; import { makeCracks, newTry, crackStep, split, mend } from '../rules/crack.js';
-import { makeClock, clockStep, late, under, rolled } from '../rules/par.js'; import { NIGHT } from '../matter/day.js'; import { makeDaySky } from '../view/daySky.js'; import { makeStage } from '../view/stage.js';
+import { makeClock, clockStep, late, under, rolled } from '../rules/par.js'; import { NIGHT } from '../matter/day.js'; import { warmWax } from '../view/waxView.js'; import { makeDaySky } from '../view/daySky.js'; import { makeStage } from '../view/stage.js';
 import { makeBoardView } from '../view/boardView.js';
 import { makeTilt } from '../input/tilt.js';
 import { makeSound } from '../matter/sound.js';
@@ -17,7 +17,7 @@ AGE_LOOK.size = 1.39; /* as the game (pages/game.js) */
 const stage = makeStage($('view')), sound = makeSound(), wear = makeAges(), tilt = makeTilt((s) => { $('status').textContent = s; clearTimeout(tilt.tm); if (!/refused|blocked/.test(s)) tilt.tm = setTimeout(() => { $('status').textContent = ''; }, 3500); });
 const PK = 'daedalus-descent-pull'; let pull = +(Q.get('pull') || (() => { try { return localStorage.getItem(PK); } catch (e) { return 0; } })() || 0.5);
 let at = Math.max(0, Math.min(LAST, (+Q.get('level') || 1) - 1)), run = null, view = null, life = makeLife(), mode = 'card', busy = false, cracks = makeCracks(), clock = makeClock(), won = 0, broke = 0, spent = 0, way = [], tries = 0, fallT = 0, drop = null;
-stage.useDay(await makeDaySky(stage.scene)); const BASE = new Set(stage.scene.children); // what belongs to the stage, not to a board
+stage.useDay(await makeDaySky(stage.scene, stage.renderer)); warmWax(stage.renderer); const BASE = new Set(stage.scene.children); // what belongs to the stage, not to a board
 const wait = (ms) => new Promise((ok) => setTimeout(ok, MANUAL ? 0 : ms)), painted = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
 
 // ---- the pull switch: takes effect on the ball in play, at once
@@ -37,7 +37,7 @@ function daylight(dt) { const P = DESCENT[at].par, h0 = HOUR[at], on = run.state
 async function load(i) {
   busy = true; at = i; tries = 0; hud(); const L = { ...DESCENT[i], pull }, bad = checkLevel(L); if (bad.length) throw new Error(L.id + ': ' + bad.join('; '));
   const old = view, was = old ? stage.scene.children.filter((o) => !BASE.has(o)) : []; stage.top = Math.ceil($('hud').getBoundingClientRect().bottom); stage.resize(false); run = makeRun(L); life.coat.fill(0); life.stamps.length = life.sheds.length = 0; run.life = life; show(); newTry(cracks); clock = makeClock(); wear.load(L.id, run.board);
-  stage.lens.mode = 'a'; stage.lens.k = Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); await stage.setWeather(L.weather, L.sun); daylight(0); run.board.age = wear.of(L.id, run.board); view = await makeBoardView(stage.scene, run.board); for (const o of was) o.visible = false;
+  stage.lens.mode = 'a'; stage.lens.k = Math.max(0, Math.min(1, (5.6 - run.ball.r) / 3.77)); await stage.setWeather(L.weather, L.sun); daylight(0); run.board.age = wear.of(L.id, run.board); view = await makeBoardView(stage.scene, run.board); for (const o of was) o.visible = false; stage.scene.traverse((o) => { for (const m of o.material ? [].concat(o.material) : []) for (const k of ['map', 'bumpMap', 'normalMap', 'roughnessMap']) if (m[k] && m[k].image) stage.renderer.initTexture(m[k]); }); /* every picture goes to the graphics side behind the veil: the last five came over in the middle of the drop */
   for (let k = 0; k < 2; k++) { view.sync(run); stage.frame(run.up); } if (old) old.clear(); /* only once the new board has been drawn: the shaders both use are then kept, not built again */ if (gov) { gov.reset(); stage.setPx(stage.pxFull()); } busy = false; }
 function again() { tries++; newTry(cracks); clock = makeClock(); const rub = run.board.polish && run.board.polish.data, marks = run.board.marks.list, rims = run.board.rims.get(); reset(run); run.board.rims.set(rims); if (rub && run.board.polish) run.board.polish.set(rub); run.board.marks.set(marks); start(run); }
 // the ball comes down through the hole it just left: still the old size at the top, squeezed to the new one as it lands
