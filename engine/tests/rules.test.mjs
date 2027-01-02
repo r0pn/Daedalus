@@ -330,6 +330,13 @@ const drive = (run, tx, tz, secs) => { for (let i = 0; i < secs / STEP; i++) tic
   const small = (p) => roll({ ball: { r: 1.5 }, ...(p === undefined ? {} : { pull: p }) }, T).x; ok(small() === small(1) && small(0.5) > 1.7 * small(1) && roll({ pull: 0.5 }, T).x === g0, 'pull: the default is the game rule to the last digit; halfway frees a 3 mm ball and leaves the 11.2 mm one as it was');
 }
 
+{ // slow play (robert Jan 1): par unlocks, the light goes, nothing ends on time; and a gate wants a run-up
+  const { makeClock, clockStep, late, under } = await import('../rules/par.js'), { DESCENT } = await import('../levelgen/out/descent.js'), C = makeClock(), R = { t: 5, state: 'play', ball: { v: { x: 0, z: 2 } } }; clockStep(C, R); const look = under(C, R, 1); R.ball.v.x = 30; clockStep(C, R); R.t = 8; const at = [look, under(C, R, 3), under(C, R, 2.9), late(C, R, 3), late(C, R, 2), late(C, R, 1)]; R.t = 0; clockStep(C, R);
+  ok(at.join() === 'true,true,false,0,0.5,1' && late(C, R, 1) === 0 && DESCENT.every((L) => L.par > 0), 'par: looking is free, the clock runs from the first roll and starts again with a new try; night at twice par');
+  const gates = DESCENT.flatMap((L, n) => (L.turbo || []).filter((g) => g[5] > 5).map((g) => [n, g])), push = (n, g, back) => { const L = { ...DESCENT[n], holes: [], end: [-28, 66, 3], turbo: [g], walls: [], start: [0, 0] }; delete L.end2; const R = makeRun(L), T = R.board.pushes[0], d = -T.uz; start(R); R.ball.p.x = 5; R.ball.p.z = (d > 0 ? T.z0 : T.z1) - d * back; for (let i = 0; i < 960; i++) { tick(R, 0, d * 5 * Math.PI / 180); if (d > 0 ? R.ball.p.z > T.z1 : R.ball.p.z < T.z0) return true; } return false; };
+  ok(gates.length === 3 && gates.every(([n, g]) => !push(n, g, 1) && push(n, g, 26)), `gates: on ${gates.map((g) => g[0] + 1).join(', ')} a ball leaning on the strip never gets through, one with a 26 mm run-up does`);
+}
+
 { // the ball's cracks in a descent (robert Jan 1: three falls split it)
   const { makeCracks, newTry, crackStep, split, mend } = await import('../rules/crack.js'), { DESCENT } = await import('../levelgen/out/descent.js'), R = makeRun({ ...DESCENT[8], pull: 1 }), C = makeCracks(), hit = (v, soft) => ({ kind: 'hit', speed: v, soft }), fell = { kind: 'fell', hole: { end: false } }, hard = 171 * R.board.pull;
   const a = [crackStep(C, R, [hit(hard * 0.9), hit(900, true)]), crackStep(C, R, [hit(hard)]), crackStep(C, R, [hit(hard)])]; newTry(C); a.push(crackStep(C, R, [hit(hard)]), crackStep(C, R, [{ kind: 'fell', hole: { end: true } }]), crackStep(C, R, [fell]));

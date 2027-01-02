@@ -11,7 +11,8 @@
 //            against a wall or the box side. The ball sinks in, is handed back gently and takes no mark from it
 //   end2     optional [x, z, r] a second way out (the descent's choice); pull optional 0 to 1: how the tilt's pull follows the ball's size
 //            (1 = in step, the game's rule and the default; 0.5 = by its square root); day optional true: daylight shines up the finish hole
-//   turbo    optional [[x0, x1, z0, z1, dir]] strips that drive the ball toward dir (degrees, 0 = right, 90 = down the screen)
+//   par      optional seconds: a board left under it joins time attack, and past it the light goes (rules/par.js)
+//   turbo    optional [[x0, x1, z0, z1, dir]] strips that drive the ball toward dir (degrees, 0 = right, 90 = down the screen). A sixth number is its strength in degrees of tilt (4 if left out); above 5, the most a hand can tilt, only a run-up gets a ball through against it
 //   wax      optional [[x, z, r]] waxed patches: a third of the grip, back the moment the ball leaves
 //   portals  optional [{ in: [x, z, r], out: [x, z, r], dir, lean, kick }] Backrooms: the ball falls in one hole and is thrown out of the other,
 //            drilled at lean degrees (20 to 80) above the floor and pointing dir degrees (0 = right, 90 = down the screen); kick 0 to 4 (rules/portal.js)
@@ -28,7 +29,7 @@ import { MAT } from '../core/materials.js';
 import { WEATHER } from '../matter/weather.js';
 import { BOX } from '../core/board.js';
 
-const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall', 'end2', 'turbo', 'wax', 'pull', 'day']);
+const FIELDS = new Set(['id', 'name', 'floor', 'cover', 'water', 'wall', 'weather', 'sun', 'ball', 'start', 'end', 'walls', 'holes', 'medals', 'seed', 'line', 'turns', 'splits', 'play', 'acts', 'rim', 'damage', 'bags', 'guide', 'pegs', 'puddles', 'tall', 'wet', 'glint', 'portals', 'fall', 'end2', 'turbo', 'wax', 'pull', 'day', 'par']);
 export function checkLevel(L) {
   const bad = [], num = (a, n) => Array.isArray(a) && a.length === n && a.every(Number.isFinite);
   for (const k of Object.keys(L)) if (!FIELDS.has(k)) bad.push('unknown field: ' + k);
@@ -83,7 +84,8 @@ export function checkLevel(L) {
   if (L.end2 !== undefined && !num(L.end2, 3)) bad.push('end2 must be [x, z, r]');
   if (L.pull !== undefined && !(L.pull >= 0 && L.pull <= 1)) bad.push('pull must be 0 to 1');
   if (L.day !== undefined && typeof L.day !== 'boolean') bad.push('day must be true or false');
-  for (const t of L.turbo || []) if (!num(t, 5) || t[0] >= t[1] || t[2] >= t[3]) bad.push('turbo must be [x0, x1, z0, z1, dir]');
+  if (L.par !== undefined && !(L.par > 0)) bad.push('par must be seconds above 0');
+  for (const t of L.turbo || []) if (!(num(t, 5) || (num(t, 6) && t[5] > 0 && t[5] <= 30)) || t[0] >= t[1] || t[2] >= t[3]) bad.push('turbo must be [x0, x1, z0, z1, dir]');
   for (const w of L.wax || []) if (!num(w, 3) || !(w[2] >= 2 && w[2] <= 30)) bad.push('wax must be [x, z, r]: r 2 to 30 mm');
   if ((L.turbo || L.wax) && (L.cover || L.water || L.floor === 'ice')) bad.push('turbo and wax lie on bare wood only');
   for (const h of [...(L.holes || []), ...(L.end2 ? [L.end2] : []), L.end]) if (num(h, 3) && !inBox(h[0], h[1], h[2])) bad.push('hole outside the box: ' + h);

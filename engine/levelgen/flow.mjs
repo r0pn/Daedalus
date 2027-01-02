@@ -81,18 +81,24 @@ export function drive(level, g, pr, opt = {}) {
   if (opt.offset) { b.p.x += opt.offset[0]; b.p.z += opt.offset[1]; } start(run);
   let i0 = 0, touches = 0, hard = 0, rim = 0, vTop = 0, cx0 = 0, cz0 = 0, minW = 1e9, minH = 1e9, stuck = 0; const tr = [];
   const idx = (s) => { let i = i0; while (i < n - 1 && g.s[i] < s) i++; return i; };
+  // gates: strips against the way, stronger than the hand. Anyone leans full on them from a run-up, and backs off for another go when pushed back
+  const gates = []; if (B.pushes.some((t) => t.k > Math.sin(TILT_MAX))) for (let i = 0; i < n; i++) { const T = B.pushAt(g.p[i][0], g.p[i][1]); if (!T || !(T.k > Math.sin(TILT_MAX)) || T.ux * g.tx[i] + T.uz * g.tz[i] > -0.5) continue; const q = gates[gates.length - 1]; if (q && q.T === T) q.s1 = g.s[i]; else gates.push({ T, s0: g.s[i], s1: g.s[i] }); }
+  for (const q of gates) q.run = q.s0 - 5 - 1.5 * (q.s1 - q.s0) * (q.T.k / Math.sin(TILT_MAX) - 1); let back = -1;
   while (run.state === 'play' && run.t < (opt.maxT ?? 40)) { const p = b.p, v = b.v;
     let best = 1e9, bi = i0; for (let i = Math.max(0, i0 - 3); i < Math.min(n, i0 + 40); i++) { const d = (p.x - g.p[i][0]) ** 2 + (p.z - g.p[i][1]) ** 2; if (d < best) { best = d; bi = i; } } i0 = Math.max(i0, bi);
     const sp = Math.hypot(v.x, v.z), j = idx(g.s[i0] + sp * TL), j2 = Math.min(n - 1, j + 1);
     const dv = (pr.v[j2] ** 2 - pr.v[j] ** 2) / (2 * ((g.s[j2] - g.s[j]) || 1)), vv = pr.v[j] ** 2 * g.k[j]; // along, sideways
     let ax = dv * g.tx[j] - vv * g.tz[j], az = dv * g.tz[j] + vv * g.tx[j];
-    P = P0 * (B.waxed.length && B.waxAt(p.x, p.z) ? WAX : 1); { const T = B.pushes.length ? B.pushAt(p.x, p.z) : null; if (T) { ax -= A * TURBO * P0 * T.ux; az -= A * TURBO * P0 * T.uz; } } /* a hand leans harder on wax and against a strip */
+    P = P0 * (B.waxed.length && B.waxAt(p.x, p.z) ? WAX : 1); { const T = B.pushes.length ? B.pushAt(p.x, p.z) : null; if (T) { const k = T.k || TURBO; ax -= A * k * P0 * T.ux; az -= A * k * P0 * T.uz; } } /* a hand leans harder on wax and against a strip */
     if (sp > 2) { ax += fr * v.x / sp; az += fr * v.z / sp; }
     // corrections come from what was seen `lag` ago, read forward with the tilts given since (a hand feels its own moves)
     hist.push([p.x, p.z, v.x, v.z, A * P * Math.sin(run.tilt.ax), A * P * Math.sin(run.tilt.az)]); if (hist.length > lagN + 1) hist.shift();
     let [ox, oz, ovx, ovz] = hist[0]; for (let q = 0; q < hist.length - 1; q++) { ovx += hist[q][4] * dt; ovz += hist[q][5] * dt; ox += ovx * dt; oz += ovz * dt; }
     const ex = g.p[i0][0] - ox, ez = g.p[i0][1] - oz, lat = -ex * g.tz[i0] + ez * g.tx[i0]; // offset across the line only
     ax += kp * lat * -g.tz[i0] + kd * (pr.v[i0] * g.tx[i0] - ovx); az += kp * lat * g.tx[i0] + kd * (pr.v[i0] * g.tz[i0] - ovz);
+    if (gates.length) { const s0 = g.s[i0], q = gates.find((o) => s0 >= o.run && s0 <= o.s1), al = v.x * g.tx[i0] + v.z * g.tz[i0]; if (q && back < 0 && s0 >= q.s0 - 1 && al < 0) back = Math.max(0, g.s.findIndex((x) => x >= q.run));
+      if (back >= 0) { const dx = g.p[back][0] - p.x, dz = g.p[back][1] - p.z; ax = 12 * dx - 6 * v.x; az = 12 * dz - 6 * v.z; if (Math.hypot(dx, dz) < 3 && sp < 30) { i0 = back; back = -1; } }
+      else if (q) { const m = A * P0 * Math.sin(TILT_MAX) - (ax * g.tx[i0] + az * g.tz[i0]); ax += m * g.tx[i0]; az += m * g.tz[i0]; } }
     const TM = TILT_MAX, cl = (a) => Math.max(-TM, Math.min(TM, a));
     const cx = cl(Math.asin(Math.max(-1, Math.min(1, ax / (A * P))))), cz = cl(Math.asin(Math.max(-1, Math.min(1, az / (A * P)))));
     let ux = cx + (cx - cx0) * (LAG / dt) * 0.8, uz = cz + (cz - cz0) * (LAG / dt) * 0.8; cx0 = cx; cz0 = cz; // lead: the board follows the hand late
